@@ -1,10 +1,11 @@
-const CACHE_NAME = 'ruang-dzikir-cache-v3.60';
+const CACHE_NAME = 'ruang-dzikir-cache-v3.64';
 
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',
   '/manifest-blue.json',
   '/manifest-pink.json',
+  '/assets/wake-lock.mp4',
   '/apple-touch-icon.png',
   '/apple-touch-icon-pink.png',
   '/pwa-192.png',

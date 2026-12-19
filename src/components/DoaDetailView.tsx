@@ -244,17 +244,45 @@ export default function DoaDetailView({ doa, onBack }: { doa: DoaItem; onBack: (
             <button
               type="button"
               onClick={wakeLock.toggle}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer active:scale-95 ${
-                wakeLock.isActive ? 'bg-gradient-blue-active text-white shadow-glow-blue border-transparent' : 'glass-subtle'
-              }`}
-              style={wakeLock.isActive ? undefined : { color: 'var(--text-secondary)', borderColor: 'var(--glass-border)' }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all duration-150 cursor-pointer active:scale-95"
+              style={
+                wakeLock.isActive
+                  ? {
+                      background: 'var(--primary-gradient)',
+                      borderColor: 'rgba(255, 255, 255, 0.28)',
+                      color: '#ffffff',
+                      boxShadow: '0 4px 14px var(--primary-shadow)',
+                    }
+                  : {
+                      background: 'var(--glass-bg-subtle)',
+                      color: 'var(--text-secondary)',
+                      borderColor: 'var(--glass-border)',
+                    }
+              }
               aria-pressed={wakeLock.isActive}
+              title={
+                wakeLock.isActive
+                  ? 'Matikan mode layar tetap nyala'
+                  : 'Jaga layar tetap menyala selama membaca'
+              }
             >
-              <Sun className="w-3.5 h-3.5" strokeWidth={2.1} />
+              <Sun
+                className={`w-3.5 h-3.5 transition-transform duration-150 ${wakeLock.isActive ? 'fill-current scale-105' : ''}`}
+                strokeWidth={2.1}
+              />
               <span>{wakeLock.isActive ? 'Layar Aktif' : 'Layar Nyala'}</span>
             </button>
           )}
         </div>
+        {wakeLock.statusMessage && (
+          <p
+            className="text-[11px] font-medium -mt-3 mb-4 text-right"
+            style={{ color: 'var(--text-muted)' }}
+            role="status"
+          >
+            {wakeLock.statusMessage}
+          </p>
+        )}
 
         <div className="flex flex-col gap-4">
           {(readingMode === 'arab' || readingMode === 'lengkap') && (

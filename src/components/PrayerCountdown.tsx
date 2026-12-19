@@ -64,17 +64,21 @@ TickerDigit.displayName = 'TickerDigit';
 export interface PrayerCountdownProps {
   seconds: number;
   textColorClass?: string;
+  className?: string;
+  style?: React.CSSProperties;
 }
 
-export const PrayerCountdown: React.FC<PrayerCountdownProps> = React.memo(({ 
-  seconds, 
-  textColorClass = 'text-[19px] sm:text-[21px] font-extrabold text-primary-blue' 
+export const PrayerCountdown: React.FC<PrayerCountdownProps> = React.memo(({
+  seconds,
+  textColorClass = 'text-[17px] font-extrabold',
+  className = '',
+  style,
 }) => {
-  const safeSecs = Math.max(0, seconds);
+  const safeSecs = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
   const h = Math.floor(safeSecs / 3600);
   const m = Math.floor((safeSecs % 3600) / 60);
   const s = safeSecs % 60;
-  
+
   const pad = (num: number) => String(num).padStart(2, '0');
   const hStr = pad(h);
   const mStr = pad(m);
@@ -84,8 +88,9 @@ export const PrayerCountdown: React.FC<PrayerCountdownProps> = React.memo(({
   const accessibleTime = `${h} jam ${m} menit ${s} detik`;
 
   return (
-    <div 
-      className={`countdown-value ${textColorClass}`}
+    <div
+      className={`countdown-value ${textColorClass} ${className}`.trim()}
+      style={{ color: 'var(--text-accent)', ...style }}
       role="timer"
       aria-label={accessibleTime}
     >

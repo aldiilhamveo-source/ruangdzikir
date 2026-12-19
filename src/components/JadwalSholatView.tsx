@@ -116,13 +116,6 @@ export default function JadwalSholatView({ navigateTo, themeColor = 'blue' }: Ja
   const pad = (n: number) => String(n).padStart(2, '0');
   const formatTime = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
-  const formatCountdown = (secs: number) => {
-    const h = Math.floor(secs / 3600);
-    const m = Math.floor((secs % 3600) / 60);
-    const s = secs % 60;
-    return `${pad(h)} : ${pad(m)} : ${pad(s)}`;
-  };
-
   const prayers = useMemo(
     () => [
       { key: 'subuh' as const, name: 'Subuh', sub: 'Fajar Shadiq', time: computedPrayers.subuh, timeStr: formatTime(computedPrayers.subuh) },
@@ -250,49 +243,86 @@ export default function JadwalSholatView({ navigateTo, themeColor = 'blue' }: Ja
 
       {/* Hero Next Prayer Countdown Card */}
       <GlassCard elevated className="p-5 relative overflow-hidden z-10">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <GlassIconBadge size="lg" accent>
-              <MosqueIconSvg className="w-6 h-6" />
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <GlassIconBadge size="md" accent>
+              <MosqueIconSvg className="w-5 h-5" />
             </GlassIconBadge>
             <div className="flex flex-col min-w-0">
               <span
-                className="text-[10.5px] font-extrabold uppercase tracking-wider"
+                className="text-[10px] font-extrabold uppercase tracking-[0.12em] whitespace-nowrap"
                 style={{ color: 'var(--text-accent)' }}
               >
-                Menuju Sholat Berikutnya
+                Sholat Berikutnya
               </span>
-              <div className="flex items-baseline gap-2 mt-0.5">
-                <h2
-                  className="text-2xl font-extrabold tracking-tight"
-                  style={{ color: 'var(--text-primary)' }}
-                >
-                  {nextPrayer.name}
-                </h2>
-                <span
-                  className="text-base font-bold tabular-nums"
-                  style={{ color: 'var(--text-secondary)' }}
-                >
-                  {formatTime(nextPrayer.time)}
-                </span>
-              </div>
+              <h2
+                className="text-[22px] font-extrabold tracking-tight leading-tight mt-0.5 truncate"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                {nextPrayer.name}
+              </h2>
             </div>
           </div>
 
           <div
-            className="px-3.5 py-2 rounded-2xl glass-subtle text-right shrink-0"
-            style={{ borderColor: 'var(--glass-border-accent)' }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl shrink-0"
+            style={{
+              background: 'var(--primary-soft)',
+              border: '1px solid var(--glass-border-accent)',
+              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.35)',
+            }}
           >
-            <span
-              className="block text-[9.5px] font-bold uppercase tracking-wider"
-              style={{ color: 'var(--text-muted)' }}
+            <svg
+              className="w-3.5 h-3.5 shrink-0"
+              style={{ color: 'var(--text-accent)', opacity: 0.85 }}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.3"
+              viewBox="0 0 24 24"
             >
+              <circle cx="12" cy="12" r="9" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 7.5V12l3 1.75" />
+            </svg>
+            <span
+              className="text-[15.5px] font-extrabold tabular-nums leading-none"
+              style={{ color: 'var(--text-accent)' }}
+            >
+              {formatTime(nextPrayer.time)}
+            </span>
+          </div>
+        </div>
+
+        <div
+          className="mt-4 px-4 py-3 rounded-2xl flex items-center justify-between gap-3 relative overflow-hidden"
+          style={{
+            background: 'var(--primary-gradient)',
+            border: '1px solid rgba(255, 255, 255, 0.24)',
+            boxShadow: '0 8px 22px var(--primary-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.36)',
+          }}
+        >
+          {/* Soft specular glass sheen */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-8 -left-6 w-36 h-24 rounded-full blur-2xl"
+            style={{ background: 'rgba(255, 255, 255, 0.24)' }}
+          />
+          <div className="relative z-10 flex items-center gap-2 shrink-0">
+            <span
+              className="w-1.5 h-1.5 rounded-full bg-white animate-pulse"
+              style={{ boxShadow: '0 0 8px rgba(255, 255, 255, 0.85)' }}
+            />
+            <span className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-white/90">
               Sisa Waktu
             </span>
+          </div>
+          <div className="relative z-10">
             <PrayerCountdown
-              value={formatCountdown(nextPrayer.countdownSeconds)}
-              className="text-sm font-extrabold tabular-nums mt-0.5"
-              style={{ color: 'var(--text-accent)' }}
+              seconds={nextPrayer.countdownSeconds}
+              textColorClass="text-[18px] font-extrabold tracking-tight"
+              style={{
+                color: '#FFFFFF',
+                textShadow: '0 1px 8px rgba(0, 0, 0, 0.14)',
+              }}
             />
           </div>
         </div>

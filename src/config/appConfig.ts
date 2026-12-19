@@ -14,6 +14,48 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.64',
+    date: '19 Desember 2026',
+    title: 'Redesign Badge Jam & Kapsul Sisa Waktu di Jadwal Sholat',
+    category: 'Pembaruan',
+    changes: [
+      'Mengganti kotak jam sholat berikutnya dengan pill kaca lembut berwarna tema lengkap dengan ikon jam minimalis',
+      'Merancang ulang baris Sisa Waktu menjadi kapsul gradasi kaca bercahaya sesuai tema aktif (Biru & Pink, Terang & Gelap) dengan indikator titik hidup dan tipografi angka putih yang jelas'
+    ]
+  },
+  {
+    version: '3.63',
+    date: '19 Desember 2026',
+    title: 'Header Halaman Detail Menyatu Halus Tanpa Garis Pembatas',
+    category: 'Perbaikan',
+    changes: [
+      'Menghapus garis bayangan tipis dan tepi buram tajam pada bagian bawah header halaman detail (Detail Doa, Surat Yasin, Al-Waqi’ah, Kiblat, dan lainnya)',
+      'Menggantinya dengan transisi pudar bertahap (feather blur) agar header menyatu mulus dengan latar di seluruh tema Terang/Gelap Biru maupun Pink'
+    ]
+  },
+  {
+    version: '3.62',
+    date: '19 Desember 2026',
+    title: 'Perbaikan Hitung Mundur NaN & Tata Letak Kartu Jadwal Sholat',
+    category: 'Perbaikan',
+    changes: [
+      'Memperbaiki bug hitung mundur Sisa Waktu yang tampil "Na :Na :Na" pada halaman Jadwal Sholat akibat ketidaksesuaian properti komponen countdown',
+      'Menambahkan pengaman nilai waktu pada PrayerCountdown agar tidak pernah menampilkan NaN',
+      'Menata ulang bagian atas kartu Sholat Berikutnya di Jadwal Sholat agar jam sholat dan kotak Sisa Waktu tidak saling bertumpuk di layar HP'
+    ]
+  },
+  {
+    version: '3.61',
+    date: '19 Desember 2026',
+    title: 'Perbaikan Tombol Layar Nyala (Dual-Engine Wake Lock)',
+    category: 'Perbaikan',
+    changes: [
+      'Memperbaiki tombol Layar Nyala yang sebelumnya gagal aktif tanpa respon pada iframe, iOS Safari, atau mode hemat daya dengan menambahkan mekanisme cadangan video senyap otomatis ketika Screen Wake Lock bawaan dibatasi browser',
+      'Memperjelas tampilan aktif tombol Layar Nyala sesuai tema Biru/Pink serta menambahkan pesan status singkat bila perangkat tetap membatasi fitur',
+      'Menyempurnakan sinkronisasi status saat layar kembali dibuka atau dilepas oleh sistem'
+    ]
+  },
+  {
     version: '3.60',
     date: '19 Desember 2026',
     title: 'Kompas Kiblat, Konsistensi Dzikir, Layar Nyala & Polesan Navigasi Halus',
