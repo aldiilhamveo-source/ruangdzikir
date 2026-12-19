@@ -197,42 +197,24 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
           }}
         />
 
-        {/* Full-screen expanding translucent water ripples originating from disc center */}
+        {/* Single full-screen expanding translucent water ripple per tap */}
         <AnimatePresence>
           {ripples.map((r) => (
-            <React.Fragment key={r.id}>
-              {/* Primary full-viewport luminous water wave */}
-              <motion.div
-                aria-hidden="true"
-                initial={{ scale: 0.11, opacity: r.isMilestone ? 0.95 : 0.78 }}
-                animate={{ scale: r.isMilestone ? 1.15 : 1.0, opacity: 0 }}
-                exit={{ opacity: 0 }}
-                transition={{
-                  duration: r.isMilestone ? 2.6 : 2.1,
-                  ease: [0.16, 0.88, 0.32, 1],
-                }}
-                className="pointer-events-none absolute w-[155vmax] h-[155vmax] rounded-full will-change-transform"
-                style={{
-                  background: `radial-gradient(circle, transparent 58%, ${colors.waveBandSoft} 64%, ${colors.waveBorder} 68.5%, ${colors.waveBandSoft} 71%, transparent 74%)`,
-                }}
-              />
-              {/* Secondary staggered soft echo ripple */}
-              <motion.div
-                aria-hidden="true"
-                initial={{ scale: 0.11, opacity: r.isMilestone ? 0.62 : 0.48 }}
-                animate={{ scale: r.isMilestone ? 0.96 : 0.82, opacity: 0 }}
-                exit={{ opacity: 0 }}
-                transition={{
-                  duration: r.isMilestone ? 2.2 : 1.75,
-                  delay: 0.14,
-                  ease: [0.16, 0.88, 0.32, 1],
-                }}
-                className="pointer-events-none absolute w-[155vmax] h-[155vmax] rounded-full will-change-transform"
-                style={{
-                  background: `radial-gradient(circle, transparent 62%, ${colors.waveBandSoft} 67%, ${colors.waveBorder} 69.2%, transparent 72%)`,
-                }}
-              />
-            </React.Fragment>
+            <motion.div
+              key={r.id}
+              aria-hidden="true"
+              initial={{ scale: 0.11, opacity: r.isMilestone ? 0.92 : 0.76 }}
+              animate={{ scale: r.isMilestone ? 1.15 : 1.0, opacity: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{
+                duration: r.isMilestone ? 2.5 : 2.05,
+                ease: [0.16, 0.88, 0.32, 1],
+              }}
+              className="pointer-events-none absolute w-[155vmax] h-[155vmax] rounded-full will-change-transform"
+              style={{
+                background: `radial-gradient(circle, transparent 58%, ${colors.waveBandSoft} 64%, ${colors.waveBorder} 68.5%, ${colors.waveBandSoft} 71%, transparent 74%)`,
+              }}
+            />
           ))}
         </AnimatePresence>
 

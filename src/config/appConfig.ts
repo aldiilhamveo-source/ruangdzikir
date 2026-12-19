@@ -14,6 +14,17 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.72',
+    date: '19 Desember 2026',
+    title: 'Perbaikan Kotak Teks Splash iOS, Pop-up Lebih Bersih & Riak Tunggal',
+    category: 'Perbaikan',
+    changes: [
+      'Menghilangkan kotak gelap di belakang teks layar pembuka (Splash) pada Safari/iOS dengan mengganti filter blur berat menjadi gradasi radial halus serta menghapus content-visibility yang memicu artefak komposit',
+      'Membersihkan outline berlapis pada pop-up pengingat (Dua Ayat Terakhir Al-Baqarah & Dzikir Harian) sehingga hanya memakai lapisan permukaan tonal lembut tanpa garis tepi bertumpuk',
+      'Menyederhanakan gelombang riak pada Tasbih menjadi satu gelombang tunggal per ketukan tanpa gema ganda'
+    ]
+  },
+  {
     version: '3.71',
     date: '19 Desember 2026',
     title: 'Riak Air Layar Penuh & Latar Tasbih Lebih Bersih',

@@ -128,8 +128,11 @@ export const DailyDzikirReminderModal: React.FC<DailyDzikirReminderModalProps> =
             <button
               type="button"
               onClick={handleClose}
-              className="absolute top-4 right-4 w-8 h-8 rounded-full glass-subtle flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
-              style={{ color: 'var(--text-secondary)' }}
+              className="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center active:scale-95 transition-transform cursor-pointer hover:opacity-80"
+              style={{
+                background: 'var(--glass-bg-subtle)',
+                color: 'var(--text-secondary)',
+              }}
               aria-label="Tutup Pengingat"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
@@ -139,10 +142,9 @@ export const DailyDzikirReminderModal: React.FC<DailyDzikirReminderModalProps> =
 
             {/* Icon Header */}
             <div
-              className="w-12 h-12 rounded-2xl border flex items-center justify-center mb-3.5 mt-1"
+              className="w-12 h-12 rounded-2xl flex items-center justify-center mb-3.5 mt-1"
               style={{
                 background: 'var(--primary-soft)',
-                borderColor: 'var(--glass-border-accent)',
                 color: 'var(--text-accent)',
               }}
             >
@@ -178,10 +180,9 @@ export const DailyDzikirReminderModal: React.FC<DailyDzikirReminderModalProps> =
 
             {/* Counter Section */}
             <div
-              className="w-full border rounded-2xl p-3.5 mb-5 flex flex-col items-center"
+              className="w-full rounded-2xl p-3.5 mb-5 flex flex-col items-center"
               style={{
                 background: 'var(--glass-bg-subtle)',
-                borderColor: 'var(--divider-color)',
               }}
             >
               <span
@@ -229,7 +230,7 @@ export const DailyDzikirReminderModal: React.FC<DailyDzikirReminderModalProps> =
 
               {/* Status Finished Badge */}
               {(data.completed || isCompletedJustNow) && (
-                <div className="flex items-center gap-1.5 text-[12px] font-bold text-emerald-500 mt-2.5 pt-2 border-t border-emerald-500/20 w-full justify-center">
+                <div className="flex items-center gap-1.5 text-[12px] font-bold text-emerald-500 mt-2.5 w-full justify-center">
                   <svg className="w-4 h-4 text-emerald-500 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                   </svg>
@@ -256,7 +257,7 @@ export const DailyDzikirReminderModal: React.FC<DailyDzikirReminderModalProps> =
                   <button
                     type="button"
                     onClick={handleBacaSekarang}
-                    className="w-full h-12 px-4 rounded-full bg-gradient-blue-active text-white font-bold text-[13.5px] shadow-glow-blue border border-white/25 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] hover:opacity-95"
+                    className="w-full h-12 px-4 rounded-full bg-gradient-blue-active text-white font-bold text-[13.5px] shadow-glow-blue flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] hover:opacity-95"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />

@@ -97,9 +97,12 @@
   </head>
   <body class="antialiased overflow-x-hidden select-none">
     <div id="root" class="w-full max-w-md mx-auto min-h-[100dvh] flex flex-col relative"></div>
-    <!-- background blobs -->
-    <div class="fixed top-[-10%] left-[-20%] w-96 h-96 app-blob-1 rounded-full blur-[80px] pointer-events-none -z-10"></div>
-    <div class="fixed top-[40%] right-[-20%] w-96 h-96 app-blob-2 rounded-full blur-[80px] pointer-events-none -z-10"></div>
+    <!-- Soft ambient background glow (radial gradient avoids iOS Safari filter-blur compositing boxes) -->
+    <div
+      aria-hidden="true"
+      class="fixed inset-0 pointer-events-none -z-10"
+      style="background: radial-gradient(circle at 12% 10%, var(--blob-1) 0%, transparent 48%), radial-gradient(circle at 88% 58%, var(--blob-2) 0%, transparent 50%);"
+    ></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
