@@ -389,7 +389,7 @@ export const RuangPribadiView: React.FC<RuangPribadiViewProps> = ({ onOpenEditor
       {/* Delete Confirmation Dialog */}
       <AnimatePresence>
         {confirmDeleteNote && (
-          <div className="fixed inset-0 z-60 flex items-center justify-center p-5 bg-black/45 backdrop-blur-xs">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-5 bg-black/45 backdrop-blur-xs">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -438,7 +438,7 @@ export const RuangPribadiView: React.FC<RuangPribadiViewProps> = ({ onOpenEditor
       {/* Empty Trash Confirmation Dialog */}
       <AnimatePresence>
         {showEmptyTrashConfirm && (
-          <div className="fixed inset-0 z-60 flex items-center justify-center p-5 bg-black/45 backdrop-blur-xs">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-5 bg-black/45 backdrop-blur-xs">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}

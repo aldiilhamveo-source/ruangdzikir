@@ -576,7 +576,7 @@ export default function DzikirView({
       </div>
 
       <div
-        className="flex flex-col gap-3.5 px-5 pt-5"
+        className="flex flex-col gap-3.5 px-5 pt-7"
         style={{ paddingBottom: 'calc(130px + env(safe-area-inset-bottom))' }}
       >
         {activeMainTab === 'doa' && (

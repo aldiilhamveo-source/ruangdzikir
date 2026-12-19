@@ -10,12 +10,14 @@ import { triggerFeedback } from '../utils/feedback';
 interface BaqarahNightReminderModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onSnooze?: () => void;
   themeColor?: 'blue' | 'pink';
 }
 
 export const BaqarahNightReminderModal: React.FC<BaqarahNightReminderModalProps> = ({
   isOpen,
   onClose,
+  onSnooze,
   themeColor = 'blue'
 }) => {
   const [data, setData] = useState<BaqarahReminderData>(() => getBaqarahReminderData());
@@ -67,7 +69,11 @@ export const BaqarahNightReminderModal: React.FC<BaqarahNightReminderModalProps>
   };
 
   const handleIngatkanNanti = () => {
-    onClose();
+    if (onSnooze) {
+      onSnooze();
+    } else {
+      onClose();
+    }
   };
 
   const handleClose = () => {
@@ -78,7 +84,7 @@ export const BaqarahNightReminderModal: React.FC<BaqarahNightReminderModalProps>
     <AnimatePresence>
       {isOpen && (
         <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-3.5 sm:p-4"
+          className="fixed inset-0 z-[110] flex items-center justify-center p-3.5 sm:p-4"
           style={{ pointerEvents: 'auto' }}
         >
           {/* Backdrop with Flat Linear Fade */}

@@ -4,7 +4,6 @@ import Splash from './components/Splash';
 import Onboarding from './components/Onboarding';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { ActiveTab } from './types/appTypes';
-import { MosqueIconSvg } from './components/ui/IslamicAtmosphereArtwork';
 
 import HomeView from './components/HomeView';
 import DzikirView from './components/DzikirView';
@@ -94,13 +93,25 @@ export default function App() {
     return shouldTriggerBaqarahReminder();
   });
 
+  const [reminderSnoozed, setReminderSnoozed] = useState<boolean>(false);
+
   const handleCloseDailyReminder = () => {
     setShowDailyReminder(false);
-    if (nightReminderEnabled && shouldTriggerBaqarahReminder()) {
+    if (nightReminderEnabled && !reminderSnoozed && activeTab !== 'tasbih' && shouldTriggerBaqarahReminder()) {
       setTimeout(() => {
         setShowBaqarahReminder(true);
       }, 250);
     }
+  };
+
+  const handleSnoozeDailyReminder = () => {
+    setReminderSnoozed(true);
+    setShowDailyReminder(false);
+  };
+
+  const handleSnoozeBaqarahReminder = () => {
+    setReminderSnoozed(true);
+    setShowBaqarahReminder(false);
   };
 
   useEffect(() => {
@@ -113,7 +124,7 @@ export default function App() {
 
   useEffect(() => {
     const checkNightReminder = () => {
-      if (!nightReminderEnabled) return;
+      if (!nightReminderEnabled || reminderSnoozed || activeTab === 'tasbih') return;
       if (!showDailyReminder && !showBaqarahReminder && shouldTriggerBaqarahReminder()) {
         setShowBaqarahReminder(true);
       }
@@ -131,7 +142,7 @@ export default function App() {
       clearInterval(intervalId);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [showDailyReminder, showBaqarahReminder, nightReminderEnabled]);
+  }, [showDailyReminder, showBaqarahReminder, nightReminderEnabled, reminderSnoozed, activeTab]);
 
   const [isBottomNavVisible, setIsBottomNavVisible] = useState(true);
   const scrollTopRef = React.useRef(0);
@@ -474,13 +485,15 @@ export default function App() {
     >
       <PwaUpdateBanner />
       <DailyDzikirReminderModal
-        isOpen={showDailyReminder}
+        isOpen={showDailyReminder && !reminderSnoozed && activeTab !== 'tasbih'}
         onClose={handleCloseDailyReminder}
+        onSnooze={handleSnoozeDailyReminder}
         themeColor={themeColor}
       />
       <BaqarahNightReminderModal
-        isOpen={showBaqarahReminder}
+        isOpen={showBaqarahReminder && !reminderSnoozed && activeTab !== 'tasbih'}
         onClose={() => setShowBaqarahReminder(false)}
+        onSnooze={handleSnoozeBaqarahReminder}
         themeColor={themeColor}
       />
       <div
@@ -522,14 +535,14 @@ export default function App() {
             )}
           />
 
-          {/* Center Glowing Floating Orb — Opens Interactive 3D Tasbih */}
+          {/* Center Glowing Floating Orb — Opens Interactive Tasbih */}
           <NavItem
             tab="tasbih"
             activeTab={activeTab}
             setActiveTab={navigateTo}
             isCenter
             label="Tasbih"
-            icon={() => <MosqueIconSvg className="w-[29px] h-[29px] text-white drop-shadow-xs" />}
+            icon={() => <TasbihOrbIconSvg className="w-[28px] h-[28px] text-white drop-shadow-xs" />}
           />
 
           <NavItem
@@ -544,6 +557,30 @@ export default function App() {
         </nav>
       )}
     </div>
+  );
+}
+
+function TasbihOrbIconSvg({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      className={className}
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="10.2" r="5.6" stroke="currentColor" strokeWidth="1.2" opacity="0.38" />
+      <circle cx="12" cy="4.6" r="1.95" fill="currentColor" />
+      <circle cx="15.96" cy="6.24" r="1.95" fill="currentColor" />
+      <circle cx="17.6" cy="10.2" r="1.95" fill="currentColor" />
+      <circle cx="15.96" cy="14.16" r="1.95" fill="currentColor" />
+      <circle cx="12" cy="15.9" r="2.35" fill="currentColor" />
+      <circle cx="8.04" cy="14.16" r="1.95" fill="currentColor" />
+      <circle cx="6.4" cy="10.2" r="1.95" fill="currentColor" />
+      <circle cx="8.04" cy="6.24" r="1.95" fill="currentColor" />
+      <path d="M12 17.6v2.8" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+      <path d="M10.1 20.4h3.8" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+    </svg>
   );
 }
 

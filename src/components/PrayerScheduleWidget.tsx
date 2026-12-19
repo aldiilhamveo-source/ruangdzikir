@@ -345,11 +345,7 @@ export default function PrayerScheduleWidget({
                 key={p.key}
                 type="button"
                 onClick={onOpenSchedule}
-                className={`relative flex flex-col items-center justify-center py-2.5 px-1 rounded-[16px] transition-all cursor-pointer ${
-                  idx > 0 && !isUpcoming && idx - 1 !== upcomingIdx
-                    ? 'border-l border-[var(--divider-color)]'
-                    : ''
-                }`}
+                className="relative flex flex-col items-center justify-center py-2.5 px-1 rounded-[16px] transition-all cursor-pointer"
                 style={
                   isUpcoming
                     ? {
@@ -360,6 +356,13 @@ export default function PrayerScheduleWidget({
                     : undefined
                 }
               >
+                {idx > 0 && !isUpcoming && idx - 1 !== upcomingIdx && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 w-px h-9"
+                    style={{ background: 'var(--divider-color)' }}
+                  />
+                )}
                 <div
                   className="mb-1.5"
                   style={{

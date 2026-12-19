@@ -11,12 +11,14 @@ import { triggerFeedback } from '../utils/feedback';
 interface DailyDzikirReminderModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onSnooze?: () => void;
   themeColor?: 'blue' | 'pink';
 }
 
 export const DailyDzikirReminderModal: React.FC<DailyDzikirReminderModalProps> = ({
   isOpen,
   onClose,
+  onSnooze,
   themeColor = 'blue'
 }) => {
   const [data, setData] = useState<DailyReminderData>(() => getDailyReminderData());
@@ -84,7 +86,11 @@ export const DailyDzikirReminderModal: React.FC<DailyDzikirReminderModalProps> =
   };
 
   const handleIngatkanNanti = () => {
-    onClose();
+    if (onSnooze) {
+      onSnooze();
+    } else {
+      onClose();
+    }
   };
 
   const handleClose = () => {
@@ -103,7 +109,7 @@ export const DailyDzikirReminderModal: React.FC<DailyDzikirReminderModalProps> =
     <AnimatePresence>
       {isOpen && (
         <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[110] flex items-center justify-center p-4"
           style={{ pointerEvents: 'auto' }}
         >
           {/* Backdrop with Flat Linear Fade */}

@@ -14,6 +14,28 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.74',
+    date: '19 Desember 2026',
+    title: 'Ikon Tasbih Baru, Tunda Pengingat, Fade Tab Lebih Halus & Garis Pembatas Lurus',
+    category: 'Pembaruan',
+    changes: [
+      'Menyembunyikan pop-up pengingat saat berada di halaman Tasbih serta menunda pengingat pada sesi aktif ketika pengguna memilih "Ingatkan Saya Nanti"',
+      'Mengganti ikon masjid pada tombol tengah navigasi bawah menjadi ikon tasbih yang serasi dengan layar pembuka',
+      'Memperpanjang gradasi fade di bawah bar tab Dzikir serta menambah jarak atas kartu agar kartu tidak bertabrakan dengan tab saat digulir',
+      'Mengubah garis pemisah waktu sholat (Subuh, Dzuhur, Ashar, Maghrib, Isya) menjadi garis tipis lurus tanpa lengkungan sudut'
+    ]
+  },
+  {
+    version: '3.73',
+    date: '19 Desember 2026',
+    title: 'Perbaikan Tombol Selesai Dibaca yang Menumpuk di Atas Pop-up',
+    category: 'Perbaikan',
+    changes: [
+      'Menurunkan urutan lapisan tombol melayang "Selesai Dibaca" agar selalu berada di belakang pop-up pengingat maupun dialog konfirmasi',
+      'Menaikkan urutan lapisan pop-up pengingat (Dua Ayat Terakhir Al-Baqarah & Dzikir Harian) serta seluruh dialog konfirmasi agar tombol aksi tidak pernah tertutup atau bertumpuk'
+    ]
+  },
+  {
     version: '3.72',
     date: '19 Desember 2026',
     title: 'Perbaikan Kotak Teks Splash iOS, Pop-up Lebih Bersih & Riak Tunggal',
