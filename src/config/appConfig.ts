@@ -14,6 +14,17 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.65',
+    date: '19 Desember 2026',
+    title: 'Penyeragaman & Peningkatan Hierarki Warna Teks Global',
+    category: 'Pembaruan',
+    changes: [
+      'Menyeragamkan seluruh warna teks aksen (--text-accent dan .text-primary-blue) menjadi satu nada Biru atau Pink yang konsisten di seluruh layar, kartu, grafik Jadwal Sholat, Kompas Kiblat, dan komponen lainnya',
+      'Merapikan kontras hierarki teks utama, sekunder, dan redup pada ke-4 kombinasi tema (Terang/Gelap × Biru/Pink) agar bersih, tenang, dan tidak bercampur nada biru/pink muda-tua yang saling bertabrakan',
+      'Menyelaraskan pemetaan kelas teks lama (slate-400, slate-500, slate-600, slate-700, slate-800) agar seragam mengikuti token tema aktif di mode Terang maupun Gelap'
+    ]
+  },
+  {
     version: '3.64',
     date: '19 Desember 2026',
     title: 'Redesign Badge Jam & Kapsul Sisa Waktu di Jadwal Sholat',

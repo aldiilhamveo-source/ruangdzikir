@@ -402,7 +402,7 @@ export default function PesanDeveloperView({
                           className="w-8 h-8 rounded-full flex items-center justify-center font-extrabold text-xs shrink-0 border"
                           style={{
                             background: 'var(--primary-soft)',
-                            color: 'var(--primary)',
+                            color: 'var(--text-accent)',
                             borderColor: 'var(--primary-border)'
                           }}
                         >
@@ -660,7 +660,7 @@ export default function PesanDeveloperView({
                             style={
                               isItemAnonymous
                                 ? { background: 'var(--card-sub-bg)', color: 'var(--text-muted)', borderColor: 'var(--primary-border)' }
-                                : { background: 'var(--primary-soft)', color: 'var(--primary)', borderColor: 'var(--primary-border)' }
+                                : { background: 'var(--primary-soft)', color: 'var(--text-accent)', borderColor: 'var(--primary-border)' }
                             }
                           >
                             {isItemAnonymous ? 'A' : (displayAuthor.charAt(0).toUpperCase() || 'U')}

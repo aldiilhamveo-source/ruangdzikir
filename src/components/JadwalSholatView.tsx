@@ -274,7 +274,7 @@ export default function JadwalSholatView({ navigateTo, themeColor = 'blue' }: Ja
           >
             <svg
               className="w-3.5 h-3.5 shrink-0"
-              style={{ color: 'var(--text-accent)', opacity: 0.85 }}
+              style={{ color: 'var(--text-accent)' }}
               fill="none"
               stroke="currentColor"
               strokeWidth="2.3"
@@ -428,7 +428,7 @@ export default function JadwalSholatView({ navigateTo, themeColor = 'blue' }: Ja
                     x={pt.x}
                     y="105"
                     textAnchor="middle"
-                    fill={isUpcoming ? accentHex : 'var(--text-muted)'}
+                    fill={isUpcoming ? 'var(--text-accent)' : 'var(--text-muted)'}
                     fontWeight={isUpcoming ? '800' : '600'}
                     fontSize="10.5"
                     fontFamily="var(--font-sans)"

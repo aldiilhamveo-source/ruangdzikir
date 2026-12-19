@@ -57,11 +57,11 @@ html.light.theme-blue,
   --nav-border: rgba(255, 255, 255, 0.9);
   --nav-shadow: 0 16px 38px rgba(40, 102, 196, 0.16), 0 2px 10px rgba(40, 102, 196, 0.06);
 
-  --text-primary: #0B1E47;
-  --text-secondary: #47608E;
-  --text-muted: #6F87B3;
-  --text-accent: #256EE8;
-  --text-dark: #0B1E47;
+  --text-primary: #0F1F3D;
+  --text-secondary: #4A5D7A;
+  --text-muted: #7486A0;
+  --text-accent: #1F6BE8;
+  --text-dark: #0F1F3D;
 
   --blob-1: rgba(96, 165, 250, 0.25);
   --blob-2: rgba(147, 197, 253, 0.22);
@@ -69,8 +69,8 @@ html.light.theme-blue,
   --theme-primary: #3484F7;
   --theme-surface: rgba(255, 255, 255, 0.68);
   --theme-surface-secondary: rgba(235, 244, 255, 0.72);
-  --theme-text-primary: #0B1E47;
-  --theme-text-secondary: #47608E;
+  --theme-text-primary: #0F1F3D;
+  --theme-text-secondary: #4A5D7A;
   --theme-border: rgba(255, 255, 255, 0.85);
   --card-bg: rgba(255, 255, 255, 0.66);
   --card-sub-bg: rgba(236, 245, 255, 0.68);
@@ -113,11 +113,11 @@ html.light.theme-pink {
   --nav-border: rgba(255, 255, 255, 0.92);
   --nav-shadow: 0 16px 38px rgba(219, 39, 119, 0.14), 0 2px 10px rgba(219, 39, 119, 0.06);
 
-  --text-primary: #4A1230;
-  --text-secondary: #7C4866;
-  --text-muted: #A06D8B;
-  --text-accent: #DC2F68;
-  --text-dark: #4A1230;
+  --text-primary: #3A1429;
+  --text-secondary: #6E4C60;
+  --text-muted: #967387;
+  --text-accent: #D92B68;
+  --text-dark: #3A1429;
 
   --blob-1: rgba(244, 114, 182, 0.26);
   --blob-2: rgba(251, 207, 232, 0.28);
@@ -125,8 +125,8 @@ html.light.theme-pink {
   --theme-primary: #F14379;
   --theme-surface: rgba(255, 255, 255, 0.70);
   --theme-surface-secondary: rgba(255, 241, 248, 0.78);
-  --theme-text-primary: #4A1230;
-  --theme-text-secondary: #7C4866;
+  --theme-text-primary: #3A1429;
+  --theme-text-secondary: #6E4C60;
   --theme-border: rgba(255, 255, 255, 0.88);
   --card-bg: rgba(255, 255, 255, 0.68);
   --card-sub-bg: rgba(253, 236, 245, 0.68);
@@ -170,11 +170,11 @@ html[data-mode='dark'],
   --nav-border: rgba(116, 184, 255, 0.28);
   --nav-shadow: 0 18px 42px rgba(2, 6, 20, 0.72), 0 0 24px rgba(52, 132, 247, 0.18);
 
-  --text-primary: #F4F8FF;
-  --text-secondary: #A6BFE8;
-  --text-muted: #7C97C7;
-  --text-accent: #7AB8FF;
-  --text-dark: #F4F8FF;
+  --text-primary: #F5F8FF;
+  --text-secondary: #B2C2DE;
+  --text-muted: #8094B5;
+  --text-accent: #69B0FF;
+  --text-dark: #F5F8FF;
 
   --blob-1: rgba(52, 132, 247, 0.16);
   --blob-2: rgba(56, 189, 248, 0.10);
@@ -182,8 +182,8 @@ html[data-mode='dark'],
   --theme-primary: #3484F7;
   --theme-surface: rgba(13, 30, 66, 0.62);
   --theme-surface-secondary: rgba(20, 44, 92, 0.62);
-  --theme-text-primary: #F4F8FF;
-  --theme-text-secondary: #A6BFE8;
+  --theme-text-primary: #F5F8FF;
+  --theme-text-secondary: #B2C2DE;
   --theme-border: rgba(116, 184, 255, 0.24);
   --card-bg: rgba(13, 30, 66, 0.58);
   --card-sub-bg: rgba(21, 45, 94, 0.54);
@@ -225,11 +225,11 @@ html[data-theme='pink'][data-mode='dark'],
   --nav-border: rgba(255, 145, 181, 0.28);
   --nav-shadow: 0 18px 42px rgba(10, 3, 14, 0.74), 0 0 24px rgba(241, 67, 121, 0.20);
 
-  --text-primary: #FFF4FA;
-  --text-secondary: #E2B7D1;
-  --text-muted: #B886A6;
-  --text-accent: #FF8DB8;
-  --text-dark: #FFF4FA;
+  --text-primary: #FFF5FA;
+  --text-secondary: #DAC1D0;
+  --text-muted: #A9879D;
+  --text-accent: #FF7EB0;
+  --text-dark: #FFF5FA;
 
   --blob-1: rgba(241, 67, 121, 0.16);
   --blob-2: rgba(244, 114, 182, 0.10);
@@ -237,8 +237,8 @@ html[data-theme='pink'][data-mode='dark'],
   --theme-primary: #F14379;
   --theme-surface: rgba(38, 17, 46, 0.62);
   --theme-surface-secondary: rgba(54, 24, 64, 0.62);
-  --theme-text-primary: #FFF4FA;
-  --theme-text-secondary: #E2B7D1;
+  --theme-text-primary: #FFF5FA;
+  --theme-text-secondary: #DAC1D0;
   --theme-border: rgba(255, 145, 181, 0.24);
   --card-bg: rgba(38, 17, 46, 0.62);
   --card-sub-bg: rgba(54, 24, 64, 0.56);
@@ -424,6 +424,10 @@ button {
    SEMANTIC FALLBACK HARMONIZATION FOR PRE-EXISTING UTILITY CLASSES
    Ensures zero harsh white boxes in Dark Mode and consistent palette globally
    ========================================================================== */
+.text-primary-blue {
+  color: var(--text-accent);
+}
+
 html.dark .text-\[\#1E293B\],
 html.dark .text-slate-800,
 html.dark .text-slate-900,
@@ -433,14 +437,19 @@ html.dark .text-slate-700 {
 
 html.dark .text-\[\#64748B\],
 html.dark .text-slate-600,
-html.dark .text-slate-500,
-html.dark .text-slate-400 {
+html.dark .text-slate-500 {
   color: var(--text-secondary);
+}
+
+html.dark .text-slate-400,
+html.dark .text-\[\#94A3B8\] {
+  color: var(--text-muted);
 }
 
 html:not(.dark) .text-\[\#1E293B\],
 html:not(.dark) .text-slate-800,
-html:not(.dark) .text-slate-900 {
+html:not(.dark) .text-slate-900,
+html:not(.dark) .text-slate-700 {
   color: var(--text-primary);
 }
 
@@ -448,6 +457,11 @@ html:not(.dark) .text-\[\#64748B\],
 html:not(.dark) .text-slate-600,
 html:not(.dark) .text-slate-500 {
   color: var(--text-secondary);
+}
+
+html:not(.dark) .text-slate-400,
+html:not(.dark) .text-\[\#94A3B8\] {
+  color: var(--text-muted);
 }
 
 html.dark .bg-white,

@@ -280,7 +280,7 @@ export default function KiblatView({
                 );
               })}
 
-              <text x="140" y="51" textAnchor="middle" fontSize="13" fontWeight="800" fill={accentHex}>U</text>
+              <text x="140" y="51" textAnchor="middle" fontSize="13" fontWeight="800" fill="var(--text-accent)">U</text>
               <text x="230" y="145" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--text-secondary)">T</text>
               <text x="140" y="241" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--text-secondary)">S</text>
               <text x="50" y="145" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--text-secondary)">B</text>
