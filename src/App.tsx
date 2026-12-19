@@ -514,7 +514,7 @@ export default function App() {
         <nav
           id="floating-bottom-nav"
           aria-label="Navigasi Utama"
-          className="fixed left-1/2 w-[78%] max-w-[300px] glass-nav rounded-[30px] px-7 py-2 flex items-center justify-between z-40"
+          className="fixed left-1/2 w-[78%] max-w-[300px] glass-nav rounded-[30px] px-6 py-1.5 flex items-center justify-between z-40"
           style={{
             bottom: 'calc(env(safe-area-inset-bottom, 0px) + 8px)',
             transform: isBottomNavVisible
@@ -536,14 +536,14 @@ export default function App() {
             )}
           />
 
-          {/* Center Glowing Floating Orb — Opens Interactive Tasbih */}
+          {/* Center Integrated Tasbih Button */}
           <NavItem
             tab="tasbih"
             activeTab={activeTab}
             setActiveTab={navigateTo}
             isCenter
             label="Tasbih"
-            icon={() => <TasbihOrbIconSvg className="w-[28px] h-[28px] text-white drop-shadow-xs" />}
+            icon={() => <TasbihOrbIconSvg className="w-[26px] h-[26px]" />}
           />
 
           <NavItem
@@ -570,17 +570,20 @@ function TasbihOrbIconSvg({ className }: { className?: string }) {
       className={className}
       aria-hidden="true"
     >
-      <circle cx="12" cy="10.2" r="5.6" stroke="currentColor" strokeWidth="1.2" opacity="0.38" />
-      <circle cx="12" cy="4.6" r="1.95" fill="currentColor" />
-      <circle cx="15.96" cy="6.24" r="1.95" fill="currentColor" />
-      <circle cx="17.6" cy="10.2" r="1.95" fill="currentColor" />
-      <circle cx="15.96" cy="14.16" r="1.95" fill="currentColor" />
-      <circle cx="12" cy="15.9" r="2.35" fill="currentColor" />
-      <circle cx="8.04" cy="14.16" r="1.95" fill="currentColor" />
-      <circle cx="6.4" cy="10.2" r="1.95" fill="currentColor" />
-      <circle cx="8.04" cy="6.24" r="1.95" fill="currentColor" />
-      <path d="M12 17.6v2.8" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
-      <path d="M10.1 20.4h3.8" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+      <circle cx="12" cy="9.8" r="6.2" stroke="currentColor" strokeWidth="1" opacity="0.34" />
+      <circle cx="12" cy="3.6" r="1.3" fill="currentColor" />
+      <circle cx="15.64" cy="4.78" r="1.3" fill="currentColor" />
+      <circle cx="17.9" cy="7.88" r="1.3" fill="currentColor" />
+      <circle cx="17.9" cy="11.72" r="1.3" fill="currentColor" />
+      <circle cx="15.64" cy="14.82" r="1.3" fill="currentColor" />
+      <ellipse cx="12" cy="16.1" rx="1.45" ry="1.8" fill="currentColor" />
+      <circle cx="8.36" cy="14.82" r="1.3" fill="currentColor" />
+      <circle cx="6.1" cy="11.72" r="1.3" fill="currentColor" />
+      <circle cx="6.1" cy="7.88" r="1.3" fill="currentColor" />
+      <circle cx="8.36" cy="4.78" r="1.3" fill="currentColor" />
+      <path d="M12 17.9v3.1" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" opacity="0.92" />
+      <path d="M11.6 18.2l-1.5 2.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" opacity="0.82" />
+      <path d="M12.4 18.2l1.5 2.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" opacity="0.82" />
     </svg>
   );
 }
@@ -594,16 +597,9 @@ function NavItem({ tab, activeTab, setActiveTab, icon, label, isCenter = false }
         type="button"
         onClick={() => setActiveTab(tab)}
         aria-label={label}
-        className="flex flex-col items-center justify-center cursor-pointer -mt-8 shrink-0 px-1 group"
+        className="flex items-center justify-center cursor-pointer shrink-0 px-1 group"
       >
-        <div
-          className="w-[62px] h-[62px] rounded-full flex items-center justify-center transition-transform duration-150 group-active:scale-95 group-hover:scale-105"
-          style={{
-            background: 'var(--primary-gradient)',
-            border: '2.5px solid rgba(255, 255, 255, 0.85)',
-            boxShadow: '0 8px 24px var(--primary-glow), 0 0 22px var(--primary-glow)',
-          }}
-        >
+        <div className="nav-tasbih-orb w-[48px] h-[48px] rounded-full flex items-center justify-center transition-transform duration-150 group-active:scale-95 group-hover:scale-[1.03]">
           {icon(isActive)}
         </div>
       </button>

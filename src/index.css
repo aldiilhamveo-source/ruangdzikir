@@ -50,12 +50,22 @@ html.light.theme-blue,
   --glass-bg-subtle: rgba(255, 255, 255, 0.46);
   --glass-border: rgba(255, 255, 255, 0.86);
   --glass-border-accent: rgba(82, 152, 255, 0.34);
-  --glass-shadow: 0 14px 36px rgba(40, 102, 196, 0.11), 0 2px 8px rgba(40, 102, 196, 0.05);
-  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.94);
+  --glass-shadow:
+    0 1px 2px rgba(24, 58, 118, 0.04),
+    0 6px 16px -6px rgba(32, 82, 162, 0.07),
+    0 18px 36px -16px rgba(38, 96, 186, 0.085);
+  --glass-shadow-elevated:
+    0 2px 4px rgba(24, 58, 118, 0.045),
+    0 10px 24px -8px rgba(32, 82, 162, 0.09),
+    0 26px 50px -20px rgba(38, 96, 186, 0.11);
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.90), inset 0 0 0 0.5px rgba(255, 255, 255, 0.34);
 
-  --nav-bg: rgba(246, 250, 255, 0.76);
+  --nav-bg: rgba(246, 250, 255, 0.78);
   --nav-border: rgba(255, 255, 255, 0.9);
-  --nav-shadow: 0 16px 38px rgba(40, 102, 196, 0.16), 0 2px 10px rgba(40, 102, 196, 0.06);
+  --nav-shadow:
+    0 2px 6px rgba(24, 58, 118, 0.05),
+    0 12px 28px -8px rgba(36, 92, 182, 0.13),
+    0 24px 48px -18px rgba(36, 92, 182, 0.12);
 
   --text-primary: #0F1F3D;
   --text-secondary: #4A5D7A;
@@ -106,12 +116,22 @@ html.light.theme-pink {
   --glass-bg-subtle: rgba(255, 245, 250, 0.52);
   --glass-border: rgba(255, 255, 255, 0.88);
   --glass-border-accent: rgba(241, 67, 121, 0.28);
-  --glass-shadow: 0 14px 36px rgba(219, 39, 119, 0.10), 0 2px 8px rgba(219, 39, 119, 0.05);
-  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --glass-shadow:
+    0 1px 2px rgba(96, 28, 62, 0.04),
+    0 6px 16px -6px rgba(158, 42, 92, 0.065),
+    0 18px 36px -16px rgba(186, 48, 108, 0.08);
+  --glass-shadow-elevated:
+    0 2px 4px rgba(96, 28, 62, 0.045),
+    0 10px 24px -8px rgba(158, 42, 92, 0.085),
+    0 26px 50px -20px rgba(186, 48, 108, 0.105);
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.90), inset 0 0 0 0.5px rgba(255, 255, 255, 0.36);
 
   --nav-bg: rgba(255, 246, 251, 0.80);
   --nav-border: rgba(255, 255, 255, 0.92);
-  --nav-shadow: 0 16px 38px rgba(219, 39, 119, 0.14), 0 2px 10px rgba(219, 39, 119, 0.06);
+  --nav-shadow:
+    0 2px 6px rgba(96, 28, 62, 0.05),
+    0 12px 28px -8px rgba(182, 42, 102, 0.12),
+    0 24px 48px -18px rgba(182, 42, 102, 0.11);
 
   --text-primary: #3A1429;
   --text-secondary: #6E4C60;
@@ -163,12 +183,22 @@ html[data-mode='dark'],
   --glass-bg-subtle: rgba(255, 255, 255, 0.05);
   --glass-border: rgba(255, 255, 255, 0.075);
   --glass-border-accent: rgba(120, 180, 255, 0.20);
-  --glass-shadow: 0 18px 42px rgba(2, 7, 22, 0.56), 0 4px 14px rgba(2, 7, 22, 0.24);
-  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --glass-shadow:
+    0 1px 2px rgba(1, 5, 16, 0.24),
+    0 8px 20px -8px rgba(1, 5, 18, 0.30),
+    0 20px 42px -18px rgba(2, 8, 26, 0.34);
+  --glass-shadow-elevated:
+    0 2px 4px rgba(1, 5, 16, 0.28),
+    0 12px 28px -10px rgba(1, 5, 18, 0.38),
+    0 28px 56px -22px rgba(2, 8, 26, 0.42);
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.065), inset 0 -0.5px 0 rgba(255, 255, 255, 0.02);
 
   --nav-bg: rgba(13, 30, 68, 0.78);
-  --nav-border: rgba(255, 255, 255, 0.10);
-  --nav-shadow: 0 18px 42px rgba(2, 6, 20, 0.68), 0 0 20px rgba(52, 132, 247, 0.12);
+  --nav-border: rgba(255, 255, 255, 0.09);
+  --nav-shadow:
+    0 2px 6px rgba(1, 5, 16, 0.30),
+    0 14px 32px -10px rgba(2, 6, 20, 0.56),
+    0 0 20px -8px rgba(52, 132, 247, 0.16);
 
   --text-primary: #F5F8FF;
   --text-secondary: #B2C2DE;
@@ -218,12 +248,22 @@ html[data-theme='pink'][data-mode='dark'],
   --glass-bg-subtle: rgba(255, 255, 255, 0.05);
   --glass-border: rgba(255, 255, 255, 0.075);
   --glass-border-accent: rgba(255, 145, 185, 0.20);
-  --glass-shadow: 0 18px 42px rgba(10, 3, 14, 0.60), 0 4px 14px rgba(10, 3, 14, 0.24);
-  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --glass-shadow:
+    0 1px 2px rgba(8, 2, 12, 0.26),
+    0 8px 20px -8px rgba(10, 2, 16, 0.32),
+    0 20px 42px -18px rgba(14, 3, 20, 0.36);
+  --glass-shadow-elevated:
+    0 2px 4px rgba(8, 2, 12, 0.30),
+    0 12px 28px -10px rgba(10, 2, 16, 0.40),
+    0 28px 56px -22px rgba(14, 3, 20, 0.44);
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.065), inset 0 -0.5px 0 rgba(255, 255, 255, 0.02);
 
   --nav-bg: rgba(34, 15, 42, 0.80);
-  --nav-border: rgba(255, 255, 255, 0.10);
-  --nav-shadow: 0 18px 42px rgba(10, 3, 14, 0.70), 0 0 20px rgba(241, 67, 121, 0.14);
+  --nav-border: rgba(255, 255, 255, 0.09);
+  --nav-shadow:
+    0 2px 6px rgba(8, 2, 12, 0.32),
+    0 14px 32px -10px rgba(10, 3, 14, 0.58),
+    0 0 20px -8px rgba(241, 67, 121, 0.18);
 
   --text-primary: #FFF5FA;
   --text-secondary: #DAC1D0;
@@ -344,7 +384,7 @@ header {
   backdrop-filter: blur(24px) saturate(165%);
   -webkit-backdrop-filter: blur(24px) saturate(165%);
   border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow), var(--glass-inset);
+  box-shadow: var(--glass-shadow-elevated), var(--glass-inset);
   color: var(--text-primary);
 }
 
@@ -363,6 +403,37 @@ header {
   -webkit-backdrop-filter: blur(24px) saturate(170%);
   border: 1px solid var(--nav-border);
   box-shadow: var(--nav-shadow), var(--glass-inset);
+}
+
+.nav-tasbih-orb {
+  background: var(--primary-gradient);
+  border: 1px solid rgba(255, 255, 255, 0.52);
+  box-shadow:
+    0 6px 16px -4px var(--primary-glow),
+    inset 0 1px 1px rgba(255, 255, 255, 0.42);
+  color: #ffffff;
+}
+
+html.dark .nav-tasbih-orb,
+html[data-mode='dark'] .nav-tasbih-orb {
+  background: linear-gradient(145deg, rgba(68, 146, 255, 0.86) 0%, rgba(30, 92, 204, 0.88) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 6px 16px -4px rgba(2, 7, 22, 0.52),
+    0 0 14px -4px rgba(52, 132, 247, 0.34),
+    inset 0 1px 1px rgba(255, 255, 255, 0.22);
+  color: rgba(255, 255, 255, 0.96);
+}
+
+html.dark.theme-pink .nav-tasbih-orb,
+html[data-theme='pink'][data-mode='dark'] .nav-tasbih-orb {
+  background: linear-gradient(145deg, rgba(248, 94, 150, 0.86) 0%, rgba(202, 44, 100, 0.88) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 6px 16px -4px rgba(10, 3, 14, 0.52),
+    0 0 14px -4px rgba(241, 67, 121, 0.34),
+    inset 0 1px 1px rgba(255, 255, 255, 0.22);
+  color: rgba(255, 255, 255, 0.96);
 }
 
 .glass-search {
@@ -539,7 +610,9 @@ html.dark .note-editor-content,
 
 .shadow-glow-blue,
 .shadow-glow-pink {
-  box-shadow: 0 10px 26px var(--primary-glow);
+  box-shadow:
+    0 2px 6px -2px rgba(0, 0, 0, 0.08),
+    0 8px 18px -6px var(--primary-glow);
 }
 
 /* Custom Scrollbar */
