@@ -505,6 +505,38 @@ export default function JadwalSholatView({ navigateTo, themeColor = 'blue' }: Ja
           </svg>
         </div>
       </GlassCard>
+
+      {/* Quick Action Link to Arah Kiblat Compass */}
+      <GlassCard
+        interactive
+        onClick={() => navigateTo('kiblat')}
+        className="p-4 flex items-center justify-between z-10"
+      >
+        <div className="flex items-center gap-3">
+          <GlassIconBadge size="md" accent>
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+            </svg>
+          </GlassIconBadge>
+          <div>
+            <h3 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+              Arah Kiblat
+            </h3>
+            <p className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+              Kompas Ka&apos;bah presisi sesuai koordinat lokasimu
+            </p>
+          </div>
+        </div>
+        <div
+          className="w-8 h-8 rounded-full glass-subtle flex items-center justify-center shrink-0"
+          style={{ color: 'var(--text-secondary)' }}
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.4" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </GlassCard>
     </motion.div>
   );
 }

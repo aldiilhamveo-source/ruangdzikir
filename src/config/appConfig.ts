@@ -14,6 +14,20 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.60',
+    date: '19 Desember 2026',
+    title: 'Kompas Kiblat, Konsistensi Dzikir, Layar Nyala & Polesan Navigasi Halus',
+    category: 'Fitur Baru',
+    changes: [
+      'Menghapus garis bawah pada ikon aktif di navigasi bawah melayang serta menambahkan efek kabut pudar halus di belakang navigasi agar teks kartu yang lewat tetap bersih',
+      'Menambahkan efek pudar tepi kanan pada tab dan filter kategori di halaman Dzikir serta memperjelas kontras ikon & placeholder pencarian',
+      'Menambahkan banner pembaruan otomatis PWA ("Versi baru tersedia — Muat ulang") agar pembaruan tidak memutus bacaan secara tiba-tiba',
+      'Menambahkan fitur Kompas Arah Kiblat presisi berbasis koordinat GPS lengkap dengan perhitungan jarak ke Makkah dan dukungan sensor kompas langsung (termasuk izin iOS)',
+      'Menambahkan kartu Konsistensi Dzikir Hari Ini (Pagi, Petang, Malam & hitungan beruntun) di Beranda',
+      'Menambahkan kontrol ukuran huruf Arab & tombol Layar Nyala (Screen Wake Lock) di halaman Detail Doa, Surah Yasin, dan Surah Al-Waqi’ah'
+    ]
+  },
+  {
     version: '3.59',
     date: '19 Desember 2026',
     title: 'Penyempurnaan Transisi Halus Header & Area Status Bar (Bebas Garis Tajam)',

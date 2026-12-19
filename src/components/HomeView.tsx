@@ -26,6 +26,7 @@ import { useLocalStorage } from '../hooks/useLocalStorage';
 import { ActiveUsersBadge } from './ActiveUsersBadge';
 import PrayerScheduleWidget from './PrayerScheduleWidget';
 import { SkyAtmosphere } from './SkyAtmosphere';
+import { DailyStreakCard } from './DailyStreakCard';
 import { GlassIconBadge } from './ui/GlassUI';
 import { RubElHizbIcon, TasbihBeadsIcon, getTimeOfDay } from './ui/IslamicAtmosphereArtwork';
 import { allDoaData } from '../data/doaData';
@@ -1048,7 +1049,17 @@ export default function HomeView({
         </button>
       </motion.div>
 
-      {/* 5. Dynamic Time-Context Carousel */}
+      {/* 5. Daily Dzikir Consistency Streak Card */}
+      <motion.div variants={cardVariants} className="px-5 mt-3.5 relative z-10">
+        <DailyStreakCard
+          onOpenSlot={(slot) => {
+            if (slot === 'malam') navigateTo('amalan-malam');
+            else navigateTo('dzikir', slot);
+          }}
+        />
+      </motion.div>
+
+      {/* 6. Dynamic Time-Context Carousel */}
       <motion.div variants={cardVariants} className="relative z-10">
         {renderDynamicCard()}
       </motion.div>
@@ -1092,6 +1103,30 @@ export default function HomeView({
 
       {/* 7. Highlighted Glass Shortcuts */}
       <motion.div variants={cardVariants} className="px-5 mt-3.5 z-10 flex flex-col gap-3">
+        {/* Arah Kiblat */}
+        <div
+          onClick={() => navigateTo('kiblat')}
+          className="p-3.5 rounded-[22px] glass-card cursor-pointer transition-transform active:scale-[0.985] flex items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-3 text-left min-w-0">
+            <GlassIconBadge size="sm" accent>
+              <Compass className="w-[18px] h-[18px]" strokeWidth={1.9} />
+            </GlassIconBadge>
+            <div className="flex flex-col min-w-0">
+              <span className="font-bold text-xs truncate" style={{ color: 'var(--text-primary)' }}>
+                Arah Kiblat
+              </span>
+              <p
+                className="text-[10.5px] font-medium mt-0.5 leading-none truncate"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                Kompas Ka&apos;bah presisi sesuai lokasi GPS
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--text-muted)' }} strokeWidth={2.2} />
+        </div>
+
         {/* Amalan Malam */}
         <div
           onClick={() => navigateTo('amalan-malam')}

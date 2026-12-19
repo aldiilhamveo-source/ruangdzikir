@@ -496,7 +496,7 @@ export default function DzikirView({
         style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 20px)' }}
       >
         <div className="flex flex-col gap-3">
-          <div className="tabs-wrapper no-scrollbar flex glass-subtle rounded-full p-1">
+          <div className="tabs-wrapper no-scrollbar scroll-edge-fade-x flex glass-subtle rounded-full p-1 pr-6">
             {[
               { id: 'doa' as const, label: 'Doa & Dzikir' },
               { id: 'sholat' as const, label: 'Niat Sholat Sunnah' },
@@ -525,8 +525,8 @@ export default function DzikirView({
 
           <div className="relative rounded-[20px]">
             <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none" style={{ color: 'var(--text-accent)' }}>
-              <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              <svg className="w-4.5 h-4.5 opacity-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.35" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
             </div>
             <input
@@ -547,7 +547,7 @@ export default function DzikirView({
         </div>
 
         {activeMainTab === 'doa' && (
-          <div className="flex gap-2 bg-transparent overflow-x-auto pb-0.5 no-scrollbar -mx-5 px-5">
+          <div className="flex gap-2 bg-transparent overflow-x-auto pb-0.5 no-scrollbar scroll-edge-fade-x -mx-5 pl-5 pr-8">
             {[
               { id: null, label: 'Semua' },
               { id: 'pagi', label: 'Dzikir Pagi' },

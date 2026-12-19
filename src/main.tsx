@@ -7,11 +7,15 @@ import { initPlatformOptimization } from './utils/platform.ts';
 // Initialize Android & PWA platform optimizations early
 initPlatformOptimization();
 
-// Register Service Worker for PWA installability, background sync, & instant auto-update
+// Register Service Worker for PWA installability & non-intrusive update notification
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   let isRefreshing = false;
 
-  // Automatically refresh the page when a new Service Worker takes control
+  const notifyUpdate = (worker: ServiceWorker | null) => {
+    window.dispatchEvent(new CustomEvent('pwa-update-available', { detail: { worker } }));
+  };
+
+  // Reload cleanly only after user confirms the update banner (SKIP_WAITING)
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!isRefreshing) {
       isRefreshing = true;
@@ -23,7 +27,12 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
     navigator.serviceWorker
       .register('/sw.js')
       .then((reg) => {
-        // Immediately trigger check for latest worker version from server
+        // Notify immediately if an updated worker is already waiting
+        if (reg.waiting && navigator.serviceWorker.controller) {
+          notifyUpdate(reg.waiting);
+        }
+
+        // Check for latest worker version from server
         reg.update().catch(() => {});
 
         // Re-check on visibility change when user reopens the app
@@ -37,11 +46,8 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
           const installingWorker = reg.installing;
           if (installingWorker) {
             installingWorker.addEventListener('statechange', () => {
-              if (installingWorker.state === 'installed') {
-                if (navigator.serviceWorker.controller) {
-                  console.log('[PWA] Versi baru aplikasi ditemukan, memperbarui...');
-                  installingWorker.postMessage({ type: 'SKIP_WAITING' });
-                }
+              if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                notifyUpdate(installingWorker);
               }
             });
           }
@@ -58,4 +64,3 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
-

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { Heart, Copy, Check, Share, Repeat } from 'lucide-react';
+import { Heart, Copy, Check, Share, Repeat, Sun } from 'lucide-react';
 import { DoaItem } from '../data/doaData';
 import { useLocalStorage } from '../hooks/useLocalStorage';
+import { useWakeLock } from '../hooks/useWakeLock';
 import AppDetailHeader from './AppDetailHeader';
 import ReadingFinishButton from './ReadingFinishButton';
 import { GlassCard, GlassSegmentedControl } from './ui/GlassUI';
@@ -10,7 +11,8 @@ import { GlassCard, GlassSegmentedControl } from './ui/GlassUI';
 export default function DoaDetailView({ doa, onBack }: { doa: DoaItem; onBack: () => void }) {
   const [bookmarks, setBookmarks] = useLocalStorage<string[]>('ruangDzikir_bookmarks', []);
   const [readingMode, setReadingMode] = useLocalStorage<'lengkap' | 'arab' | 'latin' | 'arti'>('ruangDzikir_readingMode', 'lengkap');
-  const [fontSize] = useLocalStorage('ruangDzikir_fontSize', 'normal');
+  const [fontSize, setFontSize] = useLocalStorage<'small' | 'normal' | 'large'>('ruangDzikir_fontSize', 'normal');
+  const wakeLock = useWakeLock();
   const [lastReadDate, setLastReadDate] = useLocalStorage<string>('ruangDzikir_lastReadDate', '');
   const [, setStreakCount] = useLocalStorage<number>('ruangDzikir_streakCount', 0);
 
@@ -73,9 +75,16 @@ export default function DoaDetailView({ doa, onBack }: { doa: DoaItem; onBack: (
     }
   };
 
+  const normalizedFontSize: 'small' | 'normal' | 'large' =
+    (fontSize as string) === 'besar' || fontSize === 'large'
+      ? 'large'
+      : fontSize === 'small'
+      ? 'small'
+      : 'normal';
+
   const getTextSizeClass = () => {
-    if (fontSize === 'small') return 'text-[22px] text-right';
-    if (fontSize === 'besar') return 'text-[34px] text-right';
+    if (normalizedFontSize === 'small') return 'text-[22px] text-right';
+    if (normalizedFontSize === 'large') return 'text-[34px] text-right';
     return 'text-[28px] text-right';
   };
 
@@ -203,7 +212,7 @@ export default function DoaDetailView({ doa, onBack }: { doa: DoaItem; onBack: (
         </div>
 
         {/* 4-way Reading Mode Toggle */}
-        <div className="w-full mb-5">
+        <div className="w-full mb-3.5">
           <GlassSegmentedControl
             options={[
               { value: 'arab', label: 'Arab' },
@@ -214,6 +223,37 @@ export default function DoaDetailView({ doa, onBack }: { doa: DoaItem; onBack: (
             value={readingMode}
             onChange={(val) => setReadingMode(val as 'lengkap' | 'arab' | 'latin' | 'arti')}
           />
+        </div>
+
+        {/* Compact Font Size & Wake Lock Controls */}
+        <div className="w-full mb-5 flex items-center justify-between gap-2.5 flex-wrap">
+          <div className="w-[178px]">
+            <GlassSegmentedControl
+              size="sm"
+              options={[
+                { value: 'small', label: 'A-' },
+                { value: 'normal', label: 'A' },
+                { value: 'large', label: 'A+' },
+              ]}
+              value={normalizedFontSize}
+              onChange={(s) => setFontSize(s as 'small' | 'normal' | 'large')}
+            />
+          </div>
+
+          {wakeLock.isSupported && (
+            <button
+              type="button"
+              onClick={wakeLock.toggle}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer active:scale-95 ${
+                wakeLock.isActive ? 'bg-gradient-blue-active text-white shadow-glow-blue border-transparent' : 'glass-subtle'
+              }`}
+              style={wakeLock.isActive ? undefined : { color: 'var(--text-secondary)', borderColor: 'var(--glass-border)' }}
+              aria-pressed={wakeLock.isActive}
+            >
+              <Sun className="w-3.5 h-3.5" strokeWidth={2.1} />
+              <span>{wakeLock.isActive ? 'Layar Aktif' : 'Layar Nyala'}</span>
+            </button>
+          )}
         </div>
 
         <div className="flex flex-col gap-4">

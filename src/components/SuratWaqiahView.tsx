@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { Bookmark, Copy, Check } from 'lucide-react';
+import { Bookmark, Copy, Check, Sun } from 'lucide-react';
 import { waqiahVerses } from '../data/waqiahData';
 import { useLocalStorage } from '../hooks/useLocalStorage';
+import { useWakeLock } from '../hooks/useWakeLock';
 import AppDetailHeader from './AppDetailHeader';
 import ReadingFinishButton from './ReadingFinishButton';
 import { GlassCard, GlassSegmentedControl } from './ui/GlassUI';
@@ -13,6 +14,7 @@ export default function SuratWaqiahView({ onBack }: { onBack: () => void }) {
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [lastReadVerse, setLastReadVerse] = useLocalStorage<number | null>('ruangDzikir_waqiah_lastRead', null);
   const [markedThisSession, setMarkedThisSession] = useState(false);
+  const wakeLock = useWakeLock();
 
   const toggleLastReadVerse = (verseId: number) => {
     setMarkedThisSession(true);
@@ -107,22 +109,39 @@ export default function SuratWaqiahView({ onBack }: { onBack: () => void }) {
             />
           </div>
 
-          <div className="flex items-center justify-between gap-3 pt-1">
-            <span className="text-[10px] font-bold uppercase tracking-[0.12em]" style={{ color: 'var(--text-muted)' }}>
-              Ukuran Tulisan
-            </span>
-            <div className="w-[190px]">
-              <GlassSegmentedControl
-                size="sm"
-                options={[
-                  { value: 'small', label: 'Kecil' },
-                  { value: 'normal', label: 'Sedang' },
-                  { value: 'large', label: 'Besar' },
-                ]}
-                value={fontSize}
-                onChange={(s) => setFontSize(s as 'small' | 'normal' | 'large')}
-              />
+          <div className="flex items-center justify-between gap-2.5 pt-1 flex-wrap">
+            <div className="flex items-center gap-2.5">
+              <span className="text-[10px] font-bold uppercase tracking-[0.12em]" style={{ color: 'var(--text-muted)' }}>
+                Huruf
+              </span>
+              <div className="w-[168px]">
+                <GlassSegmentedControl
+                  size="sm"
+                  options={[
+                    { value: 'small', label: 'Kecil' },
+                    { value: 'normal', label: 'Sedang' },
+                    { value: 'large', label: 'Besar' },
+                  ]}
+                  value={fontSize}
+                  onChange={(s) => setFontSize(s as 'small' | 'normal' | 'large')}
+                />
+              </div>
             </div>
+
+            {wakeLock.isSupported && (
+              <button
+                type="button"
+                onClick={wakeLock.toggle}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer active:scale-95 ${
+                  wakeLock.isActive ? 'bg-gradient-blue-active text-white shadow-glow-blue border-transparent' : 'glass-subtle'
+                }`}
+                style={wakeLock.isActive ? undefined : { color: 'var(--text-secondary)', borderColor: 'var(--glass-border)' }}
+                aria-pressed={wakeLock.isActive}
+              >
+                <Sun className="w-3.5 h-3.5" strokeWidth={2.1} />
+                <span>{wakeLock.isActive ? 'Layar Aktif' : 'Layar Nyala'}</span>
+              </button>
+            )}
           </div>
         </div>
 

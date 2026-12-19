@@ -24,6 +24,8 @@ import BacaCustomDoaView from './components/BacaCustomDoaView';
 import RiwayatPembaruanView from './components/RiwayatPembaruanView';
 import AmalanMalamView from './components/AmalanMalamView';
 import PesanDeveloperView from './components/PesanDeveloperView';
+import KiblatView from './components/KiblatView';
+import { PwaUpdateBanner } from './components/PwaUpdateBanner';
 import DailyDzikirReminderModal from './components/DailyDzikirReminderModal';
 import BaqarahNightReminderModal from './components/BaqarahNightReminderModal';
 import { getDailyReminderData, isRizqReminderEnabled, isNightReminderEnabled } from './utils/dailyReminder';
@@ -452,6 +454,8 @@ export default function App() {
             navigateTo={navigateTo}
           />
         );
+      case 'kiblat':
+        return <KiblatView onBack={() => handleSafeBack('jadwal')} themeColor={themeColor} />;
       default:
         return <HomeView navigateTo={navigateTo} openDoaDetail={handleOpenDoa} userName={userName} themeColor={themeColor} />;
     }
@@ -463,13 +467,14 @@ export default function App() {
 
   const isScrollLocked =
     !!selectedGlobalDoaId ||
-    ['setelah-sholat', 'tasbih', 'custom-doa', 'baca-custom-doa', 'riwayat-pembaruan', 'amalan-malam', 'pesan-developer'].includes(activeTab);
+    ['setelah-sholat', 'tasbih', 'custom-doa', 'baca-custom-doa', 'riwayat-pembaruan', 'amalan-malam', 'pesan-developer', 'kiblat'].includes(activeTab);
 
   return (
     <div
       className="flex flex-col min-h-[100dvh] h-[100dvh] max-h-[100dvh] relative select-none"
       style={{ background: 'var(--app-bg)' }}
     >
+      <PwaUpdateBanner />
       <DailyDzikirReminderModal
         isOpen={showDailyReminder}
         onClose={handleCloseDailyReminder}
@@ -486,6 +491,11 @@ export default function App() {
       >
         {renderView()}
       </div>
+
+      {/* Silky Soft Bottom Fade Scrim Under Floating Navigation */}
+      {showBottomNav && isBottomNavVisible && (
+        <div className="bottom-nav-fade-scrim" aria-hidden="true" />
+      )}
 
       {/* Floating Glass Pill Bottom Navigation (Reference-matched: Beranda | Dzikir | [Orb] | Jadwal | Profil) */}
       {showBottomNav && (
@@ -599,15 +609,6 @@ function NavItem({ tab, activeTab, setActiveTab, icon, label, isCenter = false }
       <span className={`text-[10px] leading-none tracking-tight ${isActive ? 'font-bold' : 'font-medium'}`}>
         {label}
       </span>
-      {isActive && (
-        <span
-          className="w-5 h-[2.5px] rounded-full mt-0.5"
-          style={{
-            background: 'var(--primary-gradient)',
-            boxShadow: '0 0 8px var(--primary-glow)',
-          }}
-        />
-      )}
     </button>
   );
 }

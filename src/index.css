@@ -708,6 +708,44 @@ button, select, a, div {
   -webkit-backdrop-filter: blur(12px) saturate(140%);
 }
 
+/* Soft Bottom Atmospheric Mist Under Floating Pill Navigation */
+.bottom-nav-fade-scrim {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(108px + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+  z-index: 35;
+  background: linear-gradient(
+    to top,
+    var(--header-fade-bg) 0%,
+    var(--header-fade-mid) 44%,
+    transparent 100%
+  );
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(to top, black 0%, black 42%, transparent 100%);
+  mask-image: linear-gradient(to top, black 0%, black 42%, transparent 100%);
+}
+
+.is-android .bottom-nav-fade-scrim {
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* Smooth Horizontal Scroll Edge Fade (prevents abrupt label clipping) */
+.scroll-edge-fade-x {
+  -webkit-mask-image: linear-gradient(to right, black 0%, black 86%, transparent 100%);
+  mask-image: linear-gradient(to right, black 0%, black 86%, transparent 100%);
+}
+
+/* Crisp Search Placeholder Readability */
+.glass-search::placeholder {
+  color: var(--text-secondary);
+  opacity: 0.72;
+}
+
 /* Smooth GPU-composited Time-of-Day Sky Animations */
 @keyframes skyBirdGlide {
   0% {
