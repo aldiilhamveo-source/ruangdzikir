@@ -21,6 +21,7 @@ import {
   ShieldCheck,
   Compass,
   Globe,
+  User,
 } from 'lucide-react';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { ActiveUsersBadge } from './ActiveUsersBadge';
@@ -968,7 +969,7 @@ export default function HomeView({
         className="px-5 pb-3 relative z-10 w-full flex justify-between items-start select-none"
         style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 26px)' }}
       >
-        <div className="flex-1 text-left relative z-10 pr-24">
+        <div className="flex-1 text-left relative z-10 pr-4">
           <span
             className="text-[10.5px] font-extrabold tracking-[0.16em] uppercase block mb-1.5"
             style={{ color: 'var(--text-accent)' }}
@@ -998,6 +999,21 @@ export default function HomeView({
 
           <ActiveUsersBadge />
         </div>
+
+        <button
+          type="button"
+          onClick={() => navigateTo('profil')}
+          aria-label="Buka Profil"
+          title="Profil & Pengaturan"
+          className="relative z-10 w-10 h-10 rounded-full glass-subtle border flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-95 hover:opacity-90"
+          style={{
+            borderColor: 'var(--glass-border)',
+            color: 'var(--text-primary)',
+            boxShadow: '0 6px 18px var(--primary-shadow), var(--glass-inset)',
+          }}
+        >
+          <User className="w-[19px] h-[19px]" strokeWidth={2.05} />
+        </button>
       </motion.div>
 
       {/* 3. Unified Glassmorphism Prayer Schedule Widget */}
@@ -1008,45 +1024,31 @@ export default function HomeView({
           locationStatus={locationStatus}
           requestUserLocation={requestUserLocation}
           requestingLocation={requestingLocation}
-          onOpenSchedule={() => navigateTo('jadwal')}
           themeColor={themeColor}
         />
       </motion.div>
 
       {/* 4. Compact Glass Hijri Calendar Strip */}
       <motion.div variants={cardVariants} className="px-5 mt-3.5 relative z-10">
-        <button
-          type="button"
-          onClick={() => navigateTo('jadwal')}
-          className="w-full glass-card rounded-[22px] p-3.5 px-4 flex items-center justify-between gap-3 cursor-pointer transition-transform active:scale-[0.985] text-left"
-        >
-          <div className="flex items-center gap-3.5 min-w-0">
-            <GlassIconBadge size="md">
-              <CalendarDays className="w-5 h-5" strokeWidth={1.9} />
-            </GlassIconBadge>
-            <div className="flex flex-col min-w-0">
-              <span
-                className="text-[11px] font-semibold truncate"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                {getGregorianDateString()}
-              </span>
-              <span
-                className="text-[14.5px] sm:text-[15.5px] font-extrabold tracking-tight truncate mt-0.5"
-                style={{ color: 'var(--text-accent)' }}
-              >
-                {getHijriDateString()}
-              </span>
-            </div>
+        <div className="w-full glass-card rounded-[22px] p-3.5 px-4 flex items-center gap-3.5 text-left">
+          <GlassIconBadge size="md">
+            <CalendarDays className="w-5 h-5" strokeWidth={1.9} />
+          </GlassIconBadge>
+          <div className="flex flex-col min-w-0">
+            <span
+              className="text-[11px] font-semibold truncate"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              {getGregorianDateString()}
+            </span>
+            <span
+              className="text-[14.5px] sm:text-[15.5px] font-extrabold tracking-tight truncate mt-0.5"
+              style={{ color: 'var(--text-accent)' }}
+            >
+              {getHijriDateString()}
+            </span>
           </div>
-
-          <div
-            className="w-8 h-8 rounded-full glass-subtle flex items-center justify-center shrink-0"
-            style={{ color: 'var(--text-primary)' }}
-          >
-            <ChevronRight className="w-4 h-4" strokeWidth={2.2} />
-          </div>
-        </button>
+        </div>
       </motion.div>
 
       {/* 5. Daily Dzikir Consistency Streak Card */}

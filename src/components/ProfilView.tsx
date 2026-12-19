@@ -5,6 +5,7 @@ import HomeScreenTutorial from './HomeScreenTutorial';
 import { isIOSDevice, getAvailableFeedbackModes, normalizeFeedbackMode } from '../utils/feedback';
 import { fetchCityName, LocationCoords } from '../utils/prayer';
 import { APP_VERSION } from '../config/appConfig';
+import AppDetailHeader from './AppDetailHeader';
 import { GlassIconBadge, GlassSegmentedControl, GlassToggle } from './ui/GlassUI';
 
 export default function ProfilView({
@@ -15,6 +16,7 @@ export default function ProfilView({
   themeMode: propThemeMode,
   setThemeMode: propSetThemeMode,
   navigateTo,
+  onBack,
   nightReminderEnabled: propNightReminderEnabled,
   setNightReminderEnabled: propSetNightReminderEnabled,
   rizqReminderEnabled: propRizqReminderEnabled,
@@ -27,6 +29,7 @@ export default function ProfilView({
   themeMode?: 'light' | 'dark' | 'auto';
   setThemeMode?: (mode: 'light' | 'dark' | 'auto') => void;
   navigateTo?: (tab: string, category?: string | null) => void;
+  onBack?: () => void;
   nightReminderEnabled?: boolean;
   setNightReminderEnabled?: (enabled: boolean | ((prev: boolean) => boolean)) => void;
   rizqReminderEnabled?: boolean;
@@ -238,9 +241,13 @@ export default function ProfilView({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, ease: 'easeOut' }}
-      className="flex flex-col relative pt-10 px-5 gap-5 overflow-x-hidden w-full max-w-md mx-auto"
-      style={{ paddingBottom: 'calc(130px + env(safe-area-inset-bottom))' }}
+      className="flex flex-col relative w-full min-h-full"
     >
+      {onBack && <AppDetailHeader title="Profil" subtitle="Pengaturan & Akun" onBack={onBack} />}
+      <div
+        className={`flex flex-col relative px-5 gap-5 overflow-x-hidden w-full max-w-md mx-auto ${onBack ? 'pt-3' : 'pt-10'}`}
+        style={{ paddingBottom: 'calc(64px + env(safe-area-inset-bottom))' }}
+      >
       {/* Install / Add to Home Screen Guide */}
       {!isStandalone && !hiddenThisSession && (
         <div className="relative overflow-hidden rounded-[24px] p-5 glass-card">
@@ -409,21 +416,21 @@ export default function ProfilView({
 
         <button
           type="button"
-          onClick={() => navigateTo?.('jadwal')}
+          onClick={() => navigateTo?.('kiblat')}
           className="p-4 rounded-[22px] glass-card flex flex-col gap-2.5 text-left cursor-pointer active:scale-95 transition-transform"
         >
           <GlassIconBadge size="sm">
             <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" strokeWidth="2.1" viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="9" />
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 7v5l3 2" />
+              <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
             </svg>
           </GlassIconBadge>
           <div>
             <div className="text-xs font-extrabold" style={{ color: 'var(--text-primary)' }}>
-              Jadwal Sholat
+              Arah Kiblat
             </div>
             <div className="text-[10.5px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-              5 waktu lengkap
+              Kompas Ka&apos;bah presisi
             </div>
           </div>
         </button>
@@ -1050,6 +1057,7 @@ export default function ProfilView({
         <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>
           Aldi Ilham &copy; 2026 · v{APP_VERSION}
         </span>
+      </div>
       </div>
     </motion.div>
   );

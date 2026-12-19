@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Home, BookOpen, CalendarDays, User } from 'lucide-react';
+import { Home, BookOpen } from 'lucide-react';
 import Splash from './components/Splash';
 import Onboarding from './components/Onboarding';
 import { useLocalStorage } from './hooks/useLocalStorage';
@@ -9,7 +9,6 @@ import { MosqueIconSvg } from './components/ui/IslamicAtmosphereArtwork';
 import HomeView from './components/HomeView';
 import DzikirView from './components/DzikirView';
 import TasbihView from './components/TasbihView';
-import JadwalSholatView from './components/JadwalSholatView';
 import FavoritView from './components/FavoritView';
 import RuangPribadiView from './components/RuangPribadiView';
 import EditorCatatanView from './components/EditorCatatanView';
@@ -378,8 +377,6 @@ export default function App() {
         return <DzikirView navigateTo={navigateTo} openDoaDetail={handleOpenDoa} initialCategory={selectedCategory} />;
       case 'tasbih':
         return <TasbihView navigateTo={navigateTo} />;
-      case 'jadwal':
-        return <JadwalSholatView navigateTo={navigateTo} themeColor={themeColor} />;
       case 'ruang-pribadi':
       case 'feed':
         return (
@@ -410,6 +407,7 @@ export default function App() {
             themeMode={themeMode}
             setThemeMode={setThemeMode}
             navigateTo={navigateTo}
+            onBack={() => handleSafeBack('beranda')}
             nightReminderEnabled={nightReminderEnabled}
             setNightReminderEnabled={setNightReminderEnabled}
             rizqReminderEnabled={rizqReminderEnabled}
@@ -455,7 +453,7 @@ export default function App() {
           />
         );
       case 'kiblat':
-        return <KiblatView onBack={() => handleSafeBack('jadwal')} themeColor={themeColor} />;
+        return <KiblatView onBack={() => handleSafeBack('beranda')} themeColor={themeColor} />;
       default:
         return <HomeView navigateTo={navigateTo} openDoaDetail={handleOpenDoa} userName={userName} themeColor={themeColor} />;
     }
@@ -463,7 +461,7 @@ export default function App() {
 
   const showBottomNav =
     !selectedGlobalDoaId &&
-    ['beranda', 'dzikir', 'jadwal', 'ruang-pribadi', 'feed', 'profil'].includes(activeTab);
+    ['beranda', 'dzikir', 'ruang-pribadi', 'feed'].includes(activeTab);
 
   const isScrollLocked =
     !!selectedGlobalDoaId ||
@@ -497,12 +495,12 @@ export default function App() {
         <div className="bottom-nav-fade-scrim" aria-hidden="true" />
       )}
 
-      {/* Floating Glass Pill Bottom Navigation (Reference-matched: Beranda | Dzikir | [Orb] | Jadwal | Profil) */}
+      {/* Floating Glass Pill Bottom Navigation (Beranda | [Tasbih Orb] | Dzikir) */}
       {showBottomNav && (
         <nav
           id="floating-bottom-nav"
           aria-label="Navigasi Utama"
-          className="fixed left-1/2 w-[92%] max-w-md glass-nav rounded-[30px] px-4 py-2 flex items-center justify-between z-40"
+          className="fixed left-1/2 w-[78%] max-w-[300px] glass-nav rounded-[30px] px-7 py-2 flex items-center justify-between z-40"
           style={{
             bottom: 'calc(env(safe-area-inset-bottom, 0px) + 8px)',
             transform: isBottomNavVisible
@@ -524,16 +522,6 @@ export default function App() {
             )}
           />
 
-          <NavItem
-            tab="dzikir"
-            activeTab={activeTab}
-            setActiveTab={navigateTo}
-            label="Dzikir"
-            icon={(active: boolean) => (
-              <BookOpen className="w-[21px] h-[21px]" strokeWidth={active ? 2.2 : 1.85} />
-            )}
-          />
-
           {/* Center Glowing Floating Orb — Opens Interactive 3D Tasbih */}
           <NavItem
             tab="tasbih"
@@ -545,22 +533,12 @@ export default function App() {
           />
 
           <NavItem
-            tab="jadwal"
+            tab="dzikir"
             activeTab={activeTab}
             setActiveTab={navigateTo}
-            label="Jadwal"
+            label="Dzikir"
             icon={(active: boolean) => (
-              <CalendarDays className="w-[21px] h-[21px]" strokeWidth={active ? 2.2 : 1.85} />
-            )}
-          />
-
-          <NavItem
-            tab="profil"
-            activeTab={activeTab}
-            setActiveTab={navigateTo}
-            label="Profil"
-            icon={(active: boolean) => (
-              <User className="w-[21px] h-[21px]" strokeWidth={active ? 2.2 : 1.85} />
+              <BookOpen className="w-[21px] h-[21px]" strokeWidth={active ? 2.2 : 1.85} />
             )}
           />
         </nav>

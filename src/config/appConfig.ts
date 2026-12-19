@@ -14,6 +14,38 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.68',
+    date: '19 Desember 2026',
+    title: 'Navigasi Bawah 3 Tab & Pemindahan Ikon Profil ke Beranda',
+    category: 'Pembaruan',
+    changes: [
+      'Menghapus menu Jadwal yang isinya serupa dengan kartu jadwal sholat di Beranda',
+      'Memindahkan akses Profil ke ikon bundar kaca di pojok kanan atas Beranda lengkap dengan tombol kembali yang halus di halaman Profil',
+      'Menyederhanakan navigasi bawah melayang menjadi 3 menu berurutan: Beranda, Tasbih (tombol tengah), dan Dzikir',
+      'Menyelaraskan pintasan di Profil menjadi Arah Kiblat serta memastikan tombol kembali dari Kompas Kiblat mengarah ke Beranda'
+    ]
+  },
+  {
+    version: '3.67',
+    date: '19 Desember 2026',
+    title: 'Menghapus Ilustrasi Mihrab di Kartu Jadwal Sholat',
+    category: 'Pembaruan',
+    changes: [
+      'Menghapus ilustrasi lengkung mihrab pada kartu utama halaman Jadwal Sholat dan merapikan proporsi teks waktu sholat berikutnya beserta kutipan di sampingnya'
+    ]
+  },
+  {
+    version: '3.66',
+    date: '19 Desember 2026',
+    title: 'Penyelarasan Desain Kartu Jadwal Sholat dengan Beranda',
+    category: 'Pembaruan',
+    changes: [
+      'Menyamakan bagian atas kartu utama di halaman Jadwal Sholat dengan gaya kartu di Beranda: siluet kubah lembut, ikon masjid, pemilih lokasi GPS, tanggal, kapsul jam aktif, garis pembatas dengan pill "Sholat Berikutnya" di tengah, serta ilustrasi lengkung mihrab dan kutipan singkat',
+      'Menjaga grafik lengkung perjalanan waktu sholat serta hitung mundur detik langsung di dalam kartu yang serasi di seluruh tema Biru & Pink (Terang/Gelap)',
+      'Menghapus tombol lokasi ganda di judul atas halaman Jadwal Sholat agar tampilan lebih bersih dan lega'
+    ]
+  },
+  {
     version: '3.65',
     date: '19 Desember 2026',
     title: 'Penyeragaman & Peningkatan Hierarki Warna Teks Global',

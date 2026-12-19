@@ -8,7 +8,7 @@ export type ActiveTab =
   | 'beranda'
   | 'dzikir'
   | 'tasbih'
-  | 'jadwal'
+  | 'kiblat'
   | 'ruang-pribadi'
   | 'feed'
   | 'favorit'

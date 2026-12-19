@@ -248,17 +248,29 @@ export default function PrayerScheduleWidget({
             className="w-full h-px"
             style={{ background: 'var(--divider-color)' }}
           />
-          <button
-            type="button"
-            onClick={onOpenSchedule}
-            className="absolute px-4 py-1 rounded-full text-[11px] font-bold text-white tracking-wide cursor-pointer active:scale-95 transition-transform whitespace-nowrap"
-            style={{
-              background: 'var(--primary-gradient)',
-              boxShadow: '0 6px 18px var(--primary-glow), inset 0 1px 0 rgba(255,255,255,0.45)',
-            }}
-          >
-            Sholat Berikutnya
-          </button>
+          {onOpenSchedule ? (
+            <button
+              type="button"
+              onClick={onOpenSchedule}
+              className="absolute px-4 py-1 rounded-full text-[11px] font-bold text-white tracking-wide cursor-pointer active:scale-95 transition-transform whitespace-nowrap"
+              style={{
+                background: 'var(--primary-gradient)',
+                boxShadow: '0 6px 18px var(--primary-glow), inset 0 1px 0 rgba(255,255,255,0.45)',
+              }}
+            >
+              Sholat Berikutnya
+            </button>
+          ) : (
+            <span
+              className="absolute px-4 py-1 rounded-full text-[11px] font-bold text-white tracking-wide whitespace-nowrap"
+              style={{
+                background: 'var(--primary-gradient)',
+                boxShadow: '0 6px 18px var(--primary-glow), inset 0 1px 0 rgba(255,255,255,0.45)',
+              }}
+            >
+              Sholat Berikutnya
+            </span>
+          )}
         </div>
 
         {/* 3. Next Prayer Split Hero */}
