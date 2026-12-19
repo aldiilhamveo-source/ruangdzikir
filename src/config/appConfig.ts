@@ -14,6 +14,28 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.70',
+    date: '19 Desember 2026',
+    title: 'Tasbih Riak Air & Cahaya Lebih Halus (Tanpa Toples)',
+    category: 'Pembaruan',
+    changes: [
+      'Menghapus tema 3 Toples dan tombol pemilih mode sehingga halaman Tasbih kini fokus sepenuhnya pada tampilan Riak Air & Cahaya yang tenang dan ringan',
+      'Menghaluskan gerak cincin progres dan titik cahaya penunjuk dengan satu pegas animasi tersinkronisasi agar meluncur mulus mengikuti keliling lingkaran tanpa loncatan',
+      'Menghapus filter blur berat pada garis SVG dan menjaga lingkaran kaca tengah tetap terpasang tanpa berkedip saat diketuk cepat'
+    ]
+  },
+  {
+    version: '3.69',
+    date: '19 Desember 2026',
+    title: 'Mode Tasbih Baru: Riak Air & Cahaya (Zen Ripple)',
+    category: 'Fitur Baru',
+    changes: [
+      'Menambahkan tampilan Tasbih Digital model Riak Air & Cahaya yang tenang dan minimalis: setiap ketukan memancarkan gelombang riak kaca halus, mengisi cincin progres bercahaya dengan titik penunjuk lembut, dan menampilkan angka besar di dalam lingkaran kaca buram',
+      'Menambahkan pemilih mode ringan (Riak | Toples) di atas halaman Tasbih sehingga pengguna tetap bisa berpindah ke tampilan 3 Toples kapan saja dengan hitungan dzikir yang tersinkronisasi penuh',
+      'Seluruh efek riak dan cincin otomatis menyesuaikan tema Biru maupun Pink pada mode Terang maupun Gelap'
+    ]
+  },
+  {
     version: '3.68',
     date: '19 Desember 2026',
     title: 'Navigasi Bawah 3 Tab & Pemindahan Ikon Profil ke Beranda',
