@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { PersonalNote } from '../types/personalNotes';
-import { 
-  getLocalNotes, 
-  savePersonalNote, 
-  softDeleteNote, 
-  toggleFavoriteNote 
+import { ChevronLeft, Star, Copy, Check, Trash2, CalendarDays } from 'lucide-react';
+import {
+  getLocalNotes,
+  savePersonalNote,
+  softDeleteNote,
+  toggleFavoriteNote,
 } from '../utils/personalNotesService';
 
 interface EditorCatatanViewProps {
@@ -18,8 +18,6 @@ interface EditorCatatanViewProps {
 export const EditorCatatanView: React.FC<EditorCatatanViewProps> = ({
   noteId,
   onBack,
-  themeColor = 'blue',
-  isDark = false
 }) => {
   const [currentId, setCurrentId] = useState<string | null>(noteId || null);
   const [title, setTitle] = useState('');
@@ -31,7 +29,6 @@ export const EditorCatatanView: React.FC<EditorCatatanViewProps> = ({
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // References for debounced autosave
   const autosaveTimerRef = useRef<NodeJS.Timeout | null>(null);
   const isDirtyRef = useRef(false);
   const stateRef = useRef({ title, content, isFavorite, currentId });
@@ -41,18 +38,17 @@ export const EditorCatatanView: React.FC<EditorCatatanViewProps> = ({
   const adjustTextareaHeight = useCallback(() => {
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
-      const targetHeight = Math.max(textareaRef.current.scrollHeight, window.innerHeight * 0.6);
+      const minH = Math.max(300, Math.floor(window.innerHeight * 0.48));
+      const targetHeight = Math.max(textareaRef.current.scrollHeight, minH);
       textareaRef.current.style.height = `${targetHeight}px`;
     }
   }, []);
 
-  // Keep stateRef up to date
   useEffect(() => {
     stateRef.current = { title, content, isFavorite, currentId };
     adjustTextareaHeight();
   }, [title, content, isFavorite, currentId, adjustTextareaHeight]);
 
-  // Load note data on mount if noteId is provided
   useEffect(() => {
     if (noteId) {
       const localNotes = getLocalNotes();
@@ -67,7 +63,6 @@ export const EditorCatatanView: React.FC<EditorCatatanViewProps> = ({
     }
   }, [noteId]);
 
-  // Direct save execution
   const executeSave = useCallback(async (forcedTitle?: string, forcedContent?: string) => {
     const t = (forcedTitle !== undefined ? forcedTitle : stateRef.current.title).trim();
     const c = (forcedContent !== undefined ? forcedContent : stateRef.current.content).trim();
@@ -87,7 +82,7 @@ export const EditorCatatanView: React.FC<EditorCatatanViewProps> = ({
         title: t,
         content: c,
         color: 'cream',
-        isFavorite: fav
+        isFavorite: fav,
       });
 
       if (!cid) {
@@ -105,7 +100,6 @@ export const EditorCatatanView: React.FC<EditorCatatanViewProps> = ({
     }
   }, []);
 
-  // Trigger debounced autosave when user types
   const scheduleAutosave = useCallback(() => {
     isDirtyRef.current = true;
     setSaveStatus('saving');
@@ -117,19 +111,16 @@ export const EditorCatatanView: React.FC<EditorCatatanViewProps> = ({
     }, 700);
   }, [executeSave]);
 
-  // Handle title input
   const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setTitle(e.target.value);
     scheduleAutosave();
   };
 
-  // Handle content input
   const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setContent(e.target.value);
     scheduleAutosave();
   };
 
-  // Handle favorite toggle
   const handleToggleFavorite = async () => {
     const nextFav = !isFavorite;
     setIsFavorite(nextFav);
@@ -142,7 +133,6 @@ export const EditorCatatanView: React.FC<EditorCatatanViewProps> = ({
     }
   };
 
-  // Handle copy note content
   const handleCopy = () => {
     const fullText = [title.trim(), content.trim()].filter(Boolean).join('\n\n');
     if (!fullText) return;
@@ -152,7 +142,6 @@ export const EditorCatatanView: React.FC<EditorCatatanViewProps> = ({
     });
   };
 
-  // Handle soft delete
   const handleDeleteNote = async () => {
     if (!currentId) {
       onBack();
@@ -170,7 +159,6 @@ export const EditorCatatanView: React.FC<EditorCatatanViewProps> = ({
     }
   };
 
-  // Handle safe back button
   const handleSafeBack = async () => {
     if (autosaveTimerRef.current) {
       clearTimeout(autosaveTimerRef.current);
@@ -181,201 +169,236 @@ export const EditorCatatanView: React.FC<EditorCatatanViewProps> = ({
     onBack();
   };
 
-  // Friendly date formatting
   const formattedLastSaved = lastSavedAt
     ? new Date(lastSavedAt).toLocaleDateString('id-ID', {
         day: 'numeric',
         month: 'short',
         hour: '2-digit',
-        minute: '2-digit'
+        minute: '2-digit',
       })
-    : null;
+    : 'Catatan Baru';
 
-  const accentColor = themeColor === 'pink' ? '#F472B6' : '#3B82F6';
   const wordCount = content.trim() ? content.trim().split(/\s+/).filter(Boolean).length : 0;
+  const hasContent = Boolean(title.trim() || content.trim());
 
   return (
-    <div 
-      className="min-h-full flex flex-col transition-colors selection:bg-sky-500/20"
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.18 }}
+      className="min-h-full flex flex-col relative"
       style={{ background: 'var(--app-bg)' }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget && textareaRef.current) {
-          textareaRef.current.focus();
-        }
-      }}
     >
-      {/* 1. Header Minimalis: 56-64px compact horizontal bar */}
-      <header 
-        className="sticky top-0 z-30 h-14 sm:h-16 px-4 sm:px-6 flex items-center justify-between transition-colors backdrop-blur-md border-b border-slate-200/40 dark:border-slate-800/40"
-        style={{ background: 'var(--app-bg-translucent, var(--app-bg))' }}
+      {/* 1. Seamless Progressive-Fade Header (matches AppDetailHeader) */}
+      <header
+        className="app-detail-header px-4"
+        style={{ paddingBottom: '4px' }}
       >
-        {/* Left: Chevron left icon + Label "Pribadi" */}
-        <button
-          onClick={handleSafeBack}
-          className="flex items-center gap-1.5 py-1.5 px-2 -ml-2 rounded-xl text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer group active:scale-95"
-          aria-label="Kembali ke Catatan Pribadi"
-        >
-          <svg 
-            className="w-5 h-5 text-slate-600 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-white transition-transform group-hover:-translate-x-0.5" 
-            fill="none" 
-            stroke="currentColor" 
-            strokeWidth="2.4" 
-            viewBox="0 0 24 24"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
-          </svg>
-          <span className="text-base font-medium tracking-tight">Pribadi</span>
-        </button>
-
-        {/* Right: Frameless/Ghost Action Icons & Selesai Pill Button */}
-        <div className="flex items-center gap-1 sm:gap-2">
-          {/* Favorite Toggle Icon (Ghost button, no bulky border/background) */}
+        <div className="app-detail-header-inner">
           <button
-            onClick={handleToggleFavorite}
-            className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer active:scale-90 ${
-              isFavorite
-                ? 'text-amber-500 bg-amber-500/10 hover:bg-amber-500/20'
-                : 'text-slate-400 hover:text-slate-600 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100/70 dark:hover:bg-slate-800/70'
-            }`}
-            title={isFavorite ? 'Batal favorit' : 'Tandai favorit'}
-            aria-label="Tandai favorit"
-          >
-            <svg
-              className="w-5 h-5"
-              fill={isFavorite ? 'currentColor' : 'none'}
-              stroke="currentColor"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"
-              />
-            </svg>
-          </button>
-
-          {/* Copy Icon (Ghost button) */}
-          <button
-            onClick={handleCopy}
-            disabled={!title.trim() && !content.trim()}
-            className="w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100/70 dark:hover:bg-slate-800/70 disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer active:scale-90"
-            title="Salin catatan"
-            aria-label="Salin catatan"
-          >
-            {copied ? (
-              <svg className="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" strokeWidth="2.4" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-              </svg>
-            ) : (
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" />
-              </svg>
-            )}
-          </button>
-
-          {/* Delete Icon (Ghost button, only shown if note exists) */}
-          {currentId && (
-            <button
-              onClick={() => setShowDeleteConfirm(true)}
-              className="w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-rose-500 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50/70 dark:hover:bg-rose-950/20 transition-all cursor-pointer active:scale-90"
-              title="Pindahkan ke tong sampah"
-              aria-label="Hapus catatan"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-              </svg>
-            </button>
-          )}
-
-          {/* Primary Action: Selesai Pill Button */}
-          <button
+            type="button"
             onClick={handleSafeBack}
-            className="ml-1 sm:ml-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-white transition-all cursor-pointer shadow-xs hover:opacity-95 active:scale-95 flex items-center gap-1"
-            style={{ backgroundColor: accentColor }}
+            aria-label="Kembali ke Catatan Pribadi"
+            className="back-button glass-subtle flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+            style={{ color: 'var(--text-primary)' }}
+          >
+            <ChevronLeft className="w-5 h-5" strokeWidth={2.3} />
+          </button>
+
+          <div className="flex flex-col items-center text-center min-w-0 px-2">
+            <span
+              className="text-[14px] font-extrabold tracking-tight leading-tight truncate"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              Catatan Pribadi
+            </span>
+            <span
+              className="text-[10.5px] font-semibold leading-tight mt-0.5 flex items-center gap-1.5"
+              style={{
+                color:
+                  saveStatus === 'saving'
+                    ? 'var(--text-accent)'
+                    : saveStatus === 'saved'
+                    ? 'rgb(16, 185, 129)'
+                    : 'var(--text-muted)',
+              }}
+            >
+              {saveStatus === 'saving' && (
+                <>
+                  <span
+                    className="w-1.5 h-1.5 rounded-full animate-pulse inline-block"
+                    style={{ background: 'var(--primary)' }}
+                  />
+                  Menyimpan...
+                </>
+              )}
+              {saveStatus === 'saved' && (
+                <>
+                  <Check className="w-3 h-3" strokeWidth={2.6} />
+                  Tersimpan
+                </>
+              )}
+              {saveStatus === 'idle' && formattedLastSaved}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSafeBack}
+            className="header-action-right px-4 h-9 rounded-full bg-gradient-blue-active text-white text-[12px] font-bold shadow-glow-blue cursor-pointer active:scale-95 transition-transform"
           >
             Selesai
           </button>
         </div>
       </header>
 
-      {/* 2. Area Editor, Bukan Form Input: Single Unified Canvas */}
-      <main 
-        className="flex-1 w-full max-w-2xl mx-auto px-6 pt-6 flex flex-col cursor-text"
-        style={{ paddingBottom: 'calc(140px + env(safe-area-inset-bottom))' }}
-        onClick={(e) => {
-          if (e.target === e.currentTarget && textareaRef.current) {
-            textareaRef.current.focus();
-          }
-        }}
+      {/* 2. Elevated Frosted Glass Journal Sheet */}
+      <main
+        className="flex-1 w-full max-w-lg mx-auto px-4 pt-3 flex flex-col"
+        style={{ paddingBottom: 'calc(112px + env(safe-area-inset-bottom))' }}
       >
-        {/* Title Input: Completely borderless, no box background, blends seamlessly with page */}
-        <input
-          ref={titleInputRef}
-          type="text"
-          value={title}
-          onChange={handleTitleChange}
-          placeholder="Judul"
-          maxLength={150}
-          className="note-editor-title w-full text-[28px] sm:text-[32px] font-semibold tracking-tight text-slate-900 dark:text-slate-50 placeholder:text-slate-300 dark:placeholder:text-slate-600 focus:outline-none leading-tight border-none outline-none ring-0 p-0 m-0"
-          style={{
-            background: 'transparent',
-            backgroundColor: 'transparent',
-            border: 'none',
-            outline: 'none',
-            boxShadow: 'none',
-            paddingLeft: 0,
-            paddingRight: 0
+        <div
+          className="flex-1 glass-panel rounded-[28px] p-5 sm:p-6 flex flex-col cursor-text"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && textareaRef.current) {
+              textareaRef.current.focus();
+            }
           }}
-        />
+        >
+          {/* Quiet Metadata Strip */}
+          <div className="flex items-center justify-between gap-2 mb-4 select-none">
+            <div
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-semibold"
+              style={{
+                background: 'var(--glass-bg-subtle)',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              <CalendarDays className="w-3 h-3 opacity-80" strokeWidth={2} />
+              <span>{formattedLastSaved}</span>
+            </div>
 
-        {/* Natural Date & Save Status: Secondary 12-13px text without any dividing line or box */}
-        <div className="flex items-center gap-2 text-xs sm:text-[13px] text-slate-400 dark:text-slate-500 mt-2 mb-5 select-none font-normal">
-          <span>{formattedLastSaved ? formattedLastSaved : 'Baru'}</span>
-          {saveStatus === 'saving' && (
-            <span className="flex items-center gap-1 text-amber-500">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping inline-block" />
-              Menyimpan...
-            </span>
-          )}
-          {saveStatus === 'saved' && (
-            <span className="flex items-center gap-1 text-emerald-500">
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-              </svg>
-              Tersimpan
-            </span>
-          )}
-          {content.trim() && (
-            <>
-              <span className="opacity-40">&bull;</span>
-              <span>{wordCount} kata</span>
-            </>
-          )}
+            {wordCount > 0 && (
+              <span
+                className="text-[10.5px] font-semibold tabular-nums"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                {wordCount} kata
+              </span>
+            )}
+          </div>
+
+          {/* Title Field */}
+          <input
+            ref={titleInputRef}
+            type="text"
+            value={title}
+            onChange={handleTitleChange}
+            placeholder="Judul catatan..."
+            maxLength={150}
+            className="note-editor-title w-full text-[23px] sm:text-[26px] font-extrabold tracking-tight leading-snug mb-3.5"
+            style={{
+              color: 'var(--text-primary)',
+            }}
+          />
+
+          {/* Subtle Hairline Divider */}
+          <div
+            className="w-full h-px mb-4 shrink-0"
+            style={{ background: 'var(--divider-color)' }}
+            aria-hidden="true"
+          />
+
+          {/* Content Writing Canvas */}
+          <textarea
+            ref={textareaRef}
+            value={content}
+            onChange={handleContentChange}
+            onInput={adjustTextareaHeight}
+            placeholder="Tulis doa, refleksi, atau rasa syukurmu hari ini..."
+            maxLength={50000}
+            autoFocus={!title}
+            className="note-editor-content flex-1 w-full text-[15.5px] sm:text-[16px] leading-[1.85] font-normal resize-none overflow-hidden"
+            style={{
+              color: 'var(--text-primary)',
+            }}
+          />
         </div>
-
-        {/* Textarea: Borderless, no background panel, natural line-height ~1.65, auto-resizing */}
-        <textarea
-          ref={textareaRef}
-          value={content}
-          onChange={handleContentChange}
-          onInput={adjustTextareaHeight}
-          placeholder="Mulai menulis..."
-          maxLength={50000}
-          autoFocus={!title}
-          className="note-editor-content flex-1 w-full text-[17px] sm:text-[18px] leading-[1.65] text-slate-800 dark:text-slate-100 placeholder:text-slate-400/60 dark:placeholder:text-slate-500/60 focus:outline-none resize-none font-normal border-none outline-none ring-0 p-0 m-0 overflow-hidden"
-          style={{
-            background: 'transparent',
-            backgroundColor: 'transparent',
-            border: 'none',
-            outline: 'none',
-            boxShadow: 'none',
-            paddingLeft: 0,
-            paddingRight: 0,
-            lineHeight: 1.65
-          }}
-        />
       </main>
+
+      {/* 3. Calm Floating Glass Action Dock */}
+      <div
+        className="fixed left-1/2 -translate-x-1/2 z-40 glass-nav rounded-full px-3 py-1.5 flex items-center gap-1.5"
+        style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 18px)' }}
+      >
+        <button
+          type="button"
+          onClick={handleToggleFavorite}
+          className="h-9 px-3.5 rounded-full flex items-center gap-1.5 text-[11.5px] font-bold transition-all cursor-pointer active:scale-95"
+          style={
+            isFavorite
+              ? {
+                  background: 'rgba(245, 158, 11, 0.16)',
+                  color: 'rgb(245, 158, 11)',
+                }
+              : {
+                  color: 'var(--text-secondary)',
+                }
+          }
+          aria-label="Tandai favorit"
+        >
+          <Star
+            className="w-[15px] h-[15px]"
+            strokeWidth={2}
+            fill={isFavorite ? 'currentColor' : 'none'}
+          />
+          <span>{isFavorite ? 'Favorit' : 'Sematkan'}</span>
+        </button>
+
+        <span
+          className="w-px h-4 shrink-0"
+          style={{ background: 'var(--divider-color)' }}
+          aria-hidden="true"
+        />
+
+        <button
+          type="button"
+          onClick={handleCopy}
+          disabled={!hasContent}
+          className="h-9 px-3.5 rounded-full flex items-center gap-1.5 text-[11.5px] font-bold transition-all cursor-pointer active:scale-95 disabled:opacity-35 disabled:pointer-events-none"
+          style={{
+            color: copied ? 'rgb(16, 185, 129)' : 'var(--text-secondary)',
+          }}
+          aria-label="Salin catatan"
+        >
+          {copied ? (
+            <Check className="w-[15px] h-[15px]" strokeWidth={2.4} />
+          ) : (
+            <Copy className="w-[15px] h-[15px]" strokeWidth={2} />
+          )}
+          <span>{copied ? 'Tersalin' : 'Salin'}</span>
+        </button>
+
+        {currentId && (
+          <>
+            <span
+              className="w-px h-4 shrink-0"
+              style={{ background: 'var(--divider-color)' }}
+              aria-hidden="true"
+            />
+
+            <button
+              type="button"
+              onClick={() => setShowDeleteConfirm(true)}
+              className="h-9 px-3 rounded-full flex items-center justify-center text-rose-400 hover:bg-rose-500/12 transition-all cursor-pointer active:scale-95"
+              title="Hapus catatan"
+              aria-label="Hapus catatan"
+            >
+              <Trash2 className="w-[15px] h-[15px]" strokeWidth={2} />
+            </button>
+          </>
+        )}
+      </div>
 
       {/* Delete Confirmation Modal */}
       <AnimatePresence>
@@ -388,9 +411,7 @@ export const EditorCatatanView: React.FC<EditorCatatanViewProps> = ({
               className="w-full max-w-sm rounded-[28px] p-6 glass-panel text-center"
             >
               <div className="w-12 h-12 rounded-2xl bg-rose-500/15 text-rose-500 mx-auto flex items-center justify-center mb-3.5">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
+                <Trash2 className="w-5 h-5" strokeWidth={2} />
               </div>
 
               <h3 className="text-[16px] font-extrabold" style={{ color: 'var(--text-primary)' }}>
@@ -423,7 +444,8 @@ export const EditorCatatanView: React.FC<EditorCatatanViewProps> = ({
           </div>
         )}
       </AnimatePresence>
-    </div>
+    </motion.div>
   );
 };
+
 export default EditorCatatanView;

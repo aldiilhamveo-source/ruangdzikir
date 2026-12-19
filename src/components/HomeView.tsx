@@ -1000,20 +1000,35 @@ export default function HomeView({
           <ActiveUsersBadge />
         </div>
 
-        <button
-          type="button"
-          onClick={() => navigateTo('profil')}
-          aria-label="Buka Profil"
-          title="Profil & Pengaturan"
-          className="relative z-10 w-10 h-10 rounded-full glass-subtle border flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-95 hover:opacity-90"
-          style={{
-            borderColor: 'var(--glass-border)',
-            color: 'var(--text-primary)',
-            boxShadow: '0 6px 18px var(--primary-shadow), var(--glass-inset)',
-          }}
-        >
-          <User className="w-[19px] h-[19px]" strokeWidth={2.05} />
-        </button>
+        <div className="relative z-10 flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => navigateTo('ruang-pribadi')}
+            aria-label="Buka Catatan Pribadi"
+            title="Catatan Pribadi"
+            className="w-10 h-10 rounded-full glass-subtle flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-95 hover:opacity-90"
+            style={{
+              color: 'var(--text-primary)',
+              boxShadow: '0 6px 18px var(--primary-shadow)',
+            }}
+          >
+            <PenLine className="w-[18px] h-[18px]" strokeWidth={2.05} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigateTo('profil')}
+            aria-label="Buka Profil"
+            title="Profil & Pengaturan"
+            className="w-10 h-10 rounded-full glass-subtle flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-95 hover:opacity-90"
+            style={{
+              color: 'var(--text-primary)',
+              boxShadow: '0 6px 18px var(--primary-shadow)',
+            }}
+          >
+            <User className="w-[19px] h-[19px]" strokeWidth={2.05} />
+          </button>
+        </div>
       </motion.div>
 
       {/* 3. Unified Glassmorphism Prayer Schedule Widget */}

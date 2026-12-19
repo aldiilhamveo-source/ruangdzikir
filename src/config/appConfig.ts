@@ -14,6 +14,28 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.76',
+    date: '19 Desember 2026',
+    title: 'Desain Baru Catatan Pribadi & Akses Cepat di Header Beranda',
+    category: 'Pembaruan',
+    changes: [
+      'Menambahkan tombol ikon Catatan Pribadi di sebelah kiri ikon Profil pada pojok kanan atas Beranda agar lebih mudah dijangkau',
+      'Mendesain ulang halaman editor Catatan Pribadi menjadi lembaran jurnal kaca buram yang tenang dengan status simpan otomatis, indikator tanggal & jumlah kata, serta bar aksi melayang di bawah untuk Sematkan/Favorit, Salin, dan Hapus',
+      'Menambahkan tombol kembali melingkar serta merapikan header pada halaman daftar Catatan Pribadi agar serasi di semua tema (Biru & Pink, Terang & Gelap)'
+    ]
+  },
+  {
+    version: '3.75',
+    date: '19 Desember 2026',
+    title: 'Mode Gelap Lebih Tenang Tanpa Outline Berlapis',
+    category: 'Pembaruan',
+    changes: [
+      'Menghaluskan seluruh garis tepi kaca pada mode Gelap (Biru & Pink) dari aksen terang menjadi kilau putih tipis yang tenang agar tidak terlihat seperti rangka garis bertumpuk',
+      'Menghapus garis tepi pada komponen lapisan dalam (tombol kecil, pill filter tidak aktif, dan bingkai baki 5 waktu sholat) sehingga pemisahan tampilan mengandalkan perbedaan warna permukaan yang lembut',
+      'Melembutkan garis pembatas dan bayangan dalam pada mode Gelap agar nyaman dilihat di malam hari'
+    ]
+  },
+  {
     version: '3.74',
     date: '19 Desember 2026',
     title: 'Ikon Tasbih Baru, Tunda Pengingat, Fade Tab Lebih Halus & Garis Pembatas Lurus',

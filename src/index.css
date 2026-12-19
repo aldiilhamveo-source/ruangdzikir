@@ -148,27 +148,27 @@ html[data-mode='dark'],
   --primary-soft: rgba(52, 132, 247, 0.20);
   --primary-light: rgba(20, 44, 92, 0.65);
   --primary-accent: rgba(101, 181, 255, 0.34);
-  --primary-border: rgba(116, 184, 255, 0.24);
-  --primary-shadow: rgba(2, 7, 22, 0.55);
-  --primary-glow: rgba(52, 132, 247, 0.46);
+  --primary-border: rgba(255, 255, 255, 0.09);
+  --primary-shadow: rgba(2, 7, 22, 0.52);
+  --primary-glow: rgba(52, 132, 247, 0.36);
 
-  --app-bg: radial-gradient(circle at 82% 5%, rgba(58, 134, 255, 0.24) 0%, rgba(16, 46, 106, 0.22) 38%, transparent 65%),
+  --app-bg: radial-gradient(circle at 82% 5%, rgba(58, 134, 255, 0.22) 0%, rgba(16, 46, 106, 0.20) 38%, transparent 65%),
     linear-gradient(180deg, #07122B 0%, #091839 26%, #0B1B3F 62%, #060E22 100%);
   --app-solid-bg: #07122B;
   --header-fade-bg: rgba(7, 18, 43, 0.90);
   --header-fade-mid: rgba(9, 24, 57, 0.60);
 
-  --glass-bg: rgba(13, 30, 66, 0.58);
-  --glass-bg-elevated: rgba(18, 41, 88, 0.68);
-  --glass-bg-subtle: rgba(19, 44, 96, 0.44);
-  --glass-border: rgba(116, 184, 255, 0.24);
-  --glass-border-accent: rgba(96, 168, 255, 0.44);
-  --glass-shadow: 0 18px 44px rgba(2, 7, 22, 0.62), 0 0 28px rgba(42, 118, 255, 0.14);
-  --glass-inset: inset 0 1px 0 rgba(165, 212, 255, 0.22);
+  --glass-bg: rgba(16, 34, 72, 0.58);
+  --glass-bg-elevated: rgba(24, 48, 98, 0.66);
+  --glass-bg-subtle: rgba(255, 255, 255, 0.05);
+  --glass-border: rgba(255, 255, 255, 0.075);
+  --glass-border-accent: rgba(120, 180, 255, 0.20);
+  --glass-shadow: 0 18px 42px rgba(2, 7, 22, 0.56), 0 4px 14px rgba(2, 7, 22, 0.24);
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 
-  --nav-bg: rgba(13, 30, 68, 0.72);
-  --nav-border: rgba(116, 184, 255, 0.28);
-  --nav-shadow: 0 18px 42px rgba(2, 6, 20, 0.72), 0 0 24px rgba(52, 132, 247, 0.18);
+  --nav-bg: rgba(13, 30, 68, 0.78);
+  --nav-border: rgba(255, 255, 255, 0.10);
+  --nav-shadow: 0 18px 42px rgba(2, 6, 20, 0.68), 0 0 20px rgba(52, 132, 247, 0.12);
 
   --text-primary: #F5F8FF;
   --text-secondary: #B2C2DE;
@@ -180,15 +180,15 @@ html[data-mode='dark'],
   --blob-2: rgba(56, 189, 248, 0.10);
 
   --theme-primary: #3484F7;
-  --theme-surface: rgba(13, 30, 66, 0.62);
-  --theme-surface-secondary: rgba(20, 44, 92, 0.62);
+  --theme-surface: rgba(16, 34, 72, 0.60);
+  --theme-surface-secondary: rgba(24, 48, 98, 0.56);
   --theme-text-primary: #F5F8FF;
   --theme-text-secondary: #B2C2DE;
-  --theme-border: rgba(116, 184, 255, 0.24);
-  --card-bg: rgba(13, 30, 66, 0.58);
-  --card-sub-bg: rgba(21, 45, 94, 0.54);
-  --input-bg: rgba(16, 36, 78, 0.72);
-  --divider-color: rgba(116, 184, 255, 0.18);
+  --theme-border: rgba(255, 255, 255, 0.08);
+  --card-bg: rgba(16, 34, 72, 0.58);
+  --card-sub-bg: rgba(255, 255, 255, 0.045);
+  --input-bg: rgba(20, 42, 86, 0.66);
+  --divider-color: rgba(255, 255, 255, 0.07);
 }
 
 /* 4. PINK THEME — DARK MODE */
@@ -203,27 +203,27 @@ html[data-theme='pink'][data-mode='dark'],
   --primary-soft: rgba(241, 67, 121, 0.20);
   --primary-light: rgba(54, 22, 64, 0.68);
   --primary-accent: rgba(255, 145, 181, 0.34);
-  --primary-border: rgba(255, 145, 181, 0.24);
-  --primary-shadow: rgba(10, 3, 14, 0.60);
-  --primary-glow: rgba(241, 67, 121, 0.45);
+  --primary-border: rgba(255, 255, 255, 0.09);
+  --primary-shadow: rgba(10, 3, 14, 0.56);
+  --primary-glow: rgba(241, 67, 121, 0.36);
 
-  --app-bg: radial-gradient(circle at 82% 5%, rgba(241, 67, 121, 0.24) 0%, rgba(88, 22, 64, 0.24) 38%, transparent 65%),
+  --app-bg: radial-gradient(circle at 82% 5%, rgba(241, 67, 121, 0.22) 0%, rgba(88, 22, 64, 0.22) 38%, transparent 65%),
     linear-gradient(180deg, #16091A 0%, #1F0D25 26%, #24102B 62%, #110715 100%);
   --app-solid-bg: #16091A;
   --header-fade-bg: rgba(22, 9, 26, 0.90);
   --header-fade-mid: rgba(31, 13, 37, 0.60);
 
-  --glass-bg: rgba(38, 17, 46, 0.62);
-  --glass-bg-elevated: rgba(49, 22, 60, 0.72);
-  --glass-bg-subtle: rgba(54, 24, 64, 0.46);
-  --glass-border: rgba(255, 145, 181, 0.24);
-  --glass-border-accent: rgba(255, 125, 169, 0.44);
-  --glass-shadow: 0 18px 44px rgba(10, 3, 14, 0.65), 0 0 28px rgba(241, 67, 121, 0.16);
-  --glass-inset: inset 0 1px 0 rgba(255, 190, 214, 0.20);
+  --glass-bg: rgba(40, 18, 49, 0.60);
+  --glass-bg-elevated: rgba(56, 26, 68, 0.68);
+  --glass-bg-subtle: rgba(255, 255, 255, 0.05);
+  --glass-border: rgba(255, 255, 255, 0.075);
+  --glass-border-accent: rgba(255, 145, 185, 0.20);
+  --glass-shadow: 0 18px 42px rgba(10, 3, 14, 0.60), 0 4px 14px rgba(10, 3, 14, 0.24);
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 
-  --nav-bg: rgba(34, 15, 42, 0.76);
-  --nav-border: rgba(255, 145, 181, 0.28);
-  --nav-shadow: 0 18px 42px rgba(10, 3, 14, 0.74), 0 0 24px rgba(241, 67, 121, 0.20);
+  --nav-bg: rgba(34, 15, 42, 0.80);
+  --nav-border: rgba(255, 255, 255, 0.10);
+  --nav-shadow: 0 18px 42px rgba(10, 3, 14, 0.70), 0 0 20px rgba(241, 67, 121, 0.14);
 
   --text-primary: #FFF5FA;
   --text-secondary: #DAC1D0;
@@ -235,15 +235,15 @@ html[data-theme='pink'][data-mode='dark'],
   --blob-2: rgba(244, 114, 182, 0.10);
 
   --theme-primary: #F14379;
-  --theme-surface: rgba(38, 17, 46, 0.62);
-  --theme-surface-secondary: rgba(54, 24, 64, 0.62);
+  --theme-surface: rgba(40, 18, 49, 0.60);
+  --theme-surface-secondary: rgba(56, 26, 68, 0.56);
   --theme-text-primary: #FFF5FA;
   --theme-text-secondary: #DAC1D0;
-  --theme-border: rgba(255, 145, 181, 0.24);
-  --card-bg: rgba(38, 17, 46, 0.62);
-  --card-sub-bg: rgba(54, 24, 64, 0.56);
-  --input-bg: rgba(45, 20, 56, 0.74);
-  --divider-color: rgba(255, 145, 181, 0.18);
+  --theme-border: rgba(255, 255, 255, 0.08);
+  --card-bg: rgba(40, 18, 49, 0.60);
+  --card-sub-bg: rgba(255, 255, 255, 0.045);
+  --input-bg: rgba(48, 22, 58, 0.68);
+  --divider-color: rgba(255, 255, 255, 0.07);
 }
 
 @theme {
@@ -380,6 +380,18 @@ header {
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--glass-border);
   color: var(--text-secondary);
+}
+
+/* Calm, borderless nested surfaces in Dark Mode — rely on tonal depth instead of bright outlines */
+html.dark .glass-subtle,
+html.dark .glass-pill-inactive {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+html.dark .glass-search {
+  border-color: rgba(255, 255, 255, 0.06);
+  box-shadow: none;
 }
 
 /* Lighter blur radius on Android for buttery 60fps scroll while retaining frosted glass look */

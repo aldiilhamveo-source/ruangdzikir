@@ -331,11 +331,9 @@ export default function PrayerScheduleWidget({
 
         {/* 4. Bottom 5-Prayer Inner Frosted Tray Strip */}
         <div
-          className="grid grid-cols-5 items-stretch rounded-[20px] p-1 border"
+          className="grid grid-cols-5 items-stretch rounded-[20px] p-1"
           style={{
             background: 'var(--glass-bg-subtle)',
-            borderColor: 'var(--glass-border)',
-            boxShadow: 'var(--glass-inset)',
           }}
         >
           {prayers.map((p, idx) => {

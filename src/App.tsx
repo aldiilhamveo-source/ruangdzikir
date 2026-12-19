@@ -395,6 +395,7 @@ export default function App() {
             themeColor={themeColor}
             isDark={isDarkMode}
             onOpenEditor={handleOpenNoteEditor}
+            onBack={() => handleSafeBack('beranda')}
           />
         );
       case 'editor-catatan':

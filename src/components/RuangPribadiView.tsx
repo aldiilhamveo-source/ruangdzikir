@@ -10,6 +10,7 @@ import {
   Copy,
   Check,
   PenLine,
+  ChevronLeft,
 } from 'lucide-react';
 import { PersonalNote } from '../types/personalNotes';
 import {
@@ -26,6 +27,7 @@ interface RuangPribadiViewProps {
   themeColor?: 'blue' | 'pink';
   isDark?: boolean;
   onOpenEditor: (noteId?: string | null) => void;
+  onBack?: () => void;
 }
 
 function formatNoteDate(dateStr: string): string {
@@ -53,7 +55,7 @@ function formatNoteDate(dateStr: string): string {
   }
 }
 
-export const RuangPribadiView: React.FC<RuangPribadiViewProps> = ({ onOpenEditor }) => {
+export const RuangPribadiView: React.FC<RuangPribadiViewProps> = ({ onOpenEditor, onBack }) => {
   const [notes, setNotes] = useState<PersonalNote[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -152,24 +154,37 @@ export const RuangPribadiView: React.FC<RuangPribadiViewProps> = ({ onOpenEditor
       style={{ paddingBottom: 'calc(120px + env(safe-area-inset-bottom))' }}
     >
       {/* Header */}
-      <div className="flex items-start justify-between mb-5 gap-3">
-        <div className="text-left">
-          <h1 className="text-[24px] font-extrabold tracking-tight leading-tight" style={{ color: 'var(--text-primary)' }}>
-            Pribadi
-          </h1>
-          <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-            Catatan dan kutipan untuk dirimu sendiri.
-          </p>
+      <div className="flex items-center justify-between mb-5 gap-3">
+        <div className="flex items-center gap-3 min-w-0 text-left">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Kembali"
+              className="w-9 h-9 rounded-full glass-subtle flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-95 hover:opacity-90"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              <ChevronLeft className="w-5 h-5" strokeWidth={2.3} />
+            </button>
+          )}
+          <div className="min-w-0">
+            <h1 className="text-[22px] font-extrabold tracking-tight leading-tight truncate" style={{ color: 'var(--text-primary)' }}>
+              Catatan Pribadi
+            </h1>
+            <p className="text-[12px] mt-0.5 truncate" style={{ color: 'var(--text-secondary)' }}>
+              Refleksi, doa &amp; kutipan untuk dirimu.
+            </p>
+          </div>
         </div>
 
         <button
           type="button"
           onClick={() => onOpenEditor(null)}
-          className="flex items-center gap-1.5 px-4 h-10 rounded-full bg-gradient-blue-active text-white font-bold text-[12.5px] shadow-glow-blue border border-white/25 hover:opacity-95 active:scale-95 transition-all cursor-pointer shrink-0"
+          className="flex items-center gap-1.5 px-4 h-10 rounded-full bg-gradient-blue-active text-white font-bold text-[12.5px] shadow-glow-blue hover:opacity-95 active:scale-95 transition-all cursor-pointer shrink-0"
           aria-label="Tambah Catatan Baru"
         >
           <Plus className="w-4 h-4" strokeWidth={2.5} />
-          <span>Catatan</span>
+          <span>Baru</span>
         </button>
       </div>
 
