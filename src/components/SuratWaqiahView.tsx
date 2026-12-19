@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { Bookmark, Copy, Check, Sun } from 'lucide-react';
+import { Bookmark, Copy, Check } from 'lucide-react';
 import { waqiahVerses } from '../data/waqiahData';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { useWakeLock } from '../hooks/useWakeLock';
 import AppDetailHeader from './AppDetailHeader';
 import ReadingFinishButton from './ReadingFinishButton';
 import { GlassCard, GlassSegmentedControl } from './ui/GlassUI';
+import { WakeLockControl } from './WakeLockControl';
 
 export default function SuratWaqiahView({ onBack }: { onBack: () => void }) {
   const [readingMode, setReadingMode] = useLocalStorage<'lengkap' | 'arab' | 'latin' | 'arti'>('ruangDzikir_readingMode_waqiah', 'lengkap');
@@ -128,20 +129,11 @@ export default function SuratWaqiahView({ onBack }: { onBack: () => void }) {
               </div>
             </div>
 
-            {wakeLock.isSupported && (
-              <button
-                type="button"
-                onClick={wakeLock.toggle}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer active:scale-95 ${
-                  wakeLock.isActive ? 'bg-gradient-blue-active text-white shadow-glow-blue border-transparent' : 'glass-subtle'
-                }`}
-                style={wakeLock.isActive ? undefined : { color: 'var(--text-secondary)', borderColor: 'var(--glass-border)' }}
-                aria-pressed={wakeLock.isActive}
-              >
-                <Sun className="w-3.5 h-3.5" strokeWidth={2.1} />
-                <span>{wakeLock.isActive ? 'Layar Aktif' : 'Layar Nyala'}</span>
-              </button>
-            )}
+            <WakeLockControl
+              isSupported={wakeLock.isSupported}
+              isActive={wakeLock.isActive}
+              onToggle={wakeLock.toggle}
+            />
           </div>
         </div>
 

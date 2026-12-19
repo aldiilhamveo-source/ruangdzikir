@@ -514,7 +514,7 @@ export default function App() {
         <nav
           id="floating-bottom-nav"
           aria-label="Navigasi Utama"
-          className="fixed left-1/2 w-[78%] max-w-[300px] glass-nav rounded-[30px] px-6 py-1.5 flex items-center justify-between z-40"
+          className="fixed left-1/2 w-[78%] max-w-[300px] glass-nav rounded-[30px] px-7 py-2 flex items-center justify-between z-40"
           style={{
             bottom: 'calc(env(safe-area-inset-bottom, 0px) + 8px)',
             transform: isBottomNavVisible
@@ -536,14 +536,14 @@ export default function App() {
             )}
           />
 
-          {/* Center Integrated Tasbih Button */}
+          {/* Center Elevated Glowing Tasbih Button */}
           <NavItem
             tab="tasbih"
             activeTab={activeTab}
             setActiveTab={navigateTo}
             isCenter
             label="Tasbih"
-            icon={() => <TasbihOrbIconSvg className="w-[26px] h-[26px]" />}
+            icon={() => <TasbihOrbIconSvg className="w-[27px] h-[27px]" />}
           />
 
           <NavItem
@@ -597,9 +597,9 @@ function NavItem({ tab, activeTab, setActiveTab, icon, label, isCenter = false }
         type="button"
         onClick={() => setActiveTab(tab)}
         aria-label={label}
-        className="flex items-center justify-center cursor-pointer shrink-0 px-1 group"
+        className="flex items-center justify-center cursor-pointer -mt-6 shrink-0 px-1 group"
       >
-        <div className="nav-tasbih-orb w-[48px] h-[48px] rounded-full flex items-center justify-center transition-transform duration-150 group-active:scale-95 group-hover:scale-[1.03]">
+        <div className="nav-tasbih-orb w-[56px] h-[56px] rounded-full flex items-center justify-center transition-transform duration-150 group-active:scale-95 group-hover:scale-105">
           {icon(isActive)}
         </div>
       </button>

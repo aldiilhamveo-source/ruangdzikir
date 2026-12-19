@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { motion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   CalendarDays,
+  ChevronLeft,
   ChevronRight,
   Share,
   ClipboardCheck,
@@ -96,6 +97,8 @@ export default function HomeView({
   >('ruangDzikir_userLocationStatus', 'pending');
   const [nowTime, setNowTime] = useState<Date>(new Date());
   const [requestingLocation, setRequestingLocation] = useState(false);
+  const [showHeaderActions, setShowHeaderActions] = useState(true);
+  const [headerActionTick, setHeaderActionTick] = useState(0);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -103,6 +106,14 @@ export default function HomeView({
     }, 1000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (!showHeaderActions) return;
+    const hideTimer = window.setTimeout(() => {
+      setShowHeaderActions(false);
+    }, 5000);
+    return () => window.clearTimeout(hideTimer);
+  }, [showHeaderActions, headerActionTick]);
 
   const requestUserLocation = async () => {
     if (!navigator.geolocation) {
@@ -957,7 +968,7 @@ export default function HomeView({
       variants={containerVariants}
       initial="hidden"
       animate="show"
-      className="flex flex-col relative"
+      className="flex flex-col relative overflow-x-clip"
       style={{ paddingBottom: 'calc(130px + env(safe-area-inset-bottom))' }}
     >
       {/* 1. Atmospheric Sky & Mosque Silhouette Horizon */}
@@ -1000,34 +1011,71 @@ export default function HomeView({
           <ActiveUsersBadge />
         </div>
 
-        <div className="relative z-10 flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => navigateTo('ruang-pribadi')}
-            aria-label="Buka Catatan Pribadi"
-            title="Catatan Pribadi"
-            className="w-10 h-10 rounded-full glass-subtle flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-95 hover:opacity-90"
-            style={{
-              color: 'var(--text-primary)',
-              boxShadow: '0 6px 18px var(--primary-shadow)',
-            }}
-          >
-            <PenLine className="w-[18px] h-[18px]" strokeWidth={2.05} />
-          </button>
+        <div className="relative z-10 flex items-center justify-end shrink-0 min-h-[40px]">
+          <AnimatePresence mode="wait" initial={false}>
+            {showHeaderActions ? (
+              <motion.div
+                key="expanded-actions"
+                initial={{ opacity: 0, x: 18 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 18 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                onPointerDown={() => setHeaderActionTick((t) => t + 1)}
+                className="flex items-center gap-2"
+              >
+                <button
+                  type="button"
+                  onClick={() => navigateTo('ruang-pribadi')}
+                  aria-label="Buka Catatan Pribadi"
+                  title="Catatan Pribadi"
+                  className="w-10 h-10 rounded-full glass-subtle flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-95 hover:opacity-90"
+                  style={{
+                    color: 'var(--text-primary)',
+                    boxShadow: '0 6px 18px var(--primary-shadow)',
+                  }}
+                >
+                  <PenLine className="w-[18px] h-[18px]" strokeWidth={2.05} />
+                </button>
 
-          <button
-            type="button"
-            onClick={() => navigateTo('profil')}
-            aria-label="Buka Profil"
-            title="Profil & Pengaturan"
-            className="w-10 h-10 rounded-full glass-subtle flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-95 hover:opacity-90"
-            style={{
-              color: 'var(--text-primary)',
-              boxShadow: '0 6px 18px var(--primary-shadow)',
-            }}
-          >
-            <User className="w-[19px] h-[19px]" strokeWidth={2.05} />
-          </button>
+                <button
+                  type="button"
+                  onClick={() => navigateTo('profil')}
+                  aria-label="Buka Profil"
+                  title="Profil & Pengaturan"
+                  className="w-10 h-10 rounded-full glass-subtle flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-95 hover:opacity-90"
+                  style={{
+                    color: 'var(--text-primary)',
+                    boxShadow: '0 6px 18px var(--primary-shadow)',
+                  }}
+                >
+                  <User className="w-[19px] h-[19px]" strokeWidth={2.05} />
+                </button>
+              </motion.div>
+            ) : (
+              <motion.button
+                key="collapsed-trigger"
+                type="button"
+                initial={{ opacity: 0, x: 16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 16 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                onClick={() => {
+                  setShowHeaderActions(true);
+                  setHeaderActionTick((t) => t + 1);
+                }}
+                aria-label="Tampilkan Catatan Pribadi dan Profil"
+                title="Catatan Pribadi & Profil"
+                className="-mr-5 pl-2.5 pr-1.5 h-10 rounded-l-[16px] rounded-r-none glass-subtle flex items-center justify-center shrink-0 cursor-pointer active:opacity-80 transition-opacity"
+                style={{
+                  color: 'var(--text-primary)',
+                  borderRightWidth: 0,
+                  boxShadow: '-4px 6px 18px -6px var(--primary-shadow)',
+                }}
+              >
+                <ChevronLeft className="w-[18px] h-[18px]" strokeWidth={2.2} />
+              </motion.button>
+            )}
+          </AnimatePresence>
         </div>
       </motion.div>
 

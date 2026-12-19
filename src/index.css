@@ -407,33 +407,34 @@ header {
 
 .nav-tasbih-orb {
   background: var(--primary-gradient);
-  border: 1px solid rgba(255, 255, 255, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.62);
   box-shadow:
-    0 6px 16px -4px var(--primary-glow),
-    inset 0 1px 1px rgba(255, 255, 255, 0.42);
+    0 10px 24px -6px var(--primary-glow),
+    0 0 18px -2px var(--primary-glow),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.50);
   color: #ffffff;
 }
 
 html.dark .nav-tasbih-orb,
 html[data-mode='dark'] .nav-tasbih-orb {
-  background: linear-gradient(145deg, rgba(68, 146, 255, 0.86) 0%, rgba(30, 92, 204, 0.88) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(145deg, rgba(78, 156, 255, 0.94) 0%, rgba(32, 98, 214, 0.94) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow:
-    0 6px 16px -4px rgba(2, 7, 22, 0.52),
-    0 0 14px -4px rgba(52, 132, 247, 0.34),
-    inset 0 1px 1px rgba(255, 255, 255, 0.22);
-  color: rgba(255, 255, 255, 0.96);
+    0 10px 26px -6px rgba(2, 7, 22, 0.58),
+    0 0 22px -2px rgba(56, 138, 255, 0.44),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.30);
+  color: #ffffff;
 }
 
 html.dark.theme-pink .nav-tasbih-orb,
 html[data-theme='pink'][data-mode='dark'] .nav-tasbih-orb {
-  background: linear-gradient(145deg, rgba(248, 94, 150, 0.86) 0%, rgba(202, 44, 100, 0.88) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(145deg, rgba(255, 108, 162, 0.94) 0%, rgba(212, 48, 108, 0.94) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow:
-    0 6px 16px -4px rgba(10, 3, 14, 0.52),
-    0 0 14px -4px rgba(241, 67, 121, 0.34),
-    inset 0 1px 1px rgba(255, 255, 255, 0.22);
-  color: rgba(255, 255, 255, 0.96);
+    0 10px 26px -6px rgba(10, 3, 14, 0.58),
+    0 0 22px -2px rgba(241, 67, 121, 0.44),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.30);
+  color: #ffffff;
 }
 
 .glass-search {
@@ -465,14 +466,90 @@ html.dark .glass-search {
   box-shadow: none;
 }
 
-/* Lighter blur radius on Android for buttery 60fps scroll while retaining frosted glass look */
+/* Android Chrome / PWA Optimization: semi-solid surfaces without heavy backdrop blur for buttery 60fps */
+html.is-android,
+body.is-android {
+  --glass-bg: rgba(255, 255, 255, 0.92);
+  --glass-bg-elevated: rgba(255, 255, 255, 0.96);
+  --glass-bg-subtle: rgba(236, 244, 255, 0.88);
+  --nav-bg: rgba(249, 252, 255, 0.97);
+  --header-fade-bg: rgba(206, 228, 255, 0.96);
+  --header-fade-mid: rgba(220, 236, 255, 0.82);
+  --glass-shadow: 0 2px 10px -2px rgba(28, 68, 138, 0.09);
+  --glass-shadow-elevated: 0 6px 18px -6px rgba(28, 68, 138, 0.13);
+  --nav-shadow: 0 6px 20px -6px rgba(28, 68, 138, 0.16);
+}
+
+html.is-android.theme-pink,
+html.is-android[data-theme='pink']:not([data-mode='dark']) {
+  --glass-bg: rgba(255, 255, 255, 0.93);
+  --glass-bg-elevated: rgba(255, 255, 255, 0.97);
+  --glass-bg-subtle: rgba(255, 240, 247, 0.88);
+  --nav-bg: rgba(255, 249, 252, 0.97);
+  --header-fade-bg: rgba(255, 224, 241, 0.96);
+  --header-fade-mid: rgba(255, 236, 246, 0.82);
+  --glass-shadow: 0 2px 10px -2px rgba(158, 42, 92, 0.085);
+  --glass-shadow-elevated: 0 6px 18px -6px rgba(158, 42, 92, 0.12);
+  --nav-shadow: 0 6px 20px -6px rgba(158, 42, 92, 0.15);
+}
+
+html.is-android.dark,
+html.is-android[data-mode='dark'],
+html.is-android[data-theme='blue'][data-mode='dark'] {
+  --glass-bg: rgba(16, 33, 68, 0.94);
+  --glass-bg-elevated: rgba(22, 44, 88, 0.96);
+  --glass-bg-subtle: rgba(255, 255, 255, 0.08);
+  --nav-bg: rgba(12, 27, 60, 0.97);
+  --header-fade-bg: rgba(7, 18, 43, 0.97);
+  --header-fade-mid: rgba(9, 24, 57, 0.82);
+  --glass-shadow: 0 3px 12px -4px rgba(1, 5, 16, 0.42);
+  --glass-shadow-elevated: 0 8px 20px -6px rgba(1, 5, 16, 0.50);
+  --nav-shadow: 0 8px 22px -6px rgba(1, 5, 16, 0.58);
+}
+
+html.is-android.dark.theme-pink,
+html.is-android[data-theme='pink'][data-mode='dark'] {
+  --glass-bg: rgba(38, 17, 46, 0.94);
+  --glass-bg-elevated: rgba(50, 23, 60, 0.96);
+  --glass-bg-subtle: rgba(255, 255, 255, 0.08);
+  --nav-bg: rgba(30, 13, 38, 0.97);
+  --header-fade-bg: rgba(22, 9, 26, 0.97);
+  --header-fade-mid: rgba(31, 13, 37, 0.82);
+  --glass-shadow: 0 3px 12px -4px rgba(8, 2, 12, 0.44);
+  --glass-shadow-elevated: 0 8px 20px -6px rgba(8, 2, 12, 0.52);
+  --nav-shadow: 0 8px 22px -6px rgba(8, 2, 12, 0.60);
+}
+
 .is-android .glass-surface,
 .is-android .glass-card,
 .is-android .glass-panel,
+.is-android .glass-subtle,
 .is-android .glass-nav,
-.is-android .app-detail-header::before {
-  backdrop-filter: blur(12px) saturate(140%);
-  -webkit-backdrop-filter: blur(12px) saturate(140%);
+.is-android .glass-search,
+.is-android .glass-pill-inactive,
+.is-android .app-detail-header::before,
+.is-android .custom-dua-input,
+.is-android .custom-dua-textarea,
+.is-android [class*="backdrop-blur"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.is-android .nav-tasbih-orb {
+  box-shadow: 0 6px 16px -4px var(--primary-glow), inset 0 1px 1px rgba(255, 255, 255, 0.30);
+}
+
+.is-android .fixed.inset-0[class*="backdrop-blur"] {
+  background-color: rgba(3, 8, 20, 0.62);
+}
+
+.is-android .glass-card,
+.is-android .glass-panel,
+.is-android .glass-nav,
+.is-android button,
+.is-android input,
+.is-android textarea {
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
 .is-android [class*="overflow-y-auto"] {
@@ -803,8 +880,8 @@ button, select, a, div {
 }
 
 .is-android .sticky-fade-header::before {
-  backdrop-filter: blur(12px) saturate(140%);
-  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 /* Soft Bottom Atmospheric Mist Under Floating Pill Navigation */
@@ -829,8 +906,8 @@ button, select, a, div {
 }
 
 .is-android .bottom-nav-fade-scrim {
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 /* Smooth Horizontal Scroll Edge Fade (prevents abrupt label clipping) */

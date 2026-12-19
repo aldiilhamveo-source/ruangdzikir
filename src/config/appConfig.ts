@@ -14,6 +14,35 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.81',
+    date: '19 Desember 2026',
+    title: 'Lebih Ringan di Android',
+    category: 'Pembaruan',
+    changes: [
+      'Khusus pengguna Android, tampilan kartu dibuat lebih solid dan ringan agar lebih halus saat digulir'
+    ]
+  },
+  {
+    version: '3.80',
+    date: '19 Desember 2026',
+    title: 'Tombol Panah Mepet Tepi Kanan',
+    category: 'Pembaruan',
+    changes: [
+      'Tombol panah untuk membuka kembali ikon Catatan Pribadi dan Profil kini berbentuk setengah membulat dan menempel rapi di tepi kanan layar'
+    ]
+  },
+  {
+    version: '3.79',
+    date: '19 Desember 2026',
+    title: 'Tombol Tasbih, Info Layar Nyala & Ikon Atas Lebih Rapi',
+    category: 'Pembaruan',
+    changes: [
+      'Tombol Tasbih sedikit diperbesar, diangkat ke atas, dan diberi pendar cahaya lembut',
+      'Menambahkan ikon tanda tanya di samping Layar Nyala untuk menampilkan penjelasan singkat',
+      'Ikon Catatan Pribadi dan Profil di Beranda otomatis bersembunyi setelah 5 detik dan bisa dibuka lagi lewat tombol panah'
+    ]
+  },
+  {
     version: '3.78',
     date: '19 Desember 2026',
     title: 'Bayangan Kartu Lebih Halus',
