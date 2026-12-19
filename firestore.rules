@@ -1,0 +1,104 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidDeveloperMessage(data) {
+      return data.keys().hasAll(['id', 'displayName', 'isAnonymous', 'message', 'createdAt', 'status'])
+        && data.id is string && isValidId(data.id)
+        && data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 100
+        && data.isAnonymous is bool
+        && data.message is string && data.message.size() > 0 && data.message.size() <= 1500
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && (data.status == 'published' || data.status == 'hidden' || data.status == 'deleted')
+        && (!('clientToken' in data) || (data.clientToken is string && data.clientToken.size() <= 128));
+    }
+
+    // Public developer messages
+    match /developer_messages/{messageId} {
+      allow read: if true;
+
+      allow create: if isValidId(messageId)
+        && isValidDeveloperMessage(incoming())
+        && incoming().status == 'published'
+        && incoming().id == messageId;
+
+      allow update: if isValidId(messageId)
+        && isValidDeveloperMessage(incoming())
+        && (
+          // Owner can soft-delete or update status
+          (existing().clientToken != null && incoming().clientToken == existing().clientToken)
+        );
+
+      allow delete: if isValidId(messageId)
+        && existing().clientToken != null
+        && incoming().clientToken == existing().clientToken;
+    }
+
+    // User push subscriptions
+    match /users/{userId}/push_subscriptions/{subscriptionId} {
+      allow read, write: if isValidId(userId) && isValidId(subscriptionId);
+    }
+
+    // User scheduled reminders
+    match /users/{userId}/reminders/{reminderId} {
+      allow read, write: if isValidId(userId) && isValidId(reminderId);
+    }
+
+    // Realtime Presence collection (contains only client id and heartbeat timestamp)
+    match /presence/{userId} {
+      allow read: if true;
+      allow create, update: if isValidId(userId)
+        && incoming().id == userId
+        && incoming().lastActiveAt is number;
+      allow delete: if isValidId(userId);
+    }
+
+    function isValidPersonalNote(data) {
+      return data.keys().hasAll(['id', 'clientToken', 'content', 'color', 'isFavorite', 'isDeleted', 'createdAt', 'updatedAt'])
+        && data.id is string && isValidId(data.id)
+        && data.clientToken is string && data.clientToken.size() > 0 && data.clientToken.size() <= 128
+        && (!('title' in data) || (data.title is string && data.title.size() <= 200))
+        && data.content is string && data.content.size() > 0 && data.content.size() <= 50000
+        && (data.color == 'cream' || data.color == 'sage' || data.color == 'lavender' || data.color == 'pink')
+        && data.isFavorite is bool
+        && data.isDeleted is bool
+        && (!('deletedAt' in data) || data.deletedAt == null || (data.deletedAt is string && data.deletedAt.size() <= 40))
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() <= 40;
+    }
+
+    // Ruang Pribadi Personal Notes collection
+    match /personal_notes/{noteId} {
+      allow read: if true;
+      allow create: if isValidId(noteId)
+        && isValidPersonalNote(incoming())
+        && incoming().id == noteId;
+      allow update: if isValidId(noteId)
+        && isValidPersonalNote(incoming())
+        && existing().clientToken == incoming().clientToken;
+      allow delete: if isValidId(noteId);
+    }
+
+    // Telegram Bot notification preferences
+    match /telegram_settings/{userId} {
+      allow read, write: if isValidId(userId);
+    }
+  }
+}

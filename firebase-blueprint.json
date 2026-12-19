@@ -1,0 +1,146 @@
+{
+  "entities": {
+    "DeveloperMessage": {
+      "title": "DeveloperMessage",
+      "description": "User message or feedback submitted to the developer",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier of the message" },
+        "displayName": { "type": "string", "maxLength": 100, "description": "User profile name or Anonym" },
+        "isAnonymous": { "type": "boolean", "description": "Whether the sender chose anonymity" },
+        "message": { "type": "string", "maxLength": 1500, "description": "Content of the message" },
+        "createdAt": { "type": "string", "description": "ISO timestamp of creation" },
+        "status": { "type": "string", "enum": ["published", "hidden", "deleted"], "description": "Moderation status" },
+        "clientToken": { "type": "string", "maxLength": 128, "description": "Client token of sender for edit/delete ownership" }
+      },
+      "required": ["id", "displayName", "isAnonymous", "message", "createdAt", "status"]
+    },
+    "PushSubscription": {
+      "title": "PushSubscription",
+      "description": "User device push notification subscription and preferences",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique subscription ID" },
+        "userId": { "type": "string", "description": "Owner user ID" },
+        "endpoint": { "type": "string", "description": "Web push endpoint URL" },
+        "keys": {
+          "type": "object",
+          "properties": {
+            "p256dh": { "type": "string" },
+            "auth": { "type": "string" }
+          }
+        },
+        "userAgent": { "type": "string", "description": "Client browser user agent" },
+        "preferences": { "type": "object", "description": "Active reminder preferences" },
+        "location": {
+          "type": "object",
+          "properties": {
+            "lat": { "type": "number" },
+            "lng": { "type": "number" },
+            "timezone": { "type": "string" }
+          }
+        },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "endpoint", "createdAt", "updatedAt"]
+    },
+    "UserReminder": {
+      "title": "UserReminder",
+      "description": "Custom or configured reminder schedule for dzikir or prayer",
+      "type": "object",
+      "properties": {
+        "reminderId": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string", "maxLength": 120 },
+        "body": { "type": "string", "maxLength": 300 },
+        "time": { "type": "string", "description": "Time in HH:mm format" },
+        "timezone": { "type": "string", "description": "IANA Timezone (e.g. Asia/Jakarta)" },
+        "enabled": { "type": "boolean" },
+        "repeat": { "type": "string", "enum": ["daily", "once", "prayer"] },
+        "url": { "type": "string" },
+        "lastSentAt": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["reminderId", "userId", "title", "enabled", "timezone", "createdAt"]
+    },
+    "Presence": {
+      "title": "Presence",
+      "description": "User realtime presence heartbeat and active status",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Client user ID" },
+        "lastActiveAt": { "type": "number", "description": "Timestamp in milliseconds of last activity" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp of update" }
+      },
+      "required": ["id", "lastActiveAt"]
+    },
+    "PersonalNote": {
+      "title": "PersonalNote",
+      "description": "User private notes, quotes, reflections, and reminders in Ruang Pribadi",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "clientToken": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 200 },
+        "content": { "type": "string", "maxLength": 50000 },
+        "color": { "type": "string", "enum": ["cream", "sage", "lavender", "pink"] },
+        "isFavorite": { "type": "boolean" },
+        "isDeleted": { "type": "boolean" },
+        "deletedAt": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "clientToken", "content", "color", "isFavorite", "isDeleted", "createdAt", "updatedAt"]
+    },
+    "TelegramSettings": {
+      "title": "TelegramSettings",
+      "description": "User Telegram bot notification categories and schedule preferences",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "telegramChatId": { "type": "string", "maxLength": 64 },
+        "telegramUsername": { "type": "string", "maxLength": 64 },
+        "isLinked": { "type": "boolean" },
+        "prayerReminders": { "type": "object" },
+        "dzikirPagi": { "type": "boolean" },
+        "dzikirPetang": { "type": "boolean" },
+        "dzikirMalam": { "type": "boolean" },
+        "sebelumTidur": { "type": "boolean" },
+        "ayatDoaHarian": { "type": "boolean" },
+        "hariJumat": { "type": "boolean" },
+        "puasaSunnah": { "type": "boolean" },
+        "timezone": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["userId", "isLinked", "prayerReminders", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/developer_messages/{messageId}": {
+      "schema": "DeveloperMessage",
+      "description": "Public developer messages collection"
+    },
+    "/users/{userId}/push_subscriptions/{subscriptionId}": {
+      "schema": "PushSubscription",
+      "description": "Push notification subscriptions per user"
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": "UserReminder",
+      "description": "Scheduled reminders per user"
+    },
+    "/presence/{userId}": {
+      "schema": "Presence",
+      "description": "Realtime user presence tracking for active user count"
+    },
+    "/personal_notes/{noteId}": {
+      "schema": "PersonalNote",
+      "description": "User private personal notes"
+    },
+    "/telegram_settings/{userId}": {
+      "schema": "TelegramSettings",
+      "description": "Telegram bot notification settings per user"
+    }
+  }
+}

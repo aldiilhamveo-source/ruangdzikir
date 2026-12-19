@@ -1,0 +1,881 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Amiri:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   RUANG DZIKIR v4.0 — UNIFIED PREMIUM ISLAMIC GLASSMORPHISM DESIGN SYSTEM
+   4 Native States: Blue Light, Blue Dark, Pink Light, Pink Dark
+   ========================================================================== */
+
+:root {
+  --primary-blue: #3484F7;
+  --primary-blue-hover: #2573E8;
+  --primary-blue-active: #1D64D8;
+  --primary-blue-light: #EFF6FF;
+  --primary-blue-soft: rgba(52, 132, 247, 0.12);
+  --primary-blue-accent: rgba(116, 178, 255, 0.42);
+  --primary-blue-border: rgba(255, 255, 255, 0.85);
+  --primary-blue-shadow: rgba(40, 102, 196, 0.12);
+  --primary-blue-glow: rgba(52, 132, 247, 0.34);
+}
+
+/* 1. BLUE THEME — LIGHT MODE */
+:root,
+html:not(.dark),
+html.light,
+html.light.theme-blue,
+:root[data-theme='blue']:not([data-mode='dark']) {
+  --primary: #3484F7;
+  --primary-strong: #0A84FF;
+  --primary-hover: #2573E8;
+  --primary-active: #1D64D8;
+  --primary-gradient: linear-gradient(135deg, #62AEFF 0%, #2D7EF4 100%);
+  --primary-soft: rgba(52, 132, 247, 0.12);
+  --primary-light: #F3F8FF;
+  --primary-accent: rgba(116, 178, 255, 0.42);
+  --primary-border: rgba(255, 255, 255, 0.84);
+  --primary-shadow: rgba(40, 102, 196, 0.12);
+  --primary-glow: rgba(52, 132, 247, 0.34);
+
+  --app-bg: radial-gradient(circle at 82% 5%, rgba(82, 160, 255, 0.36) 0%, rgba(164, 207, 255, 0.2) 36%, transparent 64%),
+    linear-gradient(180deg, #C7E0FF 0%, #D9EAFF 22%, #EDF5FF 55%, #DFEDFF 100%);
+  --app-solid-bg: #DCEBFF;
+
+  --glass-bg: rgba(255, 255, 255, 0.66);
+  --glass-bg-elevated: rgba(255, 255, 255, 0.78);
+  --glass-bg-subtle: rgba(255, 255, 255, 0.46);
+  --glass-border: rgba(255, 255, 255, 0.86);
+  --glass-border-accent: rgba(82, 152, 255, 0.34);
+  --glass-shadow: 0 14px 36px rgba(40, 102, 196, 0.11), 0 2px 8px rgba(40, 102, 196, 0.05);
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.94);
+
+  --nav-bg: rgba(246, 250, 255, 0.76);
+  --nav-border: rgba(255, 255, 255, 0.9);
+  --nav-shadow: 0 16px 38px rgba(40, 102, 196, 0.16), 0 2px 10px rgba(40, 102, 196, 0.06);
+
+  --text-primary: #0B1E47;
+  --text-secondary: #47608E;
+  --text-muted: #6F87B3;
+  --text-accent: #256EE8;
+  --text-dark: #0B1E47;
+
+  --blob-1: rgba(96, 165, 250, 0.25);
+  --blob-2: rgba(147, 197, 253, 0.22);
+
+  --theme-primary: #3484F7;
+  --theme-surface: rgba(255, 255, 255, 0.68);
+  --theme-surface-secondary: rgba(235, 244, 255, 0.72);
+  --theme-text-primary: #0B1E47;
+  --theme-text-secondary: #47608E;
+  --theme-border: rgba(255, 255, 255, 0.85);
+  --card-bg: rgba(255, 255, 255, 0.66);
+  --card-sub-bg: rgba(236, 245, 255, 0.68);
+  --input-bg: rgba(255, 255, 255, 0.72);
+  --divider-color: rgba(52, 132, 247, 0.14);
+}
+
+/* 2. PINK THEME — LIGHT MODE */
+:root[data-theme='pink']:not([data-mode='dark']),
+html:not(.dark).theme-pink,
+html:not(.dark) .theme-pink,
+html.light.theme-pink {
+  --primary: #F14379;
+  --primary-strong: #EC4899;
+  --primary-hover: #E12D67;
+  --primary-active: #C81E56;
+  --primary-gradient: linear-gradient(135deg, #FF7CAB 0%, #EC3C78 100%);
+  --primary-soft: rgba(241, 67, 121, 0.12);
+  --primary-light: #FFF3F8;
+  --primary-accent: rgba(244, 114, 182, 0.36);
+  --primary-border: rgba(255, 255, 255, 0.88);
+  --primary-shadow: rgba(219, 39, 119, 0.11);
+  --primary-glow: rgba(241, 67, 121, 0.34);
+
+  --app-bg: radial-gradient(circle at 82% 5%, rgba(244, 114, 182, 0.30) 0%, rgba(251, 207, 232, 0.24) 36%, transparent 64%),
+    linear-gradient(180deg, #FFDDF0 0%, #FFEAF5 22%, #FFF5FA 55%, #FCE4F2 100%);
+  --app-solid-bg: #FFEAF5;
+
+  --glass-bg: rgba(255, 255, 255, 0.68);
+  --glass-bg-elevated: rgba(255, 255, 255, 0.80);
+  --glass-bg-subtle: rgba(255, 245, 250, 0.52);
+  --glass-border: rgba(255, 255, 255, 0.88);
+  --glass-border-accent: rgba(241, 67, 121, 0.28);
+  --glass-shadow: 0 14px 36px rgba(219, 39, 119, 0.10), 0 2px 8px rgba(219, 39, 119, 0.05);
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+
+  --nav-bg: rgba(255, 246, 251, 0.80);
+  --nav-border: rgba(255, 255, 255, 0.92);
+  --nav-shadow: 0 16px 38px rgba(219, 39, 119, 0.14), 0 2px 10px rgba(219, 39, 119, 0.06);
+
+  --text-primary: #4A1230;
+  --text-secondary: #7C4866;
+  --text-muted: #A06D8B;
+  --text-accent: #DC2F68;
+  --text-dark: #4A1230;
+
+  --blob-1: rgba(244, 114, 182, 0.26);
+  --blob-2: rgba(251, 207, 232, 0.28);
+
+  --theme-primary: #F14379;
+  --theme-surface: rgba(255, 255, 255, 0.70);
+  --theme-surface-secondary: rgba(255, 241, 248, 0.78);
+  --theme-text-primary: #4A1230;
+  --theme-text-secondary: #7C4866;
+  --theme-border: rgba(255, 255, 255, 0.88);
+  --card-bg: rgba(255, 255, 255, 0.68);
+  --card-sub-bg: rgba(253, 236, 245, 0.68);
+  --input-bg: rgba(255, 255, 255, 0.74);
+  --divider-color: rgba(241, 67, 121, 0.14);
+}
+
+/* 3. BLUE THEME — DARK MODE */
+html.dark,
+html.dark.theme-blue,
+html[data-mode='dark'],
+:root[data-mode='dark'],
+:root[data-theme='blue'][data-mode='dark'] {
+  --primary: #3484F7;
+  --primary-strong: #62AEFF;
+  --primary-hover: #4A95FF;
+  --primary-active: #2773E6;
+  --primary-gradient: linear-gradient(135deg, #6EB5FF 0%, #2B78F0 100%);
+  --primary-soft: rgba(52, 132, 247, 0.20);
+  --primary-light: rgba(20, 44, 92, 0.65);
+  --primary-accent: rgba(101, 181, 255, 0.34);
+  --primary-border: rgba(116, 184, 255, 0.24);
+  --primary-shadow: rgba(2, 7, 22, 0.55);
+  --primary-glow: rgba(52, 132, 247, 0.46);
+
+  --app-bg: radial-gradient(circle at 82% 5%, rgba(58, 134, 255, 0.24) 0%, rgba(16, 46, 106, 0.22) 38%, transparent 65%),
+    linear-gradient(180deg, #07122B 0%, #091839 26%, #0B1B3F 62%, #060E22 100%);
+  --app-solid-bg: #081533;
+
+  --glass-bg: rgba(13, 30, 66, 0.58);
+  --glass-bg-elevated: rgba(18, 41, 88, 0.68);
+  --glass-bg-subtle: rgba(19, 44, 96, 0.44);
+  --glass-border: rgba(116, 184, 255, 0.24);
+  --glass-border-accent: rgba(96, 168, 255, 0.44);
+  --glass-shadow: 0 18px 44px rgba(2, 7, 22, 0.62), 0 0 28px rgba(42, 118, 255, 0.14);
+  --glass-inset: inset 0 1px 0 rgba(165, 212, 255, 0.22);
+
+  --nav-bg: rgba(13, 30, 68, 0.72);
+  --nav-border: rgba(116, 184, 255, 0.28);
+  --nav-shadow: 0 18px 42px rgba(2, 6, 20, 0.72), 0 0 24px rgba(52, 132, 247, 0.18);
+
+  --text-primary: #F4F8FF;
+  --text-secondary: #A6BFE8;
+  --text-muted: #7C97C7;
+  --text-accent: #7AB8FF;
+  --text-dark: #F4F8FF;
+
+  --blob-1: rgba(52, 132, 247, 0.16);
+  --blob-2: rgba(56, 189, 248, 0.10);
+
+  --theme-primary: #3484F7;
+  --theme-surface: rgba(13, 30, 66, 0.62);
+  --theme-surface-secondary: rgba(20, 44, 92, 0.62);
+  --theme-text-primary: #F4F8FF;
+  --theme-text-secondary: #A6BFE8;
+  --theme-border: rgba(116, 184, 255, 0.24);
+  --card-bg: rgba(13, 30, 66, 0.58);
+  --card-sub-bg: rgba(21, 45, 94, 0.54);
+  --input-bg: rgba(16, 36, 78, 0.72);
+  --divider-color: rgba(116, 184, 255, 0.18);
+}
+
+/* 4. PINK THEME — DARK MODE */
+html.dark.theme-pink,
+html[data-theme='pink'][data-mode='dark'],
+:root[data-theme='pink'][data-mode='dark'] {
+  --primary: #F14379;
+  --primary-strong: #FF7CAB;
+  --primary-hover: #FF5B8F;
+  --primary-active: #D92B64;
+  --primary-gradient: linear-gradient(135deg, #FF7CAB 0%, #E63973 100%);
+  --primary-soft: rgba(241, 67, 121, 0.20);
+  --primary-light: rgba(54, 22, 64, 0.68);
+  --primary-accent: rgba(255, 145, 181, 0.34);
+  --primary-border: rgba(255, 145, 181, 0.24);
+  --primary-shadow: rgba(10, 3, 14, 0.60);
+  --primary-glow: rgba(241, 67, 121, 0.45);
+
+  --app-bg: radial-gradient(circle at 82% 5%, rgba(241, 67, 121, 0.24) 0%, rgba(88, 22, 64, 0.24) 38%, transparent 65%),
+    linear-gradient(180deg, #16091A 0%, #1F0D25 26%, #24102B 62%, #110715 100%);
+  --app-solid-bg: #180A1D;
+
+  --glass-bg: rgba(38, 17, 46, 0.62);
+  --glass-bg-elevated: rgba(49, 22, 60, 0.72);
+  --glass-bg-subtle: rgba(54, 24, 64, 0.46);
+  --glass-border: rgba(255, 145, 181, 0.24);
+  --glass-border-accent: rgba(255, 125, 169, 0.44);
+  --glass-shadow: 0 18px 44px rgba(10, 3, 14, 0.65), 0 0 28px rgba(241, 67, 121, 0.16);
+  --glass-inset: inset 0 1px 0 rgba(255, 190, 214, 0.20);
+
+  --nav-bg: rgba(34, 15, 42, 0.76);
+  --nav-border: rgba(255, 145, 181, 0.28);
+  --nav-shadow: 0 18px 42px rgba(10, 3, 14, 0.74), 0 0 24px rgba(241, 67, 121, 0.20);
+
+  --text-primary: #FFF4FA;
+  --text-secondary: #E2B7D1;
+  --text-muted: #B886A6;
+  --text-accent: #FF8DB8;
+  --text-dark: #FFF4FA;
+
+  --blob-1: rgba(241, 67, 121, 0.16);
+  --blob-2: rgba(244, 114, 182, 0.10);
+
+  --theme-primary: #F14379;
+  --theme-surface: rgba(38, 17, 46, 0.62);
+  --theme-surface-secondary: rgba(54, 24, 64, 0.62);
+  --theme-text-primary: #FFF4FA;
+  --theme-text-secondary: #E2B7D1;
+  --theme-border: rgba(255, 145, 181, 0.24);
+  --card-bg: rgba(38, 17, 46, 0.62);
+  --card-sub-bg: rgba(54, 24, 64, 0.56);
+  --input-bg: rgba(45, 20, 56, 0.74);
+  --divider-color: rgba(255, 145, 181, 0.18);
+}
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-arabic: 'Amiri', 'Traditional Arabic', serif;
+  --color-primary-blue: var(--primary);
+  --color-soft-blue: var(--primary-soft);
+  --color-sky-blue: var(--primary-light);
+  --color-light-blue-accent: var(--primary-accent);
+  --color-border-glass: var(--glass-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-delay: 0s !important;
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-delay: 0s !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html,
+body,
+#root {
+  overflow-x: hidden;
+  width: 100%;
+  min-height: 100dvh;
+  height: 100%;
+}
+
+html {
+  overscroll-behavior-y: none;
+}
+
+body {
+  background: var(--app-bg);
+  background-color: var(--app-solid-bg);
+  background-attachment: fixed;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  touch-action: pan-x pan-y;
+}
+
+/* Text Selection Controls */
+.selectable-text,
+.arabic-text,
+.latin-text,
+.translation-text,
+p.text-slate-600,
+p.text-slate-700,
+p.text-slate-800 {
+  user-select: text !important;
+  -webkit-user-select: text !important;
+}
+
+button,
+a,
+.glass-nav,
+.tasbih-button,
+nav,
+header {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.app-blob-1 {
+  background: var(--blob-1);
+}
+
+.app-blob-2 {
+  background: var(--blob-2);
+}
+
+/* ==========================================================================
+   CORE GLASSMORPHISM SURFACES (GENUINE TRANSLUCENCY + BLUR + SPECULAR RIM)
+   ========================================================================== */
+.glass-surface,
+.glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow), var(--glass-inset);
+  color: var(--text-primary);
+}
+
+.glass-panel {
+  background: var(--glass-bg-elevated);
+  backdrop-filter: blur(24px) saturate(165%);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow), var(--glass-inset);
+  color: var(--text-primary);
+}
+
+.glass-subtle {
+  background: var(--glass-bg-subtle);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-inset);
+  color: var(--text-primary);
+}
+
+.glass-nav {
+  background: var(--nav-bg);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  border: 1px solid var(--nav-border);
+  box-shadow: var(--nav-shadow), var(--glass-inset);
+}
+
+.glass-search {
+  background: var(--glass-bg-elevated);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-inset);
+  color: var(--text-primary);
+}
+
+.glass-pill-inactive {
+  background: var(--glass-bg-subtle);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  color: var(--text-secondary);
+}
+
+/* Lighter blur radius on Android for buttery 60fps scroll while retaining frosted glass look */
+.is-android .glass-surface,
+.is-android .glass-card,
+.is-android .glass-panel,
+.is-android .glass-nav,
+.is-android .app-detail-header {
+  backdrop-filter: blur(12px) saturate(145%);
+  -webkit-backdrop-filter: blur(12px) saturate(145%);
+}
+
+.is-android [class*="overflow-y-auto"] {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.is-android button,
+.is-android a,
+.is-android [role="button"],
+.is-android .cursor-pointer {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Smooth Transitions */
+html,
+body,
+#root,
+.glass-card,
+.glass-panel,
+.glass-nav,
+header,
+.app-detail-header,
+input,
+textarea,
+button {
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+/* ==========================================================================
+   SEMANTIC FALLBACK HARMONIZATION FOR PRE-EXISTING UTILITY CLASSES
+   Ensures zero harsh white boxes in Dark Mode and consistent palette globally
+   ========================================================================== */
+html.dark .text-\[\#1E293B\],
+html.dark .text-slate-800,
+html.dark .text-slate-900,
+html.dark .text-slate-700 {
+  color: var(--text-primary);
+}
+
+html.dark .text-\[\#64748B\],
+html.dark .text-slate-600,
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+  color: var(--text-secondary);
+}
+
+html:not(.dark) .text-\[\#1E293B\],
+html:not(.dark) .text-slate-800,
+html:not(.dark) .text-slate-900 {
+  color: var(--text-primary);
+}
+
+html:not(.dark) .text-\[\#64748B\],
+html:not(.dark) .text-slate-600,
+html:not(.dark) .text-slate-500 {
+  color: var(--text-secondary);
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/90,
+html.dark .bg-white\/85,
+html.dark .bg-white\/80,
+html.dark .bg-white\/75,
+html.dark .bg-white\/70,
+html.dark .bg-white\/65,
+html.dark .bg-white\/60 {
+  background-color: var(--glass-bg);
+  color: var(--text-primary);
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/50,
+html.dark .bg-slate-50\/70,
+html.dark .bg-slate-50\/98,
+html.dark .bg-slate-100,
+html.dark .bg-slate-100\/80,
+html.dark .bg-slate-100\/70,
+html.dark .bg-slate-100\/50 {
+  background-color: var(--glass-bg-subtle);
+}
+
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-200\/60,
+html.dark .border-slate-300 {
+  border-color: var(--glass-border);
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: var(--text-muted);
+}
+
+/* Borderless Seamless Note Editor Canvas (Strictly preserved) */
+.note-editor-title,
+.note-editor-content,
+html.dark .note-editor-title,
+html.dark .note-editor-content,
+:root[data-mode='dark'] .note-editor-title,
+:root[data-mode='dark'] .note-editor-content {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-width: 0 !important;
+  border-style: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-box-shadow: none !important;
+  outline: none !important;
+  border-radius: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+.bg-gradient-blue-active {
+  background: var(--primary-gradient);
+}
+
+.shadow-glow-blue,
+.shadow-glow-pink {
+  box-shadow: 0 10px 26px var(--primary-glow);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 3px;
+  height: 3px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--primary-accent);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--primary-accent) transparent;
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* Arabic Typography */
+.arabic-text {
+  font-family: var(--font-arabic);
+  direction: rtl;
+  line-height: 2.4;
+  padding-top: 12px;
+  padding-bottom: 10px;
+  display: block;
+}
+
+button, select, a, div {
+  outline: none;
+}
+
+/* Hardware-accelerated Card Entrances */
+.dzikir-card {
+  backface-visibility: hidden;
+  -webkit-font-smoothing: antialiased;
+  transform: translate3d(0, 0, 0);
+}
+
+.dzikir-card.enter,
+.animated-card.enter {
+  animation: dzikirCardIn 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes dzikirCardIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Number Ticker / Odometer Countdown Styles */
+.countdown-value {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+  line-height: 1;
+}
+
+.ticker-digit-box {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  height: 1.15em;
+  width: 0.64em;
+  text-align: center;
+  vertical-align: -0.08em;
+  contain: layout paint;
+}
+
+.ticker-digit {
+  display: inline-block;
+  width: 100%;
+  height: 100%;
+  line-height: 1.15em;
+  text-align: center;
+  will-change: transform, opacity;
+}
+
+.ticker-digit-static {
+  position: relative;
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+}
+
+.ticker-digit-exit {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  animation: tickerSlideUpExit 300ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+.ticker-digit-enter {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  animation: tickerSlideUpEnter 300ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+@keyframes tickerSlideUpExit {
+  0% { transform: translate3d(0, 0, 0); opacity: 1; }
+  100% { transform: translate3d(0, -100%, 0); opacity: 0; }
+}
+
+@keyframes tickerSlideUpEnter {
+  0% { transform: translate3d(0, 100%, 0); opacity: 0.25; }
+  100% { transform: translate3d(0, 0, 0); opacity: 1; }
+}
+
+.countdown-separator {
+  opacity: 0.75;
+  margin: 0 1.5px;
+  display: inline-block;
+  text-align: center;
+  width: 0.35ch;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: -0.05em;
+}
+
+/* Pure Atmospheric Sky Ambience */
+.atmospheric-sky-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 290px;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+
+/* Stability Overrides for Sholat Sunnah Detail Layout */
+.sholat-sunnah-detail-page {
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.sholat-sunnah-detail-content {
+  width: 100% !important;
+  max-width: 100% !important;
+  padding-top: 24px !important;
+  padding-left: 20px !important;
+  padding-right: 20px !important;
+  padding-bottom: calc(120px + env(safe-area-inset-bottom)) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  box-sizing: border-box !important;
+}
+
+.sholat-sunnah-hero {
+  margin-top: 0 !important;
+  overflow: visible !important;
+}
+
+.sholat-sunnah-title {
+  display: block !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  line-height: 1.25 !important;
+  margin-bottom: 16px !important;
+}
+
+.niat-card,
+.step-card {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+.arabic-text,
+.latin-text,
+.translation-text {
+  max-width: 100% !important;
+  overflow-wrap: break-word !important;
+  word-break: normal !important;
+}
+
+.arabic-text {
+  direction: rtl !important;
+  text-align: center !important;
+  line-height: 2 !important;
+  white-space: normal !important;
+}
+
+/* Sticky Glass Detail Header with Safe Area */
+.app-detail-header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 50 !important;
+  padding-top: calc(env(safe-area-inset-top) + 6px) !important;
+  box-sizing: border-box !important;
+  background: var(--nav-bg) !important;
+  backdrop-filter: blur(22px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+  border-bottom: 1px solid var(--glass-border) !important;
+}
+
+.app-detail-header-inner {
+  height: 56px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  position: relative !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.app-detail-header-inner .back-button {
+  position: static !important;
+  transform: none !important;
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 999px !important;
+  flex-shrink: 0 !important;
+}
+
+.app-detail-header-inner .header-action-right {
+  position: static !important;
+  transform: none !important;
+  width: auto !important;
+  min-width: 38px !important;
+  height: auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  flex-shrink: 0 !important;
+}
+
+.detail-page-container {
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.detail-page-content {
+  padding-top: 16px !important;
+  padding-left: 20px !important;
+  padding-right: 20px !important;
+  padding-bottom: calc(120px + env(safe-area-inset-bottom)) !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.animated-card,
+.ruang-hajat-card,
+.ruang-hajat-sub-card {
+  backface-visibility: hidden !important;
+  -webkit-font-smoothing: antialiased !important;
+  transform: translate3d(0, 0, 0) !important;
+  box-sizing: border-box !important;
+}
+
+/* Custom Form Inputs */
+.custom-dua-input,
+.custom-dua-textarea {
+  width: 100%;
+  border: 1px solid var(--glass-border);
+  border-radius: 18px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: var(--text-primary);
+  padding: 14px 16px;
+  outline: none;
+  box-shadow: var(--glass-inset);
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  resize: none;
+}
+
+.custom-dua-input:focus,
+.custom-dua-textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+/* Floating Finish Reading CTA */
+.reading-finish-wrapper {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  z-index: 90;
+  padding: 0 24px;
+  pointer-events: none;
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  display: flex;
+  justify-content: center;
+}
+
+.reading-finish-wrapper.enter {
+  animation: finishButtonFade 140ms linear both;
+}
+
+@keyframes finishButtonFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.reading-finish-button {
+  width: 100%;
+  max-width: 520px;
+  height: 60px;
+  margin: 0 auto;
+  border-radius: 999px;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0);
+  background: var(--primary-gradient);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 12px 28px var(--primary-glow), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  cursor: pointer;
+  transition: opacity 150ms ease, transform 120ms ease, box-shadow 150ms ease;
+}
+
+.reading-finish-button:active {
+  transform: scale(0.98) translate3d(0, 0, 0);
+}
+
+.reading-finish-button:disabled {
+  opacity: 0.45;
+  color: var(--text-muted);
+  background: var(--glass-bg-subtle);
+  box-shadow: none;
+  pointer-events: none;
+  border: 1px solid var(--glass-border);
+}
+
+.reading-content {
+  padding-bottom: calc(140px + env(safe-area-inset-bottom)) !important;
+}

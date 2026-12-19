@@ -1,0 +1,80 @@
+{
+  "id": "ruang-dzikir-app-blue",
+  "name": "Ruang Dzikir",
+  "short_name": "Ruang Dzikir",
+  "description": "Aplikasi panduan doa harian, dzikir pagi & petang, amalan malam, tasbih digital, dan pengingat ibadah harian.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
+  "background_color": "#F4FAFF",
+  "theme_color": "#3E7CE0",
+  "lang": "id",
+  "dir": "ltr",
+  "categories": [
+    "lifestyle",
+    "utilities",
+    "education",
+    "books"
+  ],
+  "icons": [
+    {
+      "src": "/icon-192.svg",
+      "type": "image/svg+xml",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-192.svg",
+      "type": "image/svg+xml",
+      "sizes": "192x192",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-512.svg",
+      "type": "image/svg+xml",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.svg",
+      "type": "image/svg+xml",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Dzikir Pagi",
+      "short_name": "Pagi",
+      "description": "Buka Dzikir Pagi",
+      "url": "/?tab=dzikir&cat=pagi",
+      "icons": [{ "src": "/icon-192.svg", "sizes": "192x192" }]
+    },
+    {
+      "name": "Dzikir Petang",
+      "short_name": "Petang",
+      "description": "Buka Dzikir Petang",
+      "url": "/?tab=dzikir&cat=petang",
+      "icons": [{ "src": "/icon-192.svg", "sizes": "192x192" }]
+    },
+    {
+      "name": "Amalan Malam",
+      "short_name": "Amalan",
+      "description": "Buka Rutinitas Amalan Malam",
+      "url": "/?tab=amalan-malam",
+      "icons": [{ "src": "/icon-192.svg", "sizes": "192x192" }]
+    },
+    {
+      "name": "Tasbih Digital",
+      "short_name": "Tasbih",
+      "description": "Buka Penghitung Tasbih Digital",
+      "url": "/?tab=tasbih",
+      "icons": [{ "src": "/icon-192.svg", "sizes": "192x192" }]
+    }
+  ]
+}

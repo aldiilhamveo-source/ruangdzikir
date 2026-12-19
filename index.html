@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Ruang Dzikir - Doa & Dzikir Harian</title>
+    <!-- PWA Primary & System Bar Meta Tags -->
+    <meta id="theme-color-meta" name="theme-color" content="#3E7CE0" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Ruang Dzikir" />
+    <meta name="application-name" content="Ruang Dzikir" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="msapplication-TileColor" content="#3E7CE0" />
+    
+    <!-- PWA Manifest & App Icons -->
+    <link id="pwa-manifest" rel="manifest" href="/manifest-blue.json" />
+    <link id="apple-touch-icon" rel="apple-touch-icon" href="/icon-192.svg" />
+    <link id="app-favicon" rel="icon" type="image/svg+xml" href="/icon-192.svg" />
+
+    <!-- Prevent benign dev-server Vite/HMR WebSocket disconnects from surfacing as unhandled rejections -->
+    <script>
+      (function() {
+        if (typeof window !== 'undefined') {
+          function isHmrWsError(err) {
+            if (!err) return false;
+            var str = typeof err === 'string' ? err : (err.message || err.stack || String(err));
+            return (
+              str.indexOf('WebSocket') !== -1 ||
+              str.indexOf('websocket') !== -1 ||
+              str.indexOf('[vite]') !== -1 ||
+              str.indexOf('HMR') !== -1
+            );
+          }
+
+          window.addEventListener('unhandledrejection', function(event) {
+            if (event && isHmrWsError(event.reason)) {
+              event.preventDefault();
+              if (typeof event.stopImmediatePropagation === 'function') {
+                event.stopImmediatePropagation();
+              }
+            }
+          });
+
+          window.addEventListener('error', function(event) {
+            if (event && (isHmrWsError(event.message) || isHmrWsError(event.error))) {
+              event.preventDefault();
+              if (typeof event.stopImmediatePropagation === 'function') {
+                event.stopImmediatePropagation();
+              }
+            }
+          });
+        }
+      })();
+    </script>
+
+    <!-- Instant Theme Resolver to prevent FOUC / Theme Flash -->
+    <script>
+      (function() {
+        try {
+          var savedThemeColor = localStorage.getItem('themeColor');
+          var themeColor = savedThemeColor ? savedThemeColor.replace(/"/g, '') : 'blue';
+          var savedThemeMode = localStorage.getItem('ruangDzikir_themeMode');
+          var themeMode = savedThemeMode ? savedThemeMode.replace(/"/g, '') : 'auto';
+          
+          var systemIsDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var isDark = themeMode === 'dark' || (themeMode === 'auto' && systemIsDark);
+          
+          var root = document.documentElement;
+          root.setAttribute('data-theme', themeColor);
+          root.setAttribute('data-mode', isDark ? 'dark' : 'light');
+          
+          if (isDark) {
+            root.classList.add('dark');
+            root.classList.remove('light');
+          } else {
+            root.classList.add('light');
+            root.classList.remove('dark');
+          }
+
+          if (themeColor === 'pink') {
+            root.classList.add('theme-pink');
+            root.classList.remove('theme-blue');
+          } else {
+            root.classList.add('theme-blue');
+            root.classList.remove('theme-pink');
+          }
+
+          var metaTheme = document.getElementById('theme-color-meta');
+          if (metaTheme) {
+            metaTheme.setAttribute('content', isDark ? (themeColor === 'pink' ? '#140E17' : '#0B1120') : (themeColor === 'pink' ? '#F472B6' : '#5BA8FF'));
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="antialiased overflow-x-hidden select-none">
+    <div id="root" class="w-full max-w-md mx-auto min-h-[100dvh] flex flex-col relative"></div>
+    <!-- background blobs -->
+    <div class="fixed top-[-10%] left-[-20%] w-96 h-96 app-blob-1 rounded-full blur-[80px] pointer-events-none -z-10"></div>
+    <div class="fixed top-[40%] right-[-20%] w-96 h-96 app-blob-2 rounded-full blur-[80px] pointer-events-none -z-10"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

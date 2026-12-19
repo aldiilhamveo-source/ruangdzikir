@@ -1,0 +1,8 @@
+{
+  "name": "Ruang Dzikir",
+  "description": "Aplikasi doa dan dzikir harian yang clean, modern, adem, dan mudah digunakan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

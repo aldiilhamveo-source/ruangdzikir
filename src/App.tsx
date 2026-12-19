@@ -1,0 +1,612 @@
+import React, { useState, useEffect } from 'react';
+import { Home, BookOpen, CalendarDays, User } from 'lucide-react';
+import Splash from './components/Splash';
+import Onboarding from './components/Onboarding';
+import { useLocalStorage } from './hooks/useLocalStorage';
+import { ActiveTab } from './types/appTypes';
+import { MosqueIconSvg } from './components/ui/IslamicAtmosphereArtwork';
+
+import HomeView from './components/HomeView';
+import DzikirView from './components/DzikirView';
+import TasbihView from './components/TasbihView';
+import JadwalSholatView from './components/JadwalSholatView';
+import FavoritView from './components/FavoritView';
+import RuangPribadiView from './components/RuangPribadiView';
+import EditorCatatanView from './components/EditorCatatanView';
+import ProfilView from './components/ProfilView';
+import DoaDetailView from './components/DoaDetailView';
+import RuangHajatView from './components/RuangHajatView';
+import SetelahSholatGuideView from './components/SetelahSholatGuideView';
+import SuratYasinView from './components/SuratYasinView';
+import SuratWaqiahView from './components/SuratWaqiahView';
+import CustomDoaView from './components/CustomDoaView';
+import BacaCustomDoaView from './components/BacaCustomDoaView';
+import RiwayatPembaruanView from './components/RiwayatPembaruanView';
+import AmalanMalamView from './components/AmalanMalamView';
+import PesanDeveloperView from './components/PesanDeveloperView';
+import DailyDzikirReminderModal from './components/DailyDzikirReminderModal';
+import BaqarahNightReminderModal from './components/BaqarahNightReminderModal';
+import { getDailyReminderData, isRizqReminderEnabled, isNightReminderEnabled } from './utils/dailyReminder';
+import { shouldTriggerBaqarahReminder } from './utils/baqarahNightReminder';
+import { allDoaData } from './data/doaData';
+
+export default function App() {
+  const [hasSeenSplash, setHasSeenSplash] = useState(false);
+  const [hasSeenOnboarding, setHasSeenOnboarding] = useLocalStorage('ruangDzikir_onboardingCompleted', false);
+  const [userName, setUserName] = useLocalStorage('ruangDzikir_userName', 'Aldi');
+  const [themeColor, setThemeColor] = useLocalStorage<'blue' | 'pink'>('themeColor', 'blue');
+  const [themeMode, setThemeMode] = useLocalStorage<'light' | 'dark' | 'auto'>('ruangDzikir_themeMode', 'auto');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('beranda');
+  const [selectedGlobalDoaId, setSelectedGlobalDoaId] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [selectedNoteIdForEditor, setSelectedNoteIdForEditor] = useState<string | null>(null);
+
+  const [systemIsDark, setSystemIsDark] = useState<boolean>(() => {
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      return window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+    return false;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleMediaChange = (e: MediaQueryListEvent | MediaQueryList) => {
+      setSystemIsDark(e.matches);
+    };
+
+    setSystemIsDark(mediaQuery.matches);
+
+    if (mediaQuery.addEventListener) {
+      mediaQuery.addEventListener('change', handleMediaChange);
+    } else if ((mediaQuery as any).addListener) {
+      (mediaQuery as any).addListener(handleMediaChange);
+    }
+
+    return () => {
+      if (mediaQuery.removeEventListener) {
+        mediaQuery.removeEventListener('change', handleMediaChange);
+      } else if ((mediaQuery as any).removeListener) {
+        (mediaQuery as any).removeListener(handleMediaChange);
+      }
+    };
+  }, []);
+
+  const isDarkMode = themeMode === 'dark' || (themeMode === 'auto' && systemIsDark);
+
+  const [nightReminderEnabled, setNightReminderEnabled] = useLocalStorage<boolean>('ruangDzikir_nightReminderEnabled', true);
+  const [rizqReminderEnabled, setRizqReminderEnabled] = useLocalStorage<boolean>('ruangDzikir_rizqReminderEnabled', true);
+
+  const [showDailyReminder, setShowDailyReminder] = useState<boolean>(() => {
+    if (!isRizqReminderEnabled()) return false;
+    const reminder = getDailyReminderData();
+    return !reminder.completed && reminder.count < 9;
+  });
+
+  const [showBaqarahReminder, setShowBaqarahReminder] = useState<boolean>(() => {
+    if (!isNightReminderEnabled()) return false;
+    const dailyReminder = getDailyReminderData();
+    const isDailyActive = isRizqReminderEnabled() && !dailyReminder.completed && dailyReminder.count < 9;
+    if (isDailyActive) {
+      return false;
+    }
+    return shouldTriggerBaqarahReminder();
+  });
+
+  const handleCloseDailyReminder = () => {
+    setShowDailyReminder(false);
+    if (nightReminderEnabled && shouldTriggerBaqarahReminder()) {
+      setTimeout(() => {
+        setShowBaqarahReminder(true);
+      }, 250);
+    }
+  };
+
+  useEffect(() => {
+    if (!rizqReminderEnabled) setShowDailyReminder(false);
+  }, [rizqReminderEnabled]);
+
+  useEffect(() => {
+    if (!nightReminderEnabled) setShowBaqarahReminder(false);
+  }, [nightReminderEnabled]);
+
+  useEffect(() => {
+    const checkNightReminder = () => {
+      if (!nightReminderEnabled) return;
+      if (!showDailyReminder && !showBaqarahReminder && shouldTriggerBaqarahReminder()) {
+        setShowBaqarahReminder(true);
+      }
+    };
+
+    const intervalId = setInterval(checkNightReminder, 15000);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        checkNightReminder();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [showDailyReminder, showBaqarahReminder, nightReminderEnabled]);
+
+  const [isBottomNavVisible, setIsBottomNavVisible] = useState(true);
+  const scrollTopRef = React.useRef(0);
+  const scrollTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    const handleUrlDeepLink = () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const tabParam = params.get('tab');
+        const catParam = params.get('cat');
+
+        if (tabParam) {
+          setActiveTab(tabParam as ActiveTab);
+          setSelectedGlobalDoaId(null);
+          if (catParam) {
+            setSelectedCategory(catParam);
+          }
+        }
+      } catch (err) {
+        console.error('[DeepLink] Failed to parse URL search parameters:', err);
+      }
+    };
+
+    handleUrlDeepLink();
+
+    const handleSWMessage = (event: MessageEvent) => {
+      if (event.data && event.data.type === 'navigate' && event.data.url) {
+        try {
+          const parsedUrl = new URL(event.data.url, window.location.origin);
+          const tabParam = parsedUrl.searchParams.get('tab');
+          const catParam = parsedUrl.searchParams.get('cat');
+
+          if (tabParam) {
+            setActiveTab(tabParam as ActiveTab);
+            setSelectedGlobalDoaId(null);
+            if (catParam) setSelectedCategory(catParam);
+          } else {
+            const pathname = parsedUrl.pathname;
+            if (pathname === '/setelah-sholat') {
+              setActiveTab('setelah-sholat');
+              setSelectedGlobalDoaId(null);
+            } else if (pathname === '/baca-custom-doa') {
+              setActiveTab('baca-custom-doa');
+              setSelectedGlobalDoaId(null);
+            } else if (pathname === '/dzikir') {
+              setActiveTab('dzikir');
+              setSelectedGlobalDoaId(null);
+            }
+          }
+        } catch (e) {
+          console.error('[DeepLink] Error executing service worker navigation prompt:', e);
+        }
+      }
+    };
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', handleSWMessage);
+      return () => {
+        navigator.serviceWorker.removeEventListener('message', handleSWMessage);
+      };
+    }
+  }, []);
+
+  useEffect(() => {
+    setIsBottomNavVisible(true);
+    if (scrollTimeoutRef.current) {
+      clearTimeout(scrollTimeoutRef.current);
+      scrollTimeoutRef.current = null;
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    return () => {
+      if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
+    };
+  }, []);
+
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    if (activeTab !== 'dzikir') {
+      if (!isBottomNavVisible) setIsBottomNavVisible(true);
+      return;
+    }
+
+    const currentScrollTop = e.currentTarget.scrollTop;
+    if (currentScrollTop <= 10) {
+      if (!isBottomNavVisible) setIsBottomNavVisible(true);
+      scrollTopRef.current = currentScrollTop;
+      return;
+    }
+
+    const maxScroll = e.currentTarget.scrollHeight - e.currentTarget.clientHeight;
+    if (currentScrollTop >= maxScroll - 60) {
+      if (!isBottomNavVisible) setIsBottomNavVisible(true);
+      scrollTopRef.current = currentScrollTop;
+      return;
+    }
+
+    const threshold = 35;
+    const diff = currentScrollTop - scrollTopRef.current;
+
+    if (Math.abs(diff) > threshold) {
+      if (currentScrollTop > scrollTopRef.current && currentScrollTop > 120) {
+        setIsBottomNavVisible(false);
+      } else {
+        setIsBottomNavVisible(true);
+      }
+      scrollTopRef.current = currentScrollTop;
+    }
+
+    if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
+    scrollTimeoutRef.current = setTimeout(() => {
+      setIsBottomNavVisible(true);
+    }, 750);
+  };
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute('data-theme', themeColor);
+    root.setAttribute('data-mode', isDarkMode ? 'dark' : 'light');
+
+    if (isDarkMode) {
+      root.classList.add('dark');
+      root.classList.remove('light');
+    } else {
+      root.classList.add('light');
+      root.classList.remove('dark');
+    }
+
+    if (themeColor === 'pink') {
+      root.classList.add('theme-pink');
+      root.classList.remove('theme-blue');
+    } else {
+      root.classList.add('theme-blue');
+      root.classList.remove('theme-pink');
+    }
+
+    const themeHex = isDarkMode
+      ? (themeColor === 'pink' ? '#16091A' : '#07122B')
+      : (themeColor === 'pink' ? '#FFDDF0' : '#C7E0FF');
+
+    const manifestFile = themeColor === 'pink' ? '/manifest-pink.json' : '/manifest-blue.json';
+    const iconFile = themeColor === 'pink' ? '/icon-pink-192.svg' : '/icon-192.svg';
+
+    const metaThemeColor = document.getElementById('theme-color-meta');
+    if (metaThemeColor) metaThemeColor.setAttribute('content', themeHex);
+    const manifestLink = document.getElementById('pwa-manifest');
+    if (manifestLink) manifestLink.setAttribute('href', manifestFile);
+    const faviconLink = document.getElementById('app-favicon');
+    if (faviconLink) faviconLink.setAttribute('href', iconFile);
+    const touchIconLink = document.getElementById('apple-touch-icon');
+    if (touchIconLink) touchIconLink.setAttribute('href', iconFile);
+  }, [themeColor, isDarkMode]);
+
+  useEffect(() => {
+    if (!window.history.state) {
+      window.history.replaceState({ tab: 'beranda', doaId: null, category: null }, '', window.location.href);
+    }
+
+    const handlePopState = (event: PopStateEvent) => {
+      if (event.state) {
+        setActiveTab(event.state.tab || 'beranda');
+        setSelectedGlobalDoaId(event.state.doaId || null);
+        setSelectedCategory(event.state.category || null);
+        setSelectedNoteIdForEditor(event.state.noteId || null);
+      } else {
+        setActiveTab('beranda');
+        setSelectedGlobalDoaId(null);
+        setSelectedCategory(null);
+        setSelectedNoteIdForEditor(null);
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  if (!hasSeenSplash) {
+    return <Splash themeColor={themeColor} onComplete={() => setHasSeenSplash(true)} />;
+  }
+
+  if (!hasSeenOnboarding) {
+    return (
+      <Onboarding
+        themeColor={themeColor}
+        setThemeColor={setThemeColor}
+        onComplete={(name, theme) => {
+          setUserName(name);
+          setThemeColor(theme);
+          setHasSeenOnboarding(true);
+        }}
+      />
+    );
+  }
+
+  const navigateTo = (tab: string, category: string | null = null, pushHistory: boolean = true) => {
+    const nextTab = tab as ActiveTab;
+    if (pushHistory) {
+      window.history.pushState({ tab: nextTab, doaId: null, category, noteId: null }, '', window.location.href);
+    }
+    setActiveTab(nextTab);
+    setSelectedGlobalDoaId(null);
+    setSelectedCategory(category);
+    setSelectedNoteIdForEditor(null);
+  };
+
+  const handleOpenDoa = (id: string | null, pushHistory: boolean = true) => {
+    if (pushHistory && id) {
+      window.history.pushState({ tab: activeTab, doaId: id, category: selectedCategory }, '', window.location.href);
+    }
+    setSelectedGlobalDoaId(id);
+  };
+
+  const handleOpenNoteEditor = (noteId?: string | null, pushHistory: boolean = true) => {
+    setSelectedNoteIdForEditor(noteId || null);
+    if (pushHistory) {
+      window.history.pushState({ tab: 'editor-catatan', doaId: null, category: null, noteId: noteId || null }, '', window.location.href);
+    }
+    setActiveTab('editor-catatan');
+  };
+
+  const handleSafeBack = (fallbackTab: string = 'beranda') => {
+    if (window.history.state && window.history.length > 1) {
+      window.history.back();
+    } else {
+      navigateTo(fallbackTab, null, false);
+    }
+  };
+
+  const renderView = () => {
+    if (selectedGlobalDoaId) {
+      const doa = allDoaData.find((d) => d.id === selectedGlobalDoaId);
+      if (doa) {
+        return <DoaDetailView doa={doa} onBack={() => handleSafeBack('beranda')} />;
+      }
+    }
+
+    switch (activeTab) {
+      case 'beranda':
+        return <HomeView navigateTo={navigateTo} openDoaDetail={handleOpenDoa} userName={userName} themeColor={themeColor} />;
+      case 'dzikir':
+        return <DzikirView navigateTo={navigateTo} openDoaDetail={handleOpenDoa} initialCategory={selectedCategory} />;
+      case 'tasbih':
+        return <TasbihView navigateTo={navigateTo} />;
+      case 'jadwal':
+        return <JadwalSholatView navigateTo={navigateTo} themeColor={themeColor} />;
+      case 'ruang-pribadi':
+      case 'feed':
+        return (
+          <RuangPribadiView
+            themeColor={themeColor}
+            isDark={isDarkMode}
+            onOpenEditor={handleOpenNoteEditor}
+          />
+        );
+      case 'editor-catatan':
+        return (
+          <EditorCatatanView
+            noteId={selectedNoteIdForEditor}
+            onBack={() => handleSafeBack('ruang-pribadi')}
+            themeColor={themeColor}
+            isDark={isDarkMode}
+          />
+        );
+      case 'favorit':
+        return <FavoritView navigateTo={navigateTo} openDoaDetail={handleOpenDoa} onBack={() => handleSafeBack('beranda')} />;
+      case 'profil':
+        return (
+          <ProfilView
+            userName={userName}
+            setUserName={setUserName}
+            themeColor={themeColor}
+            setThemeColor={setThemeColor}
+            themeMode={themeMode}
+            setThemeMode={setThemeMode}
+            navigateTo={navigateTo}
+            nightReminderEnabled={nightReminderEnabled}
+            setNightReminderEnabled={setNightReminderEnabled}
+            rizqReminderEnabled={rizqReminderEnabled}
+            setRizqReminderEnabled={setRizqReminderEnabled}
+          />
+        );
+      case 'ruang-hajat':
+        return (
+          <RuangHajatView
+            onBack={() => handleSafeBack('beranda')}
+            openDoaDetail={handleOpenDoa}
+            initialCategory={selectedCategory}
+          />
+        );
+      case 'setelah-sholat':
+        return (
+          <SetelahSholatGuideView
+            onBack={() => handleSafeBack('beranda')}
+            navigateTo={navigateTo}
+            openDoaDetail={handleOpenDoa}
+          />
+        );
+      case 'yasin':
+        return <SuratYasinView onBack={() => handleSafeBack('beranda')} />;
+      case 'waqiah':
+        return <SuratWaqiahView onBack={() => handleSafeBack('beranda')} />;
+      case 'custom-doa':
+        return <CustomDoaView onBack={() => handleSafeBack('profil')} themeColor={themeColor} />;
+      case 'baca-custom-doa':
+        return <BacaCustomDoaView onBack={() => handleSafeBack('profil')} navigateTo={navigateTo} themeColor={themeColor} />;
+      case 'riwayat-pembaruan':
+        return <RiwayatPembaruanView onBack={() => handleSafeBack('profil')} themeColor={themeColor} />;
+      case 'amalan-malam':
+        return <AmalanMalamView onBack={() => handleSafeBack('beranda')} onOpenWaqiah={() => navigateTo('waqiah')} themeColor={themeColor} />;
+      case 'pesan-developer':
+        return (
+          <PesanDeveloperView
+            onBack={() => handleSafeBack('profil')}
+            themeColor={themeColor}
+            userName={userName}
+            setUserName={setUserName}
+            navigateTo={navigateTo}
+          />
+        );
+      default:
+        return <HomeView navigateTo={navigateTo} openDoaDetail={handleOpenDoa} userName={userName} themeColor={themeColor} />;
+    }
+  };
+
+  const showBottomNav =
+    !selectedGlobalDoaId &&
+    ['beranda', 'dzikir', 'jadwal', 'ruang-pribadi', 'feed', 'profil'].includes(activeTab);
+
+  const isScrollLocked =
+    !!selectedGlobalDoaId ||
+    ['setelah-sholat', 'tasbih', 'custom-doa', 'baca-custom-doa', 'riwayat-pembaruan', 'amalan-malam', 'pesan-developer'].includes(activeTab);
+
+  return (
+    <div
+      className="flex flex-col min-h-[100dvh] h-[100dvh] max-h-[100dvh] relative select-none"
+      style={{ background: 'var(--app-bg)' }}
+    >
+      <DailyDzikirReminderModal
+        isOpen={showDailyReminder}
+        onClose={handleCloseDailyReminder}
+        themeColor={themeColor}
+      />
+      <BaqarahNightReminderModal
+        isOpen={showBaqarahReminder}
+        onClose={() => setShowBaqarahReminder(false)}
+        themeColor={themeColor}
+      />
+      <div
+        onScroll={handleScroll}
+        className={`flex-1 ${isScrollLocked ? 'overflow-hidden flex flex-col' : 'overflow-y-auto overscroll-y-contain'}`}
+      >
+        {renderView()}
+      </div>
+
+      {/* Floating Glass Pill Bottom Navigation (Reference-matched: Beranda | Dzikir | [Orb] | Jadwal | Profil) */}
+      {showBottomNav && (
+        <nav
+          id="floating-bottom-nav"
+          aria-label="Navigasi Utama"
+          className="fixed left-1/2 w-[92%] max-w-md glass-nav rounded-[30px] px-4 py-2 flex items-center justify-between z-40"
+          style={{
+            bottom: 'calc(env(safe-area-inset-bottom, 0px) + 8px)',
+            transform: isBottomNavVisible
+              ? 'translate3d(-50%, 0, 0)'
+              : 'translate3d(-50%, calc(140% + 40px), 0)',
+            opacity: isBottomNavVisible ? 1 : 0,
+            pointerEvents: isBottomNavVisible ? 'auto' : 'none',
+            transition: 'transform 200ms ease, opacity 200ms ease',
+            willChange: 'transform, opacity',
+          }}
+        >
+          <NavItem
+            tab="beranda"
+            activeTab={activeTab}
+            setActiveTab={navigateTo}
+            label="Beranda"
+            icon={(active: boolean) => (
+              <Home className="w-[21px] h-[21px]" strokeWidth={active ? 2.2 : 1.85} />
+            )}
+          />
+
+          <NavItem
+            tab="dzikir"
+            activeTab={activeTab}
+            setActiveTab={navigateTo}
+            label="Dzikir"
+            icon={(active: boolean) => (
+              <BookOpen className="w-[21px] h-[21px]" strokeWidth={active ? 2.2 : 1.85} />
+            )}
+          />
+
+          {/* Center Glowing Floating Orb — Opens Interactive 3D Tasbih */}
+          <NavItem
+            tab="tasbih"
+            activeTab={activeTab}
+            setActiveTab={navigateTo}
+            isCenter
+            label="Tasbih"
+            icon={() => <MosqueIconSvg className="w-[29px] h-[29px] text-white drop-shadow-xs" />}
+          />
+
+          <NavItem
+            tab="jadwal"
+            activeTab={activeTab}
+            setActiveTab={navigateTo}
+            label="Jadwal"
+            icon={(active: boolean) => (
+              <CalendarDays className="w-[21px] h-[21px]" strokeWidth={active ? 2.2 : 1.85} />
+            )}
+          />
+
+          <NavItem
+            tab="profil"
+            activeTab={activeTab}
+            setActiveTab={navigateTo}
+            label="Profil"
+            icon={(active: boolean) => (
+              <User className="w-[21px] h-[21px]" strokeWidth={active ? 2.2 : 1.85} />
+            )}
+          />
+        </nav>
+      )}
+    </div>
+  );
+}
+
+function NavItem({ tab, activeTab, setActiveTab, icon, label, isCenter = false }: any) {
+  const isActive = activeTab === tab;
+
+  if (isCenter) {
+    return (
+      <button
+        type="button"
+        onClick={() => setActiveTab(tab)}
+        aria-label={label}
+        className="flex flex-col items-center justify-center cursor-pointer -mt-8 shrink-0 px-1 group"
+      >
+        <div
+          className="w-[62px] h-[62px] rounded-full flex items-center justify-center transition-transform duration-150 group-active:scale-95 group-hover:scale-105"
+          style={{
+            background: 'var(--primary-gradient)',
+            border: '2.5px solid rgba(255, 255, 255, 0.85)',
+            boxShadow: '0 8px 24px var(--primary-glow), 0 0 22px var(--primary-glow)',
+          }}
+        >
+          {icon(isActive)}
+        </div>
+      </button>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => setActiveTab(tab)}
+      className="relative flex flex-col items-center justify-center gap-1 py-1 px-2.5 min-w-[54px] cursor-pointer active:scale-95 transition-all"
+      style={{
+        color: isActive ? 'var(--text-accent)' : 'var(--text-secondary)',
+      }}
+    >
+      <div className={isActive ? 'drop-shadow-[0_0_8px_var(--primary-glow)]' : ''}>
+        {icon(isActive)}
+      </div>
+      <span className={`text-[10px] leading-none tracking-tight ${isActive ? 'font-bold' : 'font-medium'}`}>
+        {label}
+      </span>
+      {isActive && (
+        <span
+          className="w-5 h-[2.5px] rounded-full mt-0.5"
+          style={{
+            background: 'var(--primary-gradient)',
+            boxShadow: '0 0 8px var(--primary-glow)',
+          }}
+        />
+      )}
+    </button>
+  );
+}
