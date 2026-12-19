@@ -8,6 +8,7 @@ import {
   useAnimation,
 } from 'motion/react';
 import { Check } from 'lucide-react';
+import { isAndroid } from '../utils/platform';
 
 export interface RippleEvent {
   id: number;
@@ -73,6 +74,7 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
   const orbOpacity = useTransform(smoothProgress, [0, 0.015, 0.992, 1], [0, 1, 1, 0]);
 
   useEffect(() => {
+    if (isAndroid) return;
     targetProgress.set(progress);
   }, [progress, targetProgress]);
 
@@ -107,8 +109,8 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
             ambient: 'rgba(241, 67, 121, 0.20)',
             track: 'rgba(255, 180, 210, 0.14)',
             outerRing: 'rgba(255, 190, 216, 0.16)',
-            discBg: 'rgba(42, 18, 52, 0.52)',
-            discBorder: 'rgba(255, 175, 206, 0.24)',
+            discBg: isAndroid ? '#26112E' : 'rgba(42, 18, 52, 0.52)',
+            discBorder: 'rgba(255, 175, 206, 0.20)',
           }
         : {
             gradStart: '#FF9DC4',
@@ -121,7 +123,7 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
             ambient: 'rgba(241, 67, 121, 0.14)',
             track: 'rgba(241, 67, 121, 0.13)',
             outerRing: 'rgba(255, 255, 255, 0.72)',
-            discBg: 'rgba(255, 255, 255, 0.58)',
+            discBg: isAndroid ? '#FFFFFF' : 'rgba(255, 255, 255, 0.58)',
             discBorder: 'rgba(255, 255, 255, 0.90)',
           };
     }
@@ -137,8 +139,8 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
           ambient: 'rgba(52, 132, 247, 0.22)',
           track: 'rgba(150, 205, 255, 0.14)',
           outerRing: 'rgba(165, 214, 255, 0.16)',
-          discBg: 'rgba(12, 28, 64, 0.52)',
-          discBorder: 'rgba(145, 200, 255, 0.24)',
+          discBg: isAndroid ? '#102144' : 'rgba(12, 28, 64, 0.52)',
+          discBorder: 'rgba(145, 200, 255, 0.20)',
         }
       : {
           gradStart: '#7AC2FF',
@@ -151,32 +153,45 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
           ambient: 'rgba(52, 132, 247, 0.13)',
           track: 'rgba(52, 132, 247, 0.13)',
           outerRing: 'rgba(255, 255, 255, 0.78)',
-          discBg: 'rgba(255, 255, 255, 0.62)',
+          discBg: isAndroid ? '#FFFFFF' : 'rgba(255, 255, 255, 0.62)',
           discBorder: 'rgba(255, 255, 255, 0.92)',
         };
   }, [isPink, isDarkMode]);
+
+  const staticDashOffset = RING_CIRCUMFERENCE * (1 - Math.min(1, Math.max(0, progress)));
+  const staticOrbRotation = Math.min(1, Math.max(0, progress)) * 360;
 
   return (
     <div className="w-full flex-1 min-h-0 flex flex-col items-center justify-center gap-7 px-4 select-none pointer-events-none">
       {/* Main Concentric Glass Ripple Stage */}
       <div className="relative flex items-center justify-center w-[280px] h-[280px] sm:w-[308px] sm:h-[308px]">
-        {/* Ambient breathing radial halo */}
-        <motion.div
-          aria-hidden="true"
-          animate={{
-            scale: isAllComplete ? [1, 1.12, 1] : [1, 1.05, 1],
-            opacity: isAllComplete ? [0.75, 1, 0.75] : [0.55, 0.8, 0.55],
-          }}
-          transition={{
-            duration: isAllComplete ? 2.6 : 4.2,
-            repeat: Infinity,
-            ease: 'easeInOut',
-          }}
-          className="absolute inset-3 rounded-full blur-2xl"
-          style={{
-            background: `radial-gradient(circle, ${colors.ambient} 0%, transparent 70%)`,
-          }}
-        />
+        {/* Ambient radial halo (static on Android — no infinite blur animation) */}
+        {isAndroid ? (
+          <div
+            aria-hidden="true"
+            className="absolute inset-4 rounded-full pointer-events-none"
+            style={{
+              background: `radial-gradient(circle, ${colors.ambient} 0%, transparent 72%)`,
+            }}
+          />
+        ) : (
+          <motion.div
+            aria-hidden="true"
+            animate={{
+              scale: isAllComplete ? [1, 1.12, 1] : [1, 1.05, 1],
+              opacity: isAllComplete ? [0.75, 1, 0.75] : [0.55, 0.8, 0.55],
+            }}
+            transition={{
+              duration: isAllComplete ? 2.6 : 4.2,
+              repeat: Infinity,
+              ease: 'easeInOut',
+            }}
+            className="absolute inset-3 rounded-full blur-2xl"
+            style={{
+              background: `radial-gradient(circle, ${colors.ambient} 0%, transparent 70%)`,
+            }}
+          />
+        )}
 
         {/* Static architectural glass guide rings */}
         <div
@@ -193,30 +208,45 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
           style={{
             borderColor: colors.outerRing,
             opacity: 0.65,
-            boxShadow: `inset 0 0 24px ${colors.waveGlow}`,
+            boxShadow: isAndroid ? undefined : `inset 0 0 24px ${colors.waveGlow}`,
           }}
         />
 
-        {/* Single full-screen expanding translucent water ripple per tap */}
-        <AnimatePresence>
-          {ripples.map((r) => (
-            <motion.div
+        {/* Single expanding ripple per tap: lightweight CSS border ring on Android, full radial glass wave on iOS/desktop */}
+        {isAndroid ? (
+          ripples.map((r) => (
+            <div
               key={r.id}
               aria-hidden="true"
-              initial={{ scale: 0.11, opacity: r.isMilestone ? 0.92 : 0.76 }}
-              animate={{ scale: r.isMilestone ? 1.15 : 1.0, opacity: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{
-                duration: r.isMilestone ? 2.5 : 2.05,
-                ease: [0.16, 0.88, 0.32, 1],
-              }}
-              className="pointer-events-none absolute w-[155vmax] h-[155vmax] rounded-full will-change-transform"
+              className={`pointer-events-none absolute w-[108vmin] h-[108vmin] max-w-[680px] max-h-[680px] rounded-full border-2 ${
+                r.isMilestone ? 'tasbih-ripple-android-milestone' : 'tasbih-ripple-android'
+              }`}
               style={{
-                background: `radial-gradient(circle, transparent 58%, ${colors.waveBandSoft} 64%, ${colors.waveBorder} 68.5%, ${colors.waveBandSoft} 71%, transparent 74%)`,
+                borderColor: colors.waveBorder,
               }}
             />
-          ))}
-        </AnimatePresence>
+          ))
+        ) : (
+          <AnimatePresence>
+            {ripples.map((r) => (
+              <motion.div
+                key={r.id}
+                aria-hidden="true"
+                initial={{ scale: 0.11, opacity: r.isMilestone ? 0.92 : 0.76 }}
+                animate={{ scale: r.isMilestone ? 1.15 : 1.0, opacity: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{
+                  duration: r.isMilestone ? 2.5 : 2.05,
+                  ease: [0.16, 0.88, 0.32, 1],
+                }}
+                className="pointer-events-none absolute w-[155vmax] h-[155vmax] rounded-full will-change-transform"
+                style={{
+                  background: `radial-gradient(circle, transparent 58%, ${colors.waveBandSoft} 64%, ${colors.waveBorder} 68.5%, ${colors.waveBandSoft} 71%, transparent 74%)`,
+                }}
+              />
+            ))}
+          </AnimatePresence>
+        )}
 
         {/* Precision Smooth Luminous SVG Progress Ring (No heavy SVG blur filter for silky 60/120fps) */}
         <svg
@@ -242,86 +272,128 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
             strokeWidth="8.5"
           />
 
-          {/* Lightweight outer halo stroke synchronized to the same spring */}
-          <motion.circle
-            cx={RING_CENTER}
-            cy={RING_CENTER}
-            r={RING_RADIUS}
-            fill="none"
-            stroke={colors.arcGlow}
-            strokeWidth="16"
-            strokeLinecap="round"
-            strokeDasharray={RING_CIRCUMFERENCE}
-            transform={`rotate(-90 ${RING_CENTER} ${RING_CENTER})`}
-            style={{ strokeDashoffset: dashOffset }}
-          />
+          {/* Lightweight outer halo stroke (hidden on Android for ultra-crisp 60fps SVG) */}
+          {!isAndroid && (
+            <motion.circle
+              cx={RING_CENTER}
+              cy={RING_CENTER}
+              r={RING_RADIUS}
+              fill="none"
+              stroke={colors.arcGlow}
+              strokeWidth="16"
+              strokeLinecap="round"
+              strokeDasharray={RING_CIRCUMFERENCE}
+              transform={`rotate(-90 ${RING_CENTER} ${RING_CENTER})`}
+              style={{ strokeDashoffset: dashOffset }}
+            />
+          )}
 
-          {/* Crisp active luminous arc driven by the exact same spring */}
-          <motion.circle
-            cx={RING_CENTER}
-            cy={RING_CENTER}
-            r={RING_RADIUS}
-            fill="none"
-            stroke={`url(#${gradId})`}
-            strokeWidth="8.5"
-            strokeLinecap="round"
-            strokeDasharray={RING_CIRCUMFERENCE}
-            transform={`rotate(-90 ${RING_CENTER} ${RING_CENTER})`}
-            style={{ strokeDashoffset: dashOffset }}
-          />
+          {/* Crisp active luminous arc */}
+          {isAndroid ? (
+            <circle
+              cx={RING_CENTER}
+              cy={RING_CENTER}
+              r={RING_RADIUS}
+              fill="none"
+              stroke={`url(#${gradId})`}
+              strokeWidth="8.5"
+              strokeLinecap="round"
+              strokeDasharray={RING_CIRCUMFERENCE}
+              strokeDashoffset={staticDashOffset}
+              transform={`rotate(-90 ${RING_CENTER} ${RING_CENTER})`}
+              style={{ transition: 'stroke-dashoffset 200ms ease-out' }}
+            />
+          ) : (
+            <motion.circle
+              cx={RING_CENTER}
+              cy={RING_CENTER}
+              r={RING_RADIUS}
+              fill="none"
+              stroke={`url(#${gradId})`}
+              strokeWidth="8.5"
+              strokeLinecap="round"
+              strokeDasharray={RING_CIRCUMFERENCE}
+              transform={`rotate(-90 ${RING_CENTER} ${RING_CENTER})`}
+              style={{ strokeDashoffset: dashOffset }}
+            />
+          )}
 
           {/* Leading specular orb rotating smoothly along the true circle perimeter */}
-          <motion.g
-            style={{
-              rotate: orbRotation,
-              opacity: isAllComplete ? 0 : orbOpacity,
-              transformOrigin: `${RING_CENTER}px ${RING_CENTER}px`,
-            }}
-          >
-            <circle
-              cx={RING_CENTER}
-              cy={RING_CENTER - RING_RADIUS}
-              r="9"
-              fill={colors.gradStart}
-              opacity={isDarkMode ? 0.34 : 0.24}
-            />
-            <circle
-              cx={RING_CENTER}
-              cy={RING_CENTER - RING_RADIUS}
-              r="4.2"
-              fill="#FFFFFF"
-              stroke={colors.gradMid}
-              strokeWidth="1.7"
-            />
-          </motion.g>
+          {isAndroid ? (
+            !isAllComplete && progress > 0.015 && progress < 0.992 && (
+              <g
+                style={{
+                  transform: `rotate(${staticOrbRotation}deg)`,
+                  transformOrigin: `${RING_CENTER}px ${RING_CENTER}px`,
+                  transition: 'transform 200ms ease-out',
+                }}
+              >
+                <circle
+                  cx={RING_CENTER}
+                  cy={RING_CENTER - RING_RADIUS}
+                  r="4.2"
+                  fill="#FFFFFF"
+                  stroke={colors.gradMid}
+                  strokeWidth="1.7"
+                />
+              </g>
+            )
+          ) : (
+            <motion.g
+              style={{
+                rotate: orbRotation,
+                opacity: isAllComplete ? 0 : orbOpacity,
+                transformOrigin: `${RING_CENTER}px ${RING_CENTER}px`,
+              }}
+            >
+              <circle
+                cx={RING_CENTER}
+                cy={RING_CENTER - RING_RADIUS}
+                r="9"
+                fill={colors.gradStart}
+                opacity={isDarkMode ? 0.34 : 0.24}
+              />
+              <circle
+                cx={RING_CENTER}
+                cy={RING_CENTER - RING_RADIUS}
+                r="4.2"
+                fill="#FFFFFF"
+                stroke={colors.gradMid}
+                strokeWidth="1.7"
+              />
+            </motion.g>
+          )}
         </svg>
 
-        {/* Tranquil Center Frosted Glass Disc (permanently mounted — zero backdrop flicker) */}
+        {/* Tranquil Center Disc (semi-solid on Android, frosted glass on iOS/desktop) */}
         <motion.div
           animate={discControls}
           className="relative z-10 w-[166px] h-[166px] sm:w-[182px] sm:h-[182px] rounded-full flex flex-col items-center justify-center border will-change-transform"
           style={{
             background: colors.discBg,
             borderColor: colors.discBorder,
-            backdropFilter: 'blur(20px) saturate(155%)',
-            WebkitBackdropFilter: 'blur(20px) saturate(155%)',
-            boxShadow: isDarkMode
-              ? `0 18px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 28px ${colors.waveGlow}`
-              : `0 16px 36px ${colors.waveGlow}, inset 0 1.5px 0 rgba(255, 255, 255, 0.95)`,
+            ...(isAndroid
+              ? {
+                  boxShadow: isDarkMode
+                    ? '0 10px 24px rgba(0, 0, 0, 0.38)'
+                    : '0 8px 20px rgba(28, 68, 138, 0.12)',
+                }
+              : {
+                  backdropFilter: 'blur(20px) saturate(155%)',
+                  WebkitBackdropFilter: 'blur(20px) saturate(155%)',
+                  boxShadow: isDarkMode
+                    ? `0 18px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 28px ${colors.waveGlow}`
+                    : `0 16px 36px ${colors.waveGlow}, inset 0 1.5px 0 rgba(255, 255, 255, 0.95)`,
+                }),
           }}
         >
           {isAllComplete ? (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.85 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-              className="flex flex-col items-center gap-1.5"
-            >
+            <div className="flex flex-col items-center gap-1.5">
               <div
                 className="w-12 h-12 rounded-full flex items-center justify-center text-white"
                 style={{
                   background: 'var(--primary-gradient)',
-                  boxShadow: '0 8px 20px var(--primary-glow)',
+                  boxShadow: isAndroid ? undefined : '0 8px 20px var(--primary-glow)',
                 }}
               >
                 <Check className="w-6 h-6" strokeWidth={2.8} />
@@ -332,19 +404,28 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
               >
                 99 / 99
               </span>
-            </motion.div>
+            </div>
           ) : (
             <div className="flex flex-col items-center">
-              <motion.span
-                key={`num-${displayStageIndex}-${safeCount}`}
-                initial={{ opacity: 0.65, y: 3, scale: 0.97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                className="text-[64px] sm:text-[72px] font-extrabold leading-none tracking-tight tabular-nums"
-                style={{ color: 'var(--text-primary)' }}
-              >
-                {safeCount}
-              </motion.span>
+              {isAndroid ? (
+                <span
+                  className="text-[64px] sm:text-[72px] font-extrabold leading-none tracking-tight tabular-nums"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  {safeCount}
+                </span>
+              ) : (
+                <motion.span
+                  key={`num-${displayStageIndex}-${safeCount}`}
+                  initial={{ opacity: 0.65, y: 3, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  className="text-[64px] sm:text-[72px] font-extrabold leading-none tracking-tight tabular-nums"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  {safeCount}
+                </motion.span>
+              )}
               <span
                 className="text-[14px] font-bold tabular-nums mt-1.5 tracking-wide"
                 style={{ color: 'var(--text-secondary)' }}

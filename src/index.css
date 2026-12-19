@@ -467,57 +467,67 @@ html.dark .glass-search {
 }
 
 /* Android Chrome / PWA Optimization: semi-solid surfaces without heavy backdrop blur for buttery 60fps */
-html.is-android,
-body.is-android {
-  --glass-bg: rgba(255, 255, 255, 0.92);
-  --glass-bg-elevated: rgba(255, 255, 255, 0.96);
-  --glass-bg-subtle: rgba(236, 244, 255, 0.88);
-  --nav-bg: rgba(249, 252, 255, 0.97);
-  --header-fade-bg: rgba(206, 228, 255, 0.96);
-  --header-fade-mid: rgba(220, 236, 255, 0.82);
-  --glass-shadow: 0 2px 10px -2px rgba(28, 68, 138, 0.09);
-  --glass-shadow-elevated: 0 6px 18px -6px rgba(28, 68, 138, 0.13);
-  --nav-shadow: 0 6px 20px -6px rgba(28, 68, 138, 0.16);
+/* Strictly scoped to Light Mode on <html> so Dark Mode cards are never overridden by body tokens */
+html.is-android:not(.dark):not([data-mode='dark']) {
+  --glass-bg: rgba(255, 255, 255, 0.94);
+  --glass-bg-elevated: rgba(255, 255, 255, 0.98);
+  --glass-bg-subtle: rgba(236, 244, 255, 0.90);
+  --nav-bg: rgba(249, 252, 255, 0.98);
+  --header-fade-bg: rgba(206, 228, 255, 0.97);
+  --header-fade-mid: rgba(220, 236, 255, 0.85);
+  --glass-shadow: 0 2px 10px -2px rgba(28, 68, 138, 0.08);
+  --glass-shadow-elevated: 0 6px 16px -6px rgba(28, 68, 138, 0.12);
+  --nav-shadow: 0 6px 18px -6px rgba(28, 68, 138, 0.15);
 }
 
-html.is-android.theme-pink,
+html.is-android.theme-pink:not(.dark):not([data-mode='dark']),
 html.is-android[data-theme='pink']:not([data-mode='dark']) {
-  --glass-bg: rgba(255, 255, 255, 0.93);
-  --glass-bg-elevated: rgba(255, 255, 255, 0.97);
-  --glass-bg-subtle: rgba(255, 240, 247, 0.88);
-  --nav-bg: rgba(255, 249, 252, 0.97);
-  --header-fade-bg: rgba(255, 224, 241, 0.96);
-  --header-fade-mid: rgba(255, 236, 246, 0.82);
-  --glass-shadow: 0 2px 10px -2px rgba(158, 42, 92, 0.085);
-  --glass-shadow-elevated: 0 6px 18px -6px rgba(158, 42, 92, 0.12);
-  --nav-shadow: 0 6px 20px -6px rgba(158, 42, 92, 0.15);
+  --glass-bg: rgba(255, 255, 255, 0.94);
+  --glass-bg-elevated: rgba(255, 255, 255, 0.98);
+  --glass-bg-subtle: rgba(255, 240, 247, 0.90);
+  --nav-bg: rgba(255, 249, 252, 0.98);
+  --header-fade-bg: rgba(255, 224, 241, 0.97);
+  --header-fade-mid: rgba(255, 236, 246, 0.85);
+  --glass-shadow: 0 2px 10px -2px rgba(158, 42, 92, 0.08);
+  --glass-shadow-elevated: 0 6px 16px -6px rgba(158, 42, 92, 0.11);
+  --nav-shadow: 0 6px 18px -6px rgba(158, 42, 92, 0.14);
 }
 
 html.is-android.dark,
 html.is-android[data-mode='dark'],
 html.is-android[data-theme='blue'][data-mode='dark'] {
-  --glass-bg: rgba(16, 33, 68, 0.94);
-  --glass-bg-elevated: rgba(22, 44, 88, 0.96);
+  --glass-bg: #102144;
+  --glass-bg-elevated: #162C58;
   --glass-bg-subtle: rgba(255, 255, 255, 0.08);
-  --nav-bg: rgba(12, 27, 60, 0.97);
-  --header-fade-bg: rgba(7, 18, 43, 0.97);
-  --header-fade-mid: rgba(9, 24, 57, 0.82);
-  --glass-shadow: 0 3px 12px -4px rgba(1, 5, 16, 0.42);
-  --glass-shadow-elevated: 0 8px 20px -6px rgba(1, 5, 16, 0.50);
-  --nav-shadow: 0 8px 22px -6px rgba(1, 5, 16, 0.58);
+  --nav-bg: #0C1B3C;
+  --card-bg: #102144;
+  --card-sub-bg: rgba(255, 255, 255, 0.05);
+  --input-bg: #142A56;
+  --theme-surface: #102144;
+  --theme-surface-secondary: #162C58;
+  --header-fade-bg: rgba(7, 18, 43, 0.98);
+  --header-fade-mid: rgba(9, 24, 57, 0.86);
+  --glass-shadow: 0 3px 10px -4px rgba(1, 5, 16, 0.36);
+  --glass-shadow-elevated: 0 6px 16px -6px rgba(1, 5, 16, 0.44);
+  --nav-shadow: 0 6px 18px -6px rgba(1, 5, 16, 0.52);
 }
 
 html.is-android.dark.theme-pink,
 html.is-android[data-theme='pink'][data-mode='dark'] {
-  --glass-bg: rgba(38, 17, 46, 0.94);
-  --glass-bg-elevated: rgba(50, 23, 60, 0.96);
+  --glass-bg: #26112E;
+  --glass-bg-elevated: #32173C;
   --glass-bg-subtle: rgba(255, 255, 255, 0.08);
-  --nav-bg: rgba(30, 13, 38, 0.97);
-  --header-fade-bg: rgba(22, 9, 26, 0.97);
-  --header-fade-mid: rgba(31, 13, 37, 0.82);
-  --glass-shadow: 0 3px 12px -4px rgba(8, 2, 12, 0.44);
-  --glass-shadow-elevated: 0 8px 20px -6px rgba(8, 2, 12, 0.52);
-  --nav-shadow: 0 8px 22px -6px rgba(8, 2, 12, 0.60);
+  --nav-bg: #1E0D26;
+  --card-bg: #26112E;
+  --card-sub-bg: rgba(255, 255, 255, 0.05);
+  --input-bg: #30163A;
+  --theme-surface: #26112E;
+  --theme-surface-secondary: #32173C;
+  --header-fade-bg: rgba(22, 9, 26, 0.98);
+  --header-fade-mid: rgba(31, 13, 37, 0.86);
+  --glass-shadow: 0 3px 10px -4px rgba(8, 2, 12, 0.38);
+  --glass-shadow-elevated: 0 6px 16px -6px rgba(8, 2, 12, 0.46);
+  --nav-shadow: 0 6px 18px -6px rgba(8, 2, 12, 0.54);
 }
 
 .is-android .glass-surface,
@@ -530,17 +540,23 @@ html.is-android[data-theme='pink'][data-mode='dark'] {
 .is-android .app-detail-header::before,
 .is-android .custom-dua-input,
 .is-android .custom-dua-textarea,
-.is-android [class*="backdrop-blur"] {
+.is-android [class*="backdrop-blur"],
+.is-android [style*="backdrop-filter"] {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
+.is-android [class*="blur-"],
+.is-android [style*="blur("] {
+  filter: none !important;
+}
+
 .is-android .nav-tasbih-orb {
-  box-shadow: 0 6px 16px -4px var(--primary-glow), inset 0 1px 1px rgba(255, 255, 255, 0.30);
+  box-shadow: 0 6px 14px -4px var(--primary-glow), inset 0 1px 1px rgba(255, 255, 255, 0.28);
 }
 
 .is-android .fixed.inset-0[class*="backdrop-blur"] {
-  background-color: rgba(3, 8, 20, 0.62);
+  background-color: rgba(3, 8, 20, 0.64);
 }
 
 .is-android .glass-card,
@@ -549,7 +565,52 @@ html.is-android[data-theme='pink'][data-mode='dark'] {
 .is-android button,
 .is-android input,
 .is-android textarea {
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.is-android .dzikir-card.enter {
+  animation: none !important;
+}
+
+.is-android .animated-card,
+.is-android .ruang-hajat-card,
+.is-android .ruang-hajat-sub-card {
+  will-change: auto !important;
+}
+
+.is-android .sky-bird-glide,
+.is-android .sky-bird-glide-mini,
+.is-android .sky-bird-wing,
+.is-android .sky-cloud-drift,
+.is-android .sky-cloud-drift-mini,
+.is-android .sky-leaf-fall,
+.is-android .sky-leaf-fall-mini,
+.is-android .sky-star-twinkle {
+  animation: none !important;
+  will-change: auto !important;
+}
+
+@keyframes tasbihRippleAndroid {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.32);
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1.18);
+    opacity: 0;
+  }
+}
+
+.tasbih-ripple-android {
+  animation: tasbihRippleAndroid 1050ms cubic-bezier(0.22, 0.85, 0.35, 1) forwards;
+  will-change: transform, opacity;
+  contain: layout style paint;
+}
+
+.tasbih-ripple-android-milestone {
+  animation: tasbihRippleAndroid 1300ms cubic-bezier(0.22, 0.85, 0.35, 1) forwards;
+  will-change: transform, opacity;
+  contain: layout style paint;
 }
 
 .is-android [class*="overflow-y-auto"] {

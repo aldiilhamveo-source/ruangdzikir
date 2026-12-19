@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { MotionConfig } from 'motion/react';
 import { Home, BookOpen } from 'lucide-react';
+import { isAndroid } from './utils/platform';
 import Splash from './components/Splash';
 import Onboarding from './components/Onboarding';
 import { useLocalStorage } from './hooks/useLocalStorage';
@@ -480,6 +482,7 @@ export default function App() {
     ['setelah-sholat', 'tasbih', 'custom-doa', 'baca-custom-doa', 'riwayat-pembaruan', 'amalan-malam', 'pesan-developer', 'kiblat'].includes(activeTab);
 
   return (
+    <MotionConfig reducedMotion={isAndroid ? 'always' : 'user'}>
     <div
       className="flex flex-col min-h-[100dvh] h-[100dvh] max-h-[100dvh] relative select-none"
       style={{ background: 'var(--app-bg)' }}
@@ -558,6 +561,7 @@ export default function App() {
         </nav>
       )}
     </div>
+    </MotionConfig>
   );
 }
 

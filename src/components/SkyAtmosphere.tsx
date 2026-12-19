@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { HeroMosqueSkySvg, TimeOfDay, getTimeOfDay } from './ui/IslamicAtmosphereArtwork';
+import { isAndroid } from '../utils/platform';
 
 interface SkyAtmosphereProps {
   themeColor?: 'blue' | 'pink';
@@ -47,10 +48,10 @@ export const SkyAtmosphere: React.FC<SkyAtmosphereProps> = React.memo(({
     >
       {/* Top-Right Atmospheric Radial Bloom */}
       <div
-        className="absolute -top-12 -right-20 w-[360px] h-[340px] rounded-full pointer-events-none transition-all duration-700"
+        className="absolute -top-12 -right-20 w-[360px] h-[340px] rounded-full pointer-events-none"
         style={{
           background: topRightBloom,
-          filter: 'blur(40px)',
+          ...(isAndroid ? {} : { filter: 'blur(40px)', transition: 'background 700ms ease' }),
         }}
       />
 
@@ -61,7 +62,7 @@ export const SkyAtmosphere: React.FC<SkyAtmosphereProps> = React.memo(({
           background: isPink
             ? 'radial-gradient(circle, rgba(251, 207, 232, 0.42) 0%, transparent 70%)'
             : 'radial-gradient(circle, rgba(186, 222, 255, 0.48) 0%, transparent 70%)',
-          filter: 'blur(38px)',
+          ...(isAndroid ? {} : { filter: 'blur(38px)' }),
         }}
       />
 

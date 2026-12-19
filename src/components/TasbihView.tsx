@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ChevronLeft, RotateCcw, Check } from 'lucide-react';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { triggerFeedback, unlockAudio } from '../utils/feedback';
+import { isAndroid } from '../utils/platform';
 import { TasbihZenRipple, RippleEvent } from './TasbihZenRipple';
 
 interface DhikrStage {
@@ -153,14 +154,18 @@ export default function TasbihView({
     }
 
     const rippleId = nextRippleIdRef.current++;
+    const maxKeptPrev = isAndroid ? -1 : -5;
     setRipples((prev) => [
-      ...prev.slice(-5),
+      ...prev.slice(maxKeptPrev),
       { id: rippleId, createdAt: Date.now(), isMilestone },
     ]);
+    const cleanupMs = isAndroid
+      ? (isMilestone ? 1350 : 1100)
+      : (isMilestone ? 2750 : 2250);
     const timerId = window.setTimeout(() => {
       rippleTimersRef.current.delete(rippleId);
       setRipples((prev) => prev.filter((r) => r.id !== rippleId));
-    }, isMilestone ? 2750 : 2250);
+    }, cleanupMs);
     rippleTimersRef.current.set(rippleId, timerId);
   }, [isAllComplete, activeStageIndex, safeCounts, setStageCounts]);
 

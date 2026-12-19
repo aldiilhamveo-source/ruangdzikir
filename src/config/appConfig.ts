@@ -14,6 +14,17 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.82',
+    date: '19 Desember 2026',
+    title: 'Perbaikan Mode Gelap & Performa Android',
+    category: 'Perbaikan',
+    changes: [
+      'Memperbaiki kartu yang sempat tampil putih pada mode gelap di Android',
+      'Efek riak Tasbih di Android dibuat lebih stabil dan ringan',
+      'Mengurangi animasi latar dan efek berat di Android agar aplikasi terasa lebih lancar'
+    ]
+  },
+  {
     version: '3.81',
     date: '19 Desember 2026',
     title: 'Lebih Ringan di Android',
