@@ -1,16 +1,136 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect width="512" height="512" fill="#3E7CE0"/>
-  <g transform="translate(118, 118) scale(11.5)" stroke="white" stroke-linecap="round" stroke-linejoin="round" fill="none">
-    <circle cx="12" cy="10" r="6" stroke="white" stroke-width="0.8" opacity="0.35" />
-    <circle cx="12" cy="4" r="1.25" fill="white" stroke="none" />
-    <circle cx="16.25" cy="5.75" r="1.25" fill="white" stroke="none" />
-    <circle cx="18" cy="10" r="1.25" fill="white" stroke="none" />
-    <circle cx="16.25" cy="14.25" r="1.25" fill="white" stroke="none" />
-    <circle cx="12" cy="16" r="1.5" fill="white" stroke="none" />
-    <circle cx="7.75" cy="14.25" r="1.25" fill="white" stroke="none" />
-    <circle cx="6" cy="10" r="1.25" fill="white" stroke="none" />
-    <circle cx="7.75" cy="5.75" r="1.25" fill="white" stroke="none" />
-    <path d="M12 17.5v2.5" stroke="white" stroke-width="1.6" />
-    <path d="M10 21.5l2-1.5 2 1.5" stroke="white" stroke-width="1.2" />
+  <defs>
+    <linearGradient id="bm_bg" x1="12%" y1="0%" x2="88%" y2="100%">
+      <stop offset="0%" stop-color="#5BB8FF"/>
+      <stop offset="48%" stop-color="#3484F7"/>
+      <stop offset="100%" stop-color="#0D3A9C"/>
+    </linearGradient>
+    <radialGradient id="bm_skyGlow" cx="70%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="48%" stop-color="#C9E9FF" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#3484F7" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bm_moonAura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.46"/>
+      <stop offset="52%" stop-color="#C9E9FF" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bm_archFill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="52%" stop-color="#FFFFFF" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#7BB8FF" stop-opacity="0.20"/>
+    </linearGradient>
+    <linearGradient id="bm_archStroke" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.96"/>
+      <stop offset="55%" stop-color="#A6D4FF" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.38"/>
+    </linearGradient>
+    <linearGradient id="bm_bezel" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.9"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.45"/>
+    </linearGradient>
+    <linearGradient id="bm_mosque" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="58%" stop-color="#E5F3FF" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#B3DAFF" stop-opacity="0.78"/>
+    </linearGradient>
+    <linearGradient id="bm_door" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0D3A9C" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#3484F7" stop-opacity="0.28"/>
+    </linearGradient>
+    <linearGradient id="bm_doorLight" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#E0F2FF" stop-opacity="0.42"/>
+    </linearGradient>
+    <linearGradient id="bm_mist" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+    </linearGradient>
+    <clipPath id="bm_clip">
+      <path d="M 128 408 V 222 C 128 150, 184 114, 256 76 C 328 114, 384 150, 384 222 V 408 C 384 426, 370 440, 352 440 H 160 C 142 440, 128 426, 128 408 Z"/>
+    </clipPath>
+    <clipPath id="bm_outerClip">
+      <rect width="512" height="512"/>
+    </clipPath>
+  </defs>
+
+  <!-- Rich Luminous Gradient Background -->
+  <rect width="512" height="512" fill="url(#bm_bg)"/>
+  <g clip-path="url(#bm_outerClip)">
+    <circle cx="360" cy="112" r="290" fill="url(#bm_skyGlow)"/>
+    <!-- Subtle Ambient Bokeh Arcs -->
+    <circle cx="88" cy="444" r="190" fill="#C9E9FF" opacity="0.10"/>
+  </g>
+  
+
+  <!-- Central Glassmorphic Mihrab Emblem -->
+  <g transform="translate(51.20, 53.20) scale(0.8)">
+    <!-- Arch Backdrop & Clipped Interior -->
+    <path d="M 128 408 V 222 C 128 150, 184 114, 256 76 C 328 114, 384 150, 384 222 V 408 C 384 426, 370 440, 352 440 H 160 C 142 440, 128 426, 128 408 Z" fill="url(#bm_archFill)"/>
+
+    <g clip-path="url(#bm_clip)">
+      <!-- Crescent Glow Aura -->
+      <circle cx="256" cy="176" r="88" fill="url(#bm_moonAura)"/>
+
+      <!-- Delicate Balanced Twinkling Stars -->
+      <g fill="#FFFFFF">
+        <path d="M 188 171 Q 189.43 182.57 201 184 Q 189.43 185.43 188 197 Q 186.57 185.43 175 184 Q 186.57 182.57 188 171 Z" opacity="0.92"/>
+        <path d="M 326 157.5 Q 327.155 166.845 336.5 168 Q 327.155 169.155 326 178.5 Q 324.845 169.155 315.5 168 Q 324.845 166.845 326 157.5 Z" opacity="0.86"/>
+        <circle cx="206" cy="148" r="3.4" opacity="0.72"/>
+        <circle cx="310" cy="212" r="2.8" opacity="0.62"/>
+        <circle cx="170" cy="222" r="2.4" opacity="0.52"/>
+      </g>
+
+      <!-- Crisp Geometric Crescent Moon -->
+      <path d="M 271 140 A 38 38 0 1 0 293 196 A 31 31 0 1 1 271 140 Z" fill="#FFFFFF"/>
+
+      <!-- Symmetrical Grand Mosque Sanctuary -->
+      <g fill="url(#bm_mosque)">
+        <!-- Left Slender Minaret -->
+        <path d="M 161 440 L 164.5 278 L 179.5 278 L 183 440 Z"/>
+        <rect x="159" y="274" width="26" height="6" rx="3"/>
+        <rect x="157" y="294" width="30" height="5" rx="2.5" opacity="0.85"/>
+        <path d="M 162.5 275 C 162.31 260.5, 168.77 256, 172 250 C 175.23 256, 181.69 260.5, 181.5 275 Z"/>
+        <rect x="170.5" y="238" width="3" height="14" rx="1.5"/>
+        <circle cx="172" cy="236" r="3.6"/>
+
+        <!-- Right Slender Minaret -->
+        <path d="M 329 440 L 332.5 278 L 347.5 278 L 351 440 Z"/>
+        <rect x="327" y="274" width="26" height="6" rx="3"/>
+        <rect x="325" y="294" width="30" height="5" rx="2.5" opacity="0.85"/>
+        <path d="M 330.5 275 C 330.31 260.5, 336.77 256, 340 250 C 343.23 256, 349.69 260.5, 349.5 275 Z"/>
+        <rect x="338.5" y="238" width="3" height="14" rx="1.5"/>
+        <circle cx="340" cy="236" r="3.6"/>
+
+        <!-- Main Base Sanctuary Walls -->
+        <path d="M 128 442 V 358 C 128 346, 136 338, 148 338 H 364 C 376 338, 384 346, 384 358 V 442 Z"/>
+
+        <!-- Flanking Side Domes -->
+        <path d="M 174 340 C 173.48 319.12, 191.16 312.64, 200 304 C 208.84 312.64, 226.52 319.12, 226 340 Z"/>
+        <path d="M 286 340 C 285.48 319.12, 303.16 312.64, 312 304 C 320.84 312.64, 338.52 319.12, 338 340 Z"/>
+
+        <!-- Grand Central Drum & Ogee Dome -->
+        <rect x="206" y="314" width="100" height="28" rx="4"/>
+        <path d="M 202 316 C 200.92000000000002 270.76, 237.64 256.72, 256 238 C 274.36 256.72, 311.08 270.76, 310 316 Z"/>
+
+        <!-- Central Finial -->
+        <rect x="254" y="220" width="4" height="20" rx="2"/>
+        <circle cx="256" cy="218" r="4.8"/>
+      </g>
+
+      <!-- Architectural Depth Arch Doorway & Lancet Windows -->
+      <path d="M 235 424 V 385.92 C 235 369.6, 250.12 361.44, 256 356 C 261.88 361.44, 277 369.6, 277 385.92 V 424 Z" fill="url(#bm_door)"/>
+      <path d="M 241 424 V 393.76 C 241 380.8, 251.8 374.32, 256 370 C 260.2 374.32, 271 380.8, 271 393.76 V 424 Z" fill="url(#bm_doorLight)" opacity="0.34"/>
+      <path d="M 196 412 V 388.48 C 196 378.4, 203.2 373.36, 206 370 C 208.8 373.36, 216 378.4, 216 388.48 V 412 Z" fill="url(#bm_door)" opacity="0.82"/>
+      <path d="M 296 412 V 388.48 C 296 378.4, 303.2 373.36, 306 370 C 308.8 373.36, 316 378.4, 316 388.48 V 412 Z" fill="url(#bm_door)" opacity="0.82"/>
+
+      <!-- Silky Bottom Horizon Mist Inside Arch -->
+      <rect x="128" y="392" width="256" height="50" fill="url(#bm_mist)"/>
+    </g>
+
+    <!-- Delicate Inner Hairline & Crisp Outer Luminous Arch Rim -->
+    <path d="M 140 404 V 224 C 140 160, 190 126, 256 91 C 322 126, 372 160, 372 224 V 404 C 372 417, 361 428, 348 428 H 164 C 151 428, 140 417, 140 404 Z" fill="none" stroke="#FFFFFF" stroke-width="1.6" opacity="0.28"/>
+    <path d="M 128 408 V 222 C 128 150, 184 114, 256 76 C 328 114, 384 150, 384 222 V 408 C 384 426, 370 440, 352 440 H 160 C 142 440, 128 426, 128 408 Z" fill="none" stroke="url(#bm_archStroke)" stroke-width="5.5" stroke-linejoin="round"/>
   </g>
 </svg>

@@ -5,6 +5,7 @@ import {
   MihrabMosqueArchSvg,
   MosqueIconSvg,
   PrayerHorizonIcon,
+  getTimeOfDay,
 } from './ui/IslamicAtmosphereArtwork';
 
 interface PrayerScheduleWidgetProps {
@@ -269,7 +270,7 @@ export default function PrayerScheduleWidget({
         >
           {/* Left: Smooth Pointed Mihrab Arch Illustration (matched 128:140 aspect ratio) */}
           <div className="w-[92px] h-[100px] sm:w-[104px] sm:h-[114px] shrink-0">
-            <MihrabMosqueArchSvg isPink={isPink} />
+            <MihrabMosqueArchSvg isPink={isPink} timeOfDay={getTimeOfDay(now)} />
           </div>
 
           {/* Center: Upcoming Prayer Name, Big Time & Live Countdown */}

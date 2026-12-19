@@ -664,6 +664,215 @@ button, select, a, div {
   z-index: 0;
 }
 
+/* Smooth GPU-composited Time-of-Day Sky Animations */
+@keyframes skyBirdGlide {
+  0% {
+    transform: translate3d(-44px, 14px, 0) scale(var(--bird-scale, 1));
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--bird-opacity, 0.85);
+  }
+  50% {
+    transform: translate3d(110px, -10px, 0) scale(var(--bird-scale, 1));
+    opacity: var(--bird-opacity, 0.85);
+  }
+  88% {
+    opacity: var(--bird-opacity, 0.78);
+  }
+  100% {
+    transform: translate3d(265px, -28px, 0) scale(var(--bird-scale, 1));
+    opacity: 0;
+  }
+}
+
+@keyframes skyBirdGlideMini {
+  0% {
+    transform: translate3d(-18px, 5px, 0) scale(var(--bird-scale, 1));
+    opacity: 0;
+  }
+  18% {
+    opacity: var(--bird-opacity, 0.9);
+  }
+  55% {
+    transform: translate3d(38px, -4px, 0) scale(var(--bird-scale, 1));
+    opacity: var(--bird-opacity, 0.9);
+  }
+  85% {
+    opacity: var(--bird-opacity, 0.8);
+  }
+  100% {
+    transform: translate3d(92px, -10px, 0) scale(var(--bird-scale, 1));
+    opacity: 0;
+  }
+}
+
+@keyframes skyBirdFlap {
+  0%, 100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(-0.55);
+  }
+}
+
+@keyframes skyCloudDrift {
+  0% {
+    transform: translate3d(-72px, 0, 0);
+    opacity: 0;
+  }
+  14% {
+    opacity: var(--cloud-opacity, 0.72);
+  }
+  84% {
+    opacity: var(--cloud-opacity, 0.72);
+  }
+  100% {
+    transform: translate3d(275px, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes skyCloudDriftMini {
+  0% {
+    transform: translate3d(-28px, 0, 0);
+    opacity: 0;
+  }
+  18% {
+    opacity: var(--cloud-opacity, 0.75);
+  }
+  82% {
+    opacity: var(--cloud-opacity, 0.75);
+  }
+  100% {
+    transform: translate3d(96px, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes skyLeafFall {
+  0% {
+    transform: translate3d(0, -18px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--leaf-opacity, 0.85);
+  }
+  28% {
+    transform: translate3d(-20px, 42px, 0) rotate(38deg);
+  }
+  52% {
+    transform: translate3d(16px, 102px, 0) rotate(-26deg);
+    opacity: var(--leaf-opacity, 0.82);
+  }
+  76% {
+    transform: translate3d(-14px, 158px, 0) rotate(48deg);
+  }
+  90% {
+    opacity: calc(var(--leaf-opacity, 0.82) * 0.5);
+  }
+  100% {
+    transform: translate3d(10px, 210px, 0) rotate(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes skyLeafFallMini {
+  0% {
+    transform: translate3d(0, -10px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  14% {
+    opacity: var(--leaf-opacity, 0.88);
+  }
+  38% {
+    transform: translate3d(-8px, 22px, 0) rotate(34deg);
+  }
+  68% {
+    transform: translate3d(7px, 50px, 0) rotate(-22deg);
+    opacity: var(--leaf-opacity, 0.78);
+  }
+  100% {
+    transform: translate3d(-4px, 76px, 0) rotate(28deg);
+    opacity: 0;
+  }
+}
+
+@keyframes skyStarTwinkle {
+  0%, 100% {
+    opacity: var(--star-min, 0.22);
+    transform: scale(0.76);
+  }
+  50% {
+    opacity: var(--star-max, 0.96);
+    transform: scale(1.14);
+  }
+}
+
+.sky-bird-glide {
+  animation-name: skyBirdGlide;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.sky-bird-glide-mini {
+  animation-name: skyBirdGlideMini;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.sky-bird-wing {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-name: skyBirdFlap;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.sky-cloud-drift {
+  animation-name: skyCloudDrift;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.sky-cloud-drift-mini {
+  animation-name: skyCloudDriftMini;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.sky-leaf-fall {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-name: skyLeafFall;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.sky-leaf-fall-mini {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-name: skyLeafFallMini;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.sky-star-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-name: skyStarTwinkle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
 /* Stability Overrides for Sholat Sunnah Detail Layout */
 .sholat-sunnah-detail-page {
   width: 100% !important;

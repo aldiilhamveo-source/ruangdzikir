@@ -1,10 +1,20 @@
-const CACHE_NAME = 'ruang-dzikir-cache-v3.55';
+const CACHE_NAME = 'ruang-dzikir-cache-v3.58';
 
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',
   '/manifest-blue.json',
   '/manifest-pink.json',
+  '/apple-touch-icon.png',
+  '/apple-touch-icon-pink.png',
+  '/pwa-192.png',
+  '/pwa-512.png',
+  '/pwa-maskable-192.png',
+  '/pwa-maskable-512.png',
+  '/pwa-pink-192.png',
+  '/pwa-pink-512.png',
+  '/pwa-pink-maskable-192.png',
+  '/pwa-pink-maskable-512.png',
   '/icon-192.svg',
   '/icon-512.svg',
   '/icon-maskable-192.svg',

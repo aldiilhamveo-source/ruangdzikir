@@ -27,7 +27,7 @@ import { ActiveUsersBadge } from './ActiveUsersBadge';
 import PrayerScheduleWidget from './PrayerScheduleWidget';
 import { SkyAtmosphere } from './SkyAtmosphere';
 import { GlassIconBadge } from './ui/GlassUI';
-import { RubElHizbIcon, TasbihBeadsIcon } from './ui/IslamicAtmosphereArtwork';
+import { RubElHizbIcon, TasbihBeadsIcon, getTimeOfDay } from './ui/IslamicAtmosphereArtwork';
 import { allDoaData } from '../data/doaData';
 import { AnimatedFirework } from './AnimatedFirework';
 import {
@@ -372,15 +372,7 @@ export default function HomeView({
     openDoaDetail(doaId);
   };
 
-  const getGreeting = () => {
-    const hour = nowTime.getHours();
-    if (hour >= 3 && hour < 10) return { period: 'pagi' };
-    if (hour >= 10 && hour < 15) return { period: 'siang' };
-    if (hour >= 15 && hour < 18) return { period: 'sore' };
-    return { period: 'malam' };
-  };
-
-  const { period } = getGreeting();
+  const period = getTimeOfDay(nowTime);
 
   const renderDynamicCard = () => {
     const handleTouchStart = (e: React.TouchEvent) => {
@@ -967,7 +959,7 @@ export default function HomeView({
       style={{ paddingBottom: 'calc(130px + env(safe-area-inset-bottom))' }}
     >
       {/* 1. Atmospheric Sky & Mosque Silhouette Horizon */}
-      <SkyAtmosphere themeColor={themeColor} />
+      <SkyAtmosphere themeColor={themeColor} timeOfDay={period} />
 
       {/* 2. Hero Greeting Section */}
       <motion.div

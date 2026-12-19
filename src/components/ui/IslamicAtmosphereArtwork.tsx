@@ -1,9 +1,20 @@
 import React, { useId } from 'react';
 
+export type TimeOfDay = 'pagi' | 'siang' | 'sore' | 'malam';
+
+export function getTimeOfDay(date: Date = new Date()): TimeOfDay {
+  const hour = date.getHours();
+  if (hour >= 3 && hour < 10) return 'pagi';
+  if (hour >= 10 && hour < 15) return 'siang';
+  if (hour >= 15 && hour < 18) return 'sore';
+  return 'malam';
+}
+
 export interface ThemeSvgProps {
   isPink?: boolean;
   themeColor?: 'blue' | 'pink';
   isDark?: boolean;
+  timeOfDay?: TimeOfDay;
   className?: string;
 }
 
@@ -53,7 +64,20 @@ function sparkleStar(cx: number, cy: number, r: number, inner = 0.24): string {
 }
 
 /**
- * Atmospheric Hero Sky: Mathematically smooth crescent moon, delicate stars,
+ * Smooth symmetrical curved bird silhouette (wings outstretched gently).
+ */
+const BIRD_WING_PATH =
+  'M -12 2.5 C -7.5 -4.2, -2.8 -3.6, 0 0.8 C 2.8 -3.6, 7.5 -4.2, 12 2.5 C 7.2 -0.9, 3.1 -0.6, 0 2.6 C -3.1 -0.6, -7.2 -0.9, -12 2.5 Z';
+
+/**
+ * Smooth sculpted organic leaf path with delicate natural taper.
+ */
+const LEAF_PATH =
+  'M 0 -7 C 4.8 -4.4, 5.2 2.2, 0 7.2 C -5.2 2.2, -4.8 -4.4, 0 -7 Z';
+
+/**
+ * Atmospheric Hero Sky: Dynamic smooth time-of-day sky animation
+ * (pagi: flying birds, siang: drifting clouds, sore: falling leaves, malam: twinkling stars),
  * multi-plane layered mosque silhouettes, soft diffused window glow, and silky horizon mist.
  * Fully scoped to all 4 themes (Light/Dark × Blue/Pink) with unique instance IDs.
  */
@@ -61,50 +85,254 @@ export const HeroMosqueSkySvg: React.FC<ThemeSvgProps> = React.memo(({
   isPink,
   themeColor,
   isDark,
+  timeOfDay,
   className = 'w-full h-full object-cover select-none pointer-events-none',
 }) => {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const resolvedPink = isPink ?? themeColor === 'pink';
+  const period: TimeOfDay = timeOfDay ?? getTimeOfDay();
 
   const id = (name: string) => `${uid}_${name}`;
+
+  const renderSkyElements = (dark: boolean) => {
+    const auraGrad = dark ? id('auraD') : id('auraL');
+    const birdColor = dark
+      ? (resolvedPink ? '#FFE6F2' : '#EBF5FF')
+      : (resolvedPink ? '#C94D7F' : '#2E6EC4');
+    const cloudFill = dark ? id('cloudD') : id('cloudL');
+    const leafColors = dark
+      ? (resolvedPink
+          ? ['#F472B6', '#FF9FC6', '#FFC2DC', '#FFE3F0']
+          : ['#60A5FA', '#8FC6FF', '#BBD9FF', '#E3F2FF'])
+      : (resolvedPink
+          ? ['#EC4899', '#F472B6', '#F9A8D4', '#DB3C74']
+          : ['#3484F7', '#5AA3FF', '#85C0FF', '#286EE0']);
+
+    if (period === 'pagi') {
+      const birds = [
+        { y: 54, scale: 1.0, opacity: dark ? 0.72 : 0.62, dur: '13.5s', delay: '-2.2s', flap: '0.92s' },
+        { y: 38, scale: 0.74, opacity: dark ? 0.56 : 0.48, dur: '15.2s', delay: '-7.5s', flap: '0.84s' },
+        { y: 74, scale: 0.86, opacity: dark ? 0.64 : 0.54, dur: '12.6s', delay: '-5.0s', flap: '1.05s' },
+        { y: 46, scale: 0.58, opacity: dark ? 0.44 : 0.36, dur: '17.0s', delay: '-11.4s', flap: '0.78s' },
+        { y: 92, scale: 0.68, opacity: dark ? 0.48 : 0.4, dur: '14.4s', delay: '-9.1s', flap: '0.98s' },
+      ];
+
+      return (
+        <g>
+          {/* Soft Morning Horizon Sun Bloom */}
+          <circle cx="320" cy="64" r="88" fill={`url(#${auraGrad})`} />
+          <circle cx="320" cy="64" r="24" fill="#FFFFFF" opacity={dark ? 0.24 : 0.55} />
+
+          {/* Graceful Flying Birds */}
+          {birds.map((bird, idx) => (
+            <g key={idx} transform={`translate(185, ${bird.y})`}>
+              <g
+                className="sky-bird-glide"
+                style={{
+                  animationDuration: bird.dur,
+                  animationDelay: bird.delay,
+                  ['--bird-scale' as string]: bird.scale,
+                  ['--bird-opacity' as string]: bird.opacity,
+                }}
+              >
+                <path
+                  d={BIRD_WING_PATH}
+                  fill={birdColor}
+                  className="sky-bird-wing"
+                  style={{
+                    animationDuration: bird.flap,
+                    animationDelay: `${idx * -0.19}s`,
+                  }}
+                />
+              </g>
+            </g>
+          ))}
+        </g>
+      );
+    }
+
+    if (period === 'siang') {
+      const clouds = [
+        {
+          y: 34,
+          d: 'M -34 10 C -34 3.5, -27.5 -1, -20 -0.5 C -16.5 -9.5, -4 -12.5, 4.5 -6.5 C 10.5 -10.5, 20.5 -8.5, 23 -1.2 C 29.5 -0.8, 35 3.8, 35 10 Z',
+          opacity: dark ? 0.42 : 0.86,
+          dur: '24s',
+          delay: '-6s',
+          scale: 1.08,
+        },
+        {
+          y: 68,
+          d: 'M -28 8 C -28 2.8, -22.5 -1, -16 -0.4 C -12.5 -7.5, -2.5 -9.5, 4.5 -4.5 C 9.5 -7.8, 17.5 -6.2, 20 0 C 25.5 0.4, 30 3.8, 30 8 Z',
+          opacity: dark ? 0.34 : 0.76,
+          dur: '29s',
+          delay: '-18s',
+          scale: 0.94,
+        },
+        {
+          y: 48,
+          d: 'M -22 6.5 C -22 2.2, -17.5 -0.8, -12.5 -0.2 C -9.5 -6, -1.5 -7.5, 3.8 -3.5 C 8 -6, 14 -4.8, 15.8 0 C 20.2 0.2, 23.5 3, 23.5 6.5 Z',
+          opacity: dark ? 0.28 : 0.68,
+          dur: '20s',
+          delay: '-11s',
+          scale: 0.8,
+        },
+        {
+          y: 94,
+          d: 'M -30 7.5 C -30 2.5, -24 -0.8, -17.5 -0.2 C -13.5 -6.8, -3 -8.2, 4.5 -4 C 9.5 -7, 18.5 -5.8, 21.5 0 C 27 0.4, 31.5 3.6, 31.5 7.5 Z',
+          opacity: dark ? 0.26 : 0.62,
+          dur: '26s',
+          delay: '-3s',
+          scale: 0.88,
+        },
+      ];
+
+      return (
+        <g>
+          {/* Soft Sunlit Midday Bloom */}
+          <circle cx="322" cy="54" r="90" fill={`url(#${auraGrad})`} />
+
+          {/* Smooth Drifting Layered Clouds */}
+          {clouds.map((cloud, idx) => (
+            <g key={idx} transform={`translate(185, ${cloud.y})`}>
+              <g
+                className="sky-cloud-drift"
+                style={{
+                  animationDuration: cloud.dur,
+                  animationDelay: cloud.delay,
+                  ['--cloud-opacity' as string]: cloud.opacity,
+                }}
+              >
+                <path
+                  d={cloud.d}
+                  fill={`url(#${cloudFill})`}
+                  transform={`scale(${cloud.scale})`}
+                />
+              </g>
+            </g>
+          ))}
+        </g>
+      );
+    }
+
+    if (period === 'sore') {
+      const leaves = [
+        { x: 242, scale: 0.92, opacity: dark ? 0.72 : 0.74, dur: '11.4s', delay: '-1.5s', color: leafColors[0] },
+        { x: 288, scale: 0.76, opacity: dark ? 0.64 : 0.66, dur: '13.2s', delay: '-5.8s', color: leafColors[1] },
+        { x: 332, scale: 1.04, opacity: dark ? 0.76 : 0.78, dur: '10.6s', delay: '-3.4s', color: leafColors[2] },
+        { x: 368, scale: 0.82, opacity: dark ? 0.66 : 0.68, dur: '14.5s', delay: '-9.1s', color: leafColors[3] },
+        { x: 396, scale: 0.7, opacity: dark ? 0.56 : 0.58, dur: '12.4s', delay: '-6.9s', color: leafColors[0] },
+        { x: 266, scale: 0.66, opacity: dark ? 0.54 : 0.56, dur: '15.2s', delay: '-11.6s', color: leafColors[3] },
+        { x: 312, scale: 0.84, opacity: dark ? 0.68 : 0.7, dur: '12.0s', delay: '-8.2s', color: leafColors[1] },
+      ];
+
+      return (
+        <g>
+          {/* Warm Soft Dusk Halo */}
+          <circle cx="322" cy="64" r="96" fill={`url(#${id(dark ? 'duskAuraD' : 'duskAuraL')})`} />
+
+          {/* Smooth Falling Leaves */}
+          {leaves.map((leaf, idx) => (
+            <g key={idx} transform={`translate(${leaf.x}, 0)`}>
+              <g
+                className="sky-leaf-fall"
+                style={{
+                  animationDuration: leaf.dur,
+                  animationDelay: leaf.delay,
+                  ['--leaf-opacity' as string]: leaf.opacity,
+                }}
+              >
+                <g transform={`scale(${leaf.scale})`}>
+                  <path d={LEAF_PATH} fill={leaf.color} />
+                  <path
+                    d="M 0 -5.6 L 0 5.6"
+                    stroke="#FFFFFF"
+                    strokeWidth="0.7"
+                    strokeLinecap="round"
+                    opacity="0.55"
+                  />
+                </g>
+              </g>
+            </g>
+          ))}
+        </g>
+      );
+    }
+
+    // period === 'malam' — Serene Twinkling Starfield
+    const sparkleStars = [
+      { cx: 230, cy: 30, r: 6.8, dur: '3.4s', delay: '-0.5s', min: 0.25, max: dark ? 0.96 : 0.9 },
+      { cx: 318, cy: 48, r: 8.6, dur: '4.1s', delay: '-1.9s', min: 0.32, max: dark ? 1 : 0.94 },
+      { cx: 374, cy: 28, r: 6.0, dur: '3.1s', delay: '-2.6s', min: 0.22, max: dark ? 0.92 : 0.85 },
+      { cx: 274, cy: 66, r: 5.0, dur: '4.6s', delay: '-1.1s', min: 0.2, max: dark ? 0.86 : 0.8 },
+      { cx: 356, cy: 84, r: 4.6, dur: '3.7s', delay: '-3.0s', min: 0.22, max: dark ? 0.84 : 0.78 },
+      { cx: 392, cy: 68, r: 3.9, dur: '2.9s', delay: '-0.8s', min: 0.18, max: dark ? 0.8 : 0.72 },
+    ];
+    const dotStars = [
+      { cx: 248, cy: 52, r: 1.5, dur: '2.8s', delay: '-1.4s' },
+      { cx: 292, cy: 24, r: 1.35, dur: '3.9s', delay: '-0.6s' },
+      { cx: 344, cy: 38, r: 1.6, dur: '3.2s', delay: '-2.1s' },
+      { cx: 364, cy: 58, r: 1.25, dur: '4.4s', delay: '-3.2s' },
+      { cx: 212, cy: 58, r: 1.2, dur: '3.6s', delay: '-1.0s' },
+      { cx: 256, cy: 90, r: 1.15, dur: '4.2s', delay: '-2.7s' },
+      { cx: 302, cy: 86, r: 1.4, dur: '3.0s', delay: '-0.3s' },
+      { cx: 336, cy: 102, r: 1.1, dur: '4.8s', delay: '-3.8s' },
+      { cx: 386, cy: 98, r: 1.25, dur: '3.5s', delay: '-1.7s' },
+      { cx: 404, cy: 40, r: 1.1, dur: '2.7s', delay: '-2.3s' },
+    ];
+
+    return (
+      <g>
+        {/* Serene Nocturnal Ambient Glow */}
+        <circle cx="318" cy="54" r="92" fill={`url(#${auraGrad})`} />
+
+        {/* Gently Twinkling Sparkle Stars */}
+        <g fill="#FFFFFF">
+          {sparkleStars.map((star, idx) => (
+            <path
+              key={`s-${idx}`}
+              d={sparkleStar(star.cx, star.cy, star.r)}
+              className="sky-star-twinkle"
+              style={{
+                animationDuration: star.dur,
+                animationDelay: star.delay,
+                ['--star-min' as string]: star.min,
+                ['--star-max' as string]: star.max,
+              }}
+            />
+          ))}
+          {dotStars.map((dot, idx) => (
+            <circle
+              key={`d-${idx}`}
+              cx={dot.cx}
+              cy={dot.cy}
+              r={dot.r}
+              className="sky-star-twinkle"
+              style={{
+                animationDuration: dot.dur,
+                animationDelay: dot.delay,
+                ['--star-min' as string]: dark ? 0.16 : 0.2,
+                ['--star-max' as string]: dark ? 0.88 : 0.82,
+              }}
+            />
+          ))}
+        </g>
+      </g>
+    );
+  };
 
   const renderScene = (dark: boolean) => {
     const bodyGrad = dark ? id('bodyD') : id('bodyL');
     const backGrad = dark ? id('backD') : id('backL');
     const mistGrad = dark ? id('mistD') : id('mistL');
     const rimGrad = dark ? id('rimD') : id('rimL');
-    const auraGrad = dark ? id('auraD') : id('auraL');
     const domeGlow = dark ? id('dGlowD') : id('dGlowL');
-    const moonGrad = dark ? id('moonD') : id('moonL');
-    const moonMask = dark ? id('moonMaskD') : id('moonMaskL');
     const minaretGrad = dark ? id('minD') : id('minL');
 
     return (
       <g>
-        {/* Soft Moon Ambient Aura */}
-        <circle cx="316" cy="56" r="82" fill={`url(#${auraGrad})`} />
-
-        {/* Delicate Twinkling Stars */}
-        <g fill="#FFFFFF">
-          <path d={sparkleStar(232, 27, 6.2)} opacity={dark ? 0.85 : 0.78} />
-          <path d={sparkleStar(374, 30, 5.2)} opacity={dark ? 0.78 : 0.72} />
-          <path d={sparkleStar(265, 68, 3.8)} opacity={dark ? 0.62 : 0.56} />
-          <path d={sparkleStar(388, 78, 3.4)} opacity={dark ? 0.55 : 0.48} />
-          <circle cx="248" cy="48" r="1.25" opacity={dark ? 0.7 : 0.6} />
-          <circle cx="356" cy="56" r="1.35" opacity={dark ? 0.75 : 0.62} />
-          <circle cx="284" cy="24" r="1.1" opacity={dark ? 0.58 : 0.5} />
-          <circle cx="212" cy="54" r="0.95" opacity={dark ? 0.45 : 0.36} />
-          <circle cx="348" cy="86" r="0.95" opacity={dark ? 0.42 : 0.35} />
-        </g>
-
-        {/* Precision Masked Crescent Moon */}
-        <circle
-          cx="316"
-          cy="56"
-          r="25"
-          fill={`url(#${moonGrad})`}
-          mask={`url(#${moonMask})`}
-        />
+        {/* Dynamic Animated Time-of-Day Sky */}
+        {renderSkyElements(dark)}
 
         {/* Ambient Horizon Glow Behind Main Dome */}
         <ellipse cx="328" cy="196" rx="108" ry="62" fill={`url(#${domeGlow})`} />
@@ -242,27 +470,31 @@ export const HeroMosqueSkySvg: React.FC<ThemeSvgProps> = React.memo(({
       aria-hidden="true"
     >
       <defs>
-        {/* Moon Masks */}
-        <mask id={id('moonMaskL')}>
-          <rect width="420" height="260" fill="black" />
-          <circle cx="316" cy="56" r="25" fill="white" />
-          <circle cx="326" cy="49" r="21.5" fill="black" />
-        </mask>
-        <mask id={id('moonMaskD')}>
-          <rect width="420" height="260" fill="black" />
-          <circle cx="316" cy="56" r="25" fill="white" />
-          <circle cx="326" cy="49" r="21.5" fill="black" />
-        </mask>
+        {/* Soft Translucent Cloud Gradients */}
+        <linearGradient id={id('cloudL')} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
+          <stop offset="68%" stopColor={resolvedPink ? '#FFF1F7' : '#EFF7FF'} stopOpacity="0.82" />
+          <stop offset="100%" stopColor={resolvedPink ? '#FFD8E9' : '#D5E9FF'} stopOpacity="0.28" />
+        </linearGradient>
+        <linearGradient id={id('cloudD')} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor={resolvedPink ? '#FFE1F0' : '#DCEEFF'} stopOpacity="0.62" />
+          <stop offset="72%" stopColor={resolvedPink ? '#8E3E72' : '#2C5AA8'} stopOpacity="0.32" />
+          <stop offset="100%" stopColor={resolvedPink ? '#3B1434' : '#10244E'} stopOpacity="0.06" />
+        </linearGradient>
 
-        {/* Moon Surface Gradients */}
-        <linearGradient id={id('moonL')} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="1" />
-          <stop offset="100%" stopColor={resolvedPink ? '#FFEAF4' : '#EAF4FF'} stopOpacity="0.92" />
-        </linearGradient>
-        <linearGradient id={id('moonD')} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.98" />
-          <stop offset="100%" stopColor={resolvedPink ? '#FFD1E5' : '#CAE5FF'} stopOpacity="0.9" />
-        </linearGradient>
+        {/* Theme-Matched Afternoon Aura Gradients */}
+        <radialGradient id={id('duskAuraL')} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.86" />
+          <stop offset="36%" stopColor={resolvedPink ? '#FFBED8' : '#A9D6FF'} stopOpacity="0.38" />
+          <stop offset="70%" stopColor={resolvedPink ? '#F472B6' : '#58A2FF'} stopOpacity="0.14" />
+          <stop offset="100%" stopColor={resolvedPink ? '#F14379' : '#3484F7'} stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={id('duskAuraD')} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor={resolvedPink ? '#FFC2DC' : '#BBD9FF'} stopOpacity="0.36" />
+          <stop offset="40%" stopColor={resolvedPink ? '#F472B6' : '#54A0FF'} stopOpacity="0.22" />
+          <stop offset="72%" stopColor={resolvedPink ? '#9D2B6B' : '#1E3A8A'} stopOpacity="0.08" />
+          <stop offset="100%" stopColor={resolvedPink ? '#18091B' : '#081533'} stopOpacity="0" />
+        </radialGradient>
 
         {/* Soft Moon Radial Auras */}
         <radialGradient id={id('auraL')} cx="50%" cy="50%" r="50%">
@@ -371,16 +603,18 @@ HeroMosqueSkySvg.displayName = 'HeroMosqueSkySvg';
 /**
  * Refined Mihrab Pointed Arch Illustration for the Next Prayer Hero & Tasbih Backdrop.
  * Smooth symmetric ogee curve with generous stroke margin (never clipped), layered sky,
- * masked crescent moon, balanced mosque silhouette, warm lantern glow & silky fading base mist.
+ * dynamic time-of-day sky animation, balanced mosque silhouette, warm lantern glow & silky base mist.
  */
 export const MihrabMosqueArchSvg: React.FC<ThemeSvgProps> = React.memo(({
   isPink,
   themeColor,
   isDark,
+  timeOfDay,
   className = 'w-full h-full select-none',
 }) => {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const resolvedPink = isPink ?? themeColor === 'pink';
+  const period: TimeOfDay = timeOfDay ?? getTimeOfDay();
   const id = (name: string) => `${uid}_${name}`;
 
   const archPath =
@@ -388,13 +622,153 @@ export const MihrabMosqueArchSvg: React.FC<ThemeSvgProps> = React.memo(({
   const innerRimPath =
     'M 18 117 V 59 C 18 38.5, 36.5 26.5, 64 15.2 C 91.5 26.5, 110 38.5, 110 59 V 117 A 6.5 6.5 0 0 1 103.5 123.5 H 24.5 A 6.5 6.5 0 0 1 18 117 Z';
 
+  const renderArchSky = (dark: boolean) => {
+    const birdFill = dark
+      ? (resolvedPink ? '#FFE6F2' : '#EBF5FF')
+      : (resolvedPink ? '#C94D7F' : '#2E6EC4');
+    const leafColors = dark
+      ? (resolvedPink ? ['#FF9FC6', '#FFD8E8', '#F472B6'] : ['#60A5FA', '#BBD9FF', '#8FC6FF'])
+      : (resolvedPink ? ['#EC4899', '#F472B6', '#F9A8D4'] : ['#3484F7', '#5AA3FF', '#85C0FF']);
+
+    if (period === 'pagi') {
+      const birds = [
+        { y: 44, scale: 0.44, dur: '8.5s', delay: '-1.5s', flap: '0.88s' },
+        { y: 34, scale: 0.34, dur: '10s', delay: '-5.2s', flap: '0.8s' },
+        { y: 54, scale: 0.38, dur: '9.2s', delay: '-3.8s', flap: '0.96s' },
+      ];
+      return (
+        <g>
+          <circle cx="64" cy="40" r="10" fill="#FFFFFF" opacity={dark ? 0.2 : 0.48} />
+          {birds.map((bird, idx) => (
+            <g key={idx} transform={`translate(22, ${bird.y})`}>
+              <g
+                className="sky-bird-glide-mini"
+                style={{
+                  animationDuration: bird.dur,
+                  animationDelay: bird.delay,
+                  ['--bird-scale' as string]: bird.scale,
+                  ['--bird-opacity' as string]: dark ? 0.78 : 0.72,
+                }}
+              >
+                <path
+                  d={BIRD_WING_PATH}
+                  fill={birdFill}
+                  className="sky-bird-wing"
+                  style={{
+                    animationDuration: bird.flap,
+                    animationDelay: `${idx * -0.22}s`,
+                  }}
+                />
+              </g>
+            </g>
+          ))}
+        </g>
+      );
+    }
+
+    if (period === 'siang') {
+      const clouds = [
+        {
+          y: 38,
+          d: 'M -12 3.5 C -12 1, -9.5 -0.5, -6.8 -0.2 C -5.2 -3.4, -1 -4.2, 2 -2 C 4.2 -3.4, 7.6 -2.6, 8.6 0 C 11 0.1, 13 1.5, 13 3.5 Z',
+          dur: '13s',
+          delay: '-3.2s',
+          opacity: dark ? 0.42 : 0.88,
+        },
+        {
+          y: 52,
+          d: 'M -10 2.8 C -10 0.8, -8 -0.4, -5.6 -0.1 C -4.2 -2.8, -0.8 -3.4, 1.8 -1.6 C 3.5 -2.8, 6.2 -2.1, 7 0 C 9 0.1, 10.5 1.2, 10.5 2.8 Z',
+          dur: '16.5s',
+          delay: '-10s',
+          opacity: dark ? 0.3 : 0.74,
+        },
+      ];
+      return (
+        <g>
+          {clouds.map((c, idx) => (
+            <g key={idx} transform={`translate(22, ${c.y})`}>
+              <g
+                className="sky-cloud-drift-mini"
+                style={{
+                  animationDuration: c.dur,
+                  animationDelay: c.delay,
+                  ['--cloud-opacity' as string]: c.opacity,
+                }}
+              >
+                <path d={c.d} fill="#FFFFFF" />
+              </g>
+            </g>
+          ))}
+        </g>
+      );
+    }
+
+    if (period === 'sore') {
+      const leaves = [
+        { x: 38, scale: 0.36, dur: '7.5s', delay: '-1.2s', color: leafColors[0] },
+        { x: 64, scale: 0.42, dur: '8.4s', delay: '-4.4s', color: leafColors[1] },
+        { x: 88, scale: 0.34, dur: '9.0s', delay: '-2.6s', color: leafColors[2] },
+      ];
+      return (
+        <g>
+          <circle
+            cx="64"
+            cy="48"
+            r="24"
+            fill={resolvedPink ? (dark ? '#F472B6' : '#FFBED8') : (dark ? '#60A5FA' : '#A9D6FF')}
+            opacity={dark ? 0.2 : 0.34}
+          />
+          {leaves.map((leaf, idx) => (
+            <g key={idx} transform={`translate(${leaf.x}, 18)`}>
+              <g
+                className="sky-leaf-fall-mini"
+                style={{
+                  animationDuration: leaf.dur,
+                  animationDelay: leaf.delay,
+                  ['--leaf-opacity' as string]: dark ? 0.78 : 0.8,
+                }}
+              >
+                <path d={LEAF_PATH} fill={leaf.color} transform={`scale(${leaf.scale})`} />
+              </g>
+            </g>
+          ))}
+        </g>
+      );
+    }
+
+    // period === 'malam'
+    const stars = [
+      { cx: 40, cy: 46, r: 3.6, dur: '3.2s', delay: '-0.6s' },
+      { cx: 64, cy: 36, r: 4.5, dur: '3.9s', delay: '-1.8s' },
+      { cx: 88, cy: 48, r: 3.2, dur: '2.9s', delay: '-2.3s' },
+    ];
+    return (
+      <g fill="#FFFFFF">
+        {stars.map((s, idx) => (
+          <path
+            key={idx}
+            d={sparkleStar(s.cx, s.cy, s.r)}
+            className="sky-star-twinkle"
+            style={{
+              animationDuration: s.dur,
+              animationDelay: s.delay,
+              ['--star-min' as string]: 0.26,
+              ['--star-max' as string]: dark ? 0.96 : 0.92,
+            }}
+          />
+        ))}
+        <circle cx="50" cy="30" r="1.1" className="sky-star-twinkle" style={{ animationDuration: '3.5s', animationDelay: '-1.1s', ['--star-min' as string]: 0.2, ['--star-max' as string]: 0.82 }} />
+        <circle cx="78" cy="32" r="1.1" className="sky-star-twinkle" style={{ animationDuration: '4.1s', animationDelay: '-2.9s', ['--star-min' as string]: 0.2, ['--star-max' as string]: 0.82 }} />
+      </g>
+    );
+  };
+
   const renderArchContent = (dark: boolean) => {
     const bgGrad = dark ? id('archBgD') : id('archBgL');
     const bodyGrad = dark ? id('archMosqD') : id('archMosqL');
     const rimGrad = dark ? id('archRimD') : id('archRimL');
     const haloGrad = dark ? id('archHaloD') : id('archHaloL');
     const mistGrad = dark ? id('archMistD') : id('archMistL');
-    const moonMask = dark ? id('archMaskD') : id('archMaskL');
 
     return (
       <g>
@@ -405,23 +779,8 @@ export const MihrabMosqueArchSvg: React.FC<ThemeSvgProps> = React.memo(({
           {/* Ambient Dome Backlight */}
           <circle cx="64" cy="76" r="46" fill={`url(#${haloGrad})`} />
 
-          {/* Subtle Stars */}
-          <g fill="#FFFFFF">
-            <path d={sparkleStar(38, 46, 3.2)} opacity={dark ? 0.8 : 0.75} />
-            <path d={sparkleStar(90, 50, 2.8)} opacity={dark ? 0.72 : 0.68} />
-            <circle cx="48" cy="34" r="1" opacity={dark ? 0.55 : 0.5} />
-            <circle cx="80" cy="36" r="1.1" opacity={dark ? 0.6 : 0.55} />
-          </g>
-
-          {/* Smooth Masked Crescent Moon */}
-          <circle
-            cx="64"
-            cy="42"
-            r="10.5"
-            fill="#FFFFFF"
-            opacity={dark ? 0.94 : 0.96}
-            mask={`url(#${moonMask})`}
-          />
+          {/* Dynamic Time-of-Day Arch Sky */}
+          {renderArchSky(dark)}
 
           {/* Balanced Twin Flanking Minarets */}
           <g fill={`url(#${bodyGrad})`}>
@@ -496,17 +855,7 @@ export const MihrabMosqueArchSvg: React.FC<ThemeSvgProps> = React.memo(({
           <path d={archPath} />
         </clipPath>
 
-        {/* Crescent Masks */}
-        <mask id={id('archMaskL')}>
-          <rect width="128" height="140" fill="black" />
-          <circle cx="64" cy="42" r="10.5" fill="white" />
-          <circle cx="68.5" cy="39" r="9" fill="black" />
-        </mask>
-        <mask id={id('archMaskD')}>
-          <rect width="128" height="140" fill="black" />
-          <circle cx="64" cy="42" r="10.5" fill="white" />
-          <circle cx="68.5" cy="39" r="9" fill="black" />
-        </mask>
+
 
         {/* Light Theme Gradients */}
         <linearGradient id={id('archBgL')} x1="0%" y1="0%" x2="0%" y2="100%">

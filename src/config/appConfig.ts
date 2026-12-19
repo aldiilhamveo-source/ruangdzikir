@@ -14,6 +14,40 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.58',
+    date: '19 Desember 2026',
+    title: 'Desain Baru Ikon Aplikasi PWA Premium (Tema Biru & Pink)',
+    category: 'Pembaruan',
+    changes: [
+      'Merancang ulang seluruh ikon aplikasi PWA dengan visual glassmorphism islami: lengkung mihrab kaca bercahaya, siluet masjid simetris, bulan sabit, dan bintang pada gradasi Biru Elektrik serta Rose Pink',
+      'Menyediakan paket lengkap ikon PNG resolusi tinggi (192x192, 512x512, maskable Android area aman tanpa terpotong, dan apple-touch-icon 180x180 untuk iOS Safari) serta ikon SVG vektor untuk favicon browser',
+      'Menyinkronkan seluruh manifest PWA (default, Biru, Pink) dan pergantian ikon otomatis saat pengguna mengganti tema'
+    ]
+  },
+  {
+    version: '3.57',
+    date: '19 Desember 2026',
+    title: 'Penyelarasan Warna Animasi Langit Sore dengan Tema Biru & Pink',
+    category: 'Perbaikan',
+    changes: [
+      'Menghapus seluruh nuansa warna oranye/persik pada daun berjatuhan dan pendaran cahaya langit sore',
+      'Menyelaraskan warna daun berjatuhan serta halo latar langit utama dan kubah mihrab agar murni mengikuti tema aktif (Biru es di tema Biru, dan Pink lembut di tema Pink) pada mode Terang maupun Gelap'
+    ]
+  },
+  {
+    version: '3.56',
+    date: '19 Desember 2026',
+    title: 'Animasi Langit Dinamis Sesuai Waktu (Pagi, Siang, Sore & Malam)',
+    category: 'Pembaruan',
+    changes: [
+      'Mengganti ikon bulan statis pada langit utama dan kubah mihrab dengan animasi halus yang otomatis berubah mengikuti waktu hari',
+      'Pagi hari menampilkan burung terbang lembut melintasi langit cerah dengan pendaran hangat pagi',
+      'Siang hari menampilkan awan transparan melayang perlahan dan halus di atas siluet masjid',
+      'Sore hari menampilkan daun berjatuhan lembut dengan ayunan angin senja serta cahaya matahari terbenam yang serasi dengan tema Biru dan Pink',
+      'Malam hari menampilkan bintang-bintang yang berkelap-kelip tenang dengan animasi GPU yang ringan dan tetap menghormati pengaturan kurangi gerakan'
+    ]
+  },
+  {
     version: '3.55',
     date: '19 Desember 2026',
     title: 'Audit & Perbaikan Menyeluruh Semua Menu Menjadi Halus & Seragam',

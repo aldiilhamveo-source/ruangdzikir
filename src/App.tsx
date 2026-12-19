@@ -274,6 +274,7 @@ export default function App() {
 
     const manifestFile = themeColor === 'pink' ? '/manifest-pink.json' : '/manifest-blue.json';
     const iconFile = themeColor === 'pink' ? '/icon-pink-192.svg' : '/icon-192.svg';
+    const appleIconFile = themeColor === 'pink' ? '/apple-touch-icon-pink.png' : '/apple-touch-icon.png';
 
     const metaThemeColor = document.getElementById('theme-color-meta');
     if (metaThemeColor) metaThemeColor.setAttribute('content', themeHex);
@@ -282,7 +283,7 @@ export default function App() {
     const faviconLink = document.getElementById('app-favicon');
     if (faviconLink) faviconLink.setAttribute('href', iconFile);
     const touchIconLink = document.getElementById('apple-touch-icon');
-    if (touchIconLink) touchIconLink.setAttribute('href', iconFile);
+    if (touchIconLink) touchIconLink.setAttribute('href', appleIconFile);
   }, [themeColor, isDarkMode]);
 
   useEffect(() => {
