@@ -14,6 +14,17 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.71',
+    date: '19 Desember 2026',
+    title: 'Riak Air Layar Penuh & Latar Tasbih Lebih Bersih',
+    category: 'Pembaruan',
+    changes: [
+      'Menghapus latar siluet masjid di halaman Tasbih agar tampilan lebih bersih, tenang, dan lapang',
+      'Memperluas animasi gelombang riak air dan gema cahayanya sehingga memancar mulus dari lingkaran tengah hingga memenuhi seluruh layar',
+      'Menempatkan teks dzikir dan tombol navigasi tetap tajam di atas lapisan riak layar penuh'
+    ]
+  },
+  {
     version: '3.70',
     date: '19 Desember 2026',
     title: 'Tasbih Riak Air & Cahaya Lebih Halus (Tanpa Toples)',

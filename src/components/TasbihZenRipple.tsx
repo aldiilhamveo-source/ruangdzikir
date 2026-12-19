@@ -101,7 +101,8 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
             gradMid: '#FF7EB0',
             gradEnd: '#F14379',
             arcGlow: 'rgba(255, 126, 176, 0.34)',
-            waveBorder: 'rgba(255, 165, 200, 0.52)',
+            waveBorder: 'rgba(255, 165, 200, 0.44)',
+            waveBandSoft: 'rgba(241, 67, 121, 0.16)',
             waveGlow: 'rgba(241, 67, 121, 0.24)',
             ambient: 'rgba(241, 67, 121, 0.20)',
             track: 'rgba(255, 180, 210, 0.14)',
@@ -114,7 +115,8 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
             gradMid: '#F14379',
             gradEnd: '#D92B68',
             arcGlow: 'rgba(241, 67, 121, 0.24)',
-            waveBorder: 'rgba(241, 67, 121, 0.42)',
+            waveBorder: 'rgba(241, 67, 121, 0.30)',
+            waveBandSoft: 'rgba(255, 150, 190, 0.16)',
             waveGlow: 'rgba(241, 67, 121, 0.16)',
             ambient: 'rgba(241, 67, 121, 0.14)',
             track: 'rgba(241, 67, 121, 0.13)',
@@ -129,7 +131,8 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
           gradMid: '#69B0FF',
           gradEnd: '#3484F7',
           arcGlow: 'rgba(105, 176, 255, 0.36)',
-          waveBorder: 'rgba(130, 196, 255, 0.52)',
+          waveBorder: 'rgba(130, 196, 255, 0.44)',
+          waveBandSoft: 'rgba(52, 132, 247, 0.18)',
           waveGlow: 'rgba(52, 132, 247, 0.26)',
           ambient: 'rgba(52, 132, 247, 0.22)',
           track: 'rgba(150, 205, 255, 0.14)',
@@ -142,7 +145,8 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
           gradMid: '#3484F7',
           gradEnd: '#1F6BE8',
           arcGlow: 'rgba(52, 132, 247, 0.24)',
-          waveBorder: 'rgba(52, 132, 247, 0.40)',
+          waveBorder: 'rgba(52, 132, 247, 0.28)',
+          waveBandSoft: 'rgba(101, 181, 255, 0.16)',
           waveGlow: 'rgba(52, 132, 247, 0.16)',
           ambient: 'rgba(52, 132, 247, 0.13)',
           track: 'rgba(52, 132, 247, 0.13)',
@@ -193,30 +197,40 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
           }}
         />
 
-        {/* Dynamic expanding translucent ripple waves + subtle echo per tap */}
+        {/* Full-screen expanding translucent water ripples originating from disc center */}
         <AnimatePresence>
           {ripples.map((r) => (
             <React.Fragment key={r.id}>
+              {/* Primary full-viewport luminous water wave */}
               <motion.div
                 aria-hidden="true"
-                initial={{ scale: 0.7, opacity: r.isMilestone ? 0.9 : 0.7 }}
-                animate={{ scale: r.isMilestone ? 1.4 : 1.25, opacity: 0 }}
+                initial={{ scale: 0.11, opacity: r.isMilestone ? 0.95 : 0.78 }}
+                animate={{ scale: r.isMilestone ? 1.15 : 1.0, opacity: 0 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: r.isMilestone ? 1.35 : 1.05, ease: [0.16, 1, 0.3, 1] }}
-                className="absolute w-[212px] h-[212px] sm:w-[232px] sm:h-[232px] rounded-full border-[1.75px] will-change-transform"
+                transition={{
+                  duration: r.isMilestone ? 2.6 : 2.1,
+                  ease: [0.16, 0.88, 0.32, 1],
+                }}
+                className="pointer-events-none absolute w-[155vmax] h-[155vmax] rounded-full will-change-transform"
                 style={{
-                  borderColor: colors.waveBorder,
-                  boxShadow: `0 0 22px ${colors.waveGlow}, inset 0 0 18px ${colors.waveGlow}`,
+                  background: `radial-gradient(circle, transparent 58%, ${colors.waveBandSoft} 64%, ${colors.waveBorder} 68.5%, ${colors.waveBandSoft} 71%, transparent 74%)`,
                 }}
               />
+              {/* Secondary staggered soft echo ripple */}
               <motion.div
                 aria-hidden="true"
-                initial={{ scale: 0.72, opacity: r.isMilestone ? 0.56 : 0.42 }}
-                animate={{ scale: r.isMilestone ? 1.26 : 1.13, opacity: 0 }}
+                initial={{ scale: 0.11, opacity: r.isMilestone ? 0.62 : 0.48 }}
+                animate={{ scale: r.isMilestone ? 0.96 : 0.82, opacity: 0 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.9, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-                className="absolute w-[212px] h-[212px] sm:w-[232px] sm:h-[232px] rounded-full border will-change-transform"
-                style={{ borderColor: colors.waveBorder }}
+                transition={{
+                  duration: r.isMilestone ? 2.2 : 1.75,
+                  delay: 0.14,
+                  ease: [0.16, 0.88, 0.32, 1],
+                }}
+                className="pointer-events-none absolute w-[155vmax] h-[155vmax] rounded-full will-change-transform"
+                style={{
+                  background: `radial-gradient(circle, transparent 62%, ${colors.waveBandSoft} 67%, ${colors.waveBorder} 69.2%, transparent 72%)`,
+                }}
               />
             </React.Fragment>
           ))}

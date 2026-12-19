@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ChevronLeft, RotateCcw, Check } from 'lucide-react';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { triggerFeedback, unlockAudio } from '../utils/feedback';
-import { MihrabMosqueArchSvg } from './ui/IslamicAtmosphereArtwork';
 import { TasbihZenRipple, RippleEvent } from './TasbihZenRipple';
 
 interface DhikrStage {
@@ -155,13 +154,13 @@ export default function TasbihView({
 
     const rippleId = nextRippleIdRef.current++;
     setRipples((prev) => [
-      ...prev.slice(-4),
+      ...prev.slice(-5),
       { id: rippleId, createdAt: Date.now(), isMilestone },
     ]);
     const timerId = window.setTimeout(() => {
       rippleTimersRef.current.delete(rippleId);
       setRipples((prev) => prev.filter((r) => r.id !== rippleId));
-    }, isMilestone ? 1450 : 1150);
+    }, isMilestone ? 2750 : 2250);
     rippleTimersRef.current.set(rippleId, timerId);
   }, [isAllComplete, activeStageIndex, safeCounts, setStageCounts]);
 
@@ -196,14 +195,6 @@ export default function TasbihView({
             : `radial-gradient(circle at 50% 0%, ${highlightHex}34 0%, transparent 72%)`,
         }}
       />
-
-      {/* Subtle Atmospheric Mihrab Arch Silhouette */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-14 flex justify-center opacity-[0.09]"
-      >
-        <MihrabMosqueArchSvg isDark={isDarkMode} themeColor={themeColor} className="w-[340px] h-[270px]" />
-      </div>
 
       {/* 1. Compact Floating Frosted Header Controls */}
       <div
@@ -267,7 +258,7 @@ export default function TasbihView({
         }}
       >
         {/* TOP: Current Active Dhikr */}
-        <section className="w-full shrink-0 flex flex-col items-center text-center pt-7 sm:pt-9 pb-1 px-2 pointer-events-none">
+        <section className="relative z-20 w-full shrink-0 flex flex-col items-center text-center pt-7 sm:pt-9 pb-1 px-2 pointer-events-none">
           <AnimatePresence mode="wait">
             <motion.div
               key={isAllComplete ? 'done' : currentStage.id}
@@ -349,7 +340,7 @@ export default function TasbihView({
         />
 
         {/* Quiet Footer */}
-        <section className="w-full shrink-0 pt-0.5 pb-1 flex flex-col items-center justify-center min-h-[42px]">
+        <section className="relative z-20 w-full shrink-0 pt-0.5 pb-1 flex flex-col items-center justify-center min-h-[42px]">
           {isAllComplete ? (
             <motion.div
               initial={{ opacity: 0, y: 6 }}
