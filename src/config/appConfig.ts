@@ -14,6 +14,17 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.59',
+    date: '19 Desember 2026',
+    title: 'Penyempurnaan Transisi Halus Header & Area Status Bar (Bebas Garis Tajam)',
+    category: 'Perbaikan',
+    changes: [
+      'Menghilangkan garis potong tegas di bawah status bar iOS dengan menyamakan warna latar teratas tema, menambahkan efek pudar lembut (feather mask) pada langit atmosfer Beranda dan Jadwal, serta menata ulang jarak aman atas',
+      'Mengganti garis batas kaku di bawah tombol kategori pada halaman Dzikir dengan header kaca buram progresif yang memudar halus sehingga daftar doa mengalir mulus tanpa sekat tajam',
+      'Menghaluskan garis bawah pada header halaman detail agar selaras di seluruh tema Terang/Gelap (Biru & Pink)'
+    ]
+  },
+  {
     version: '3.58',
     date: '19 Desember 2026',
     title: 'Desain Baru Ikon Aplikasi PWA Premium (Tema Biru & Pink)',

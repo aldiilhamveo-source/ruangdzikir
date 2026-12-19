@@ -492,8 +492,8 @@ export default function DzikirView({
       `}</style>
 
       <div
-        className="sticky top-0 z-[30] px-5 pt-7 pb-4 border-b flex flex-col gap-3.5 backdrop-blur-xl"
-        style={{ background: 'var(--nav-bg)', borderColor: 'var(--glass-border)' }}
+        className="sticky-fade-header px-5 pb-4 flex flex-col gap-3.5"
+        style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 20px)' }}
       >
         <div className="flex flex-col gap-3">
           <div className="tabs-wrapper no-scrollbar flex glass-subtle rounded-full p-1">
@@ -576,7 +576,7 @@ export default function DzikirView({
       </div>
 
       <div
-        className="flex flex-col gap-3.5 px-5 pt-4"
+        className="flex flex-col gap-3.5 px-5 pt-5"
         style={{ paddingBottom: 'calc(130px + env(safe-area-inset-bottom))' }}
       >
         {activeMainTab === 'doa' && (

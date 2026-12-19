@@ -203,7 +203,10 @@ export default function JadwalSholatView({ navigateTo, themeColor = 'blue' }: Ja
       <SkyAtmosphere themeColor={themeColor} />
 
       {/* Top Atmospheric Title & GPS Pill */}
-      <header className="flex items-start justify-between pt-3 relative z-10 gap-3">
+      <header
+        className="flex items-start justify-between relative z-10 gap-3"
+        style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}
+      >
         <div className="flex flex-col min-w-0">
           <span
             className="text-[10px] font-extrabold tracking-[0.16em] uppercase"

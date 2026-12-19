@@ -964,7 +964,8 @@ export default function HomeView({
       {/* 2. Hero Greeting Section */}
       <motion.div
         variants={cardVariants}
-        className="px-5 pt-11 pb-3 relative z-10 w-full flex justify-between items-start select-none"
+        className="px-5 pb-3 relative z-10 w-full flex justify-between items-start select-none"
+        style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 26px)' }}
       >
         <div className="flex-1 text-left relative z-10 pr-24">
           <span
