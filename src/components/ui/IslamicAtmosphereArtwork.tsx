@@ -603,7 +603,7 @@ HeroMosqueSkySvg.displayName = 'HeroMosqueSkySvg';
 /**
  * Refined Mihrab Pointed Arch Illustration for the Next Prayer Hero & Tasbih Backdrop.
  * Smooth symmetric ogee curve with generous stroke margin (never clipped), layered sky,
- * dynamic time-of-day sky animation, balanced mosque silhouette, warm lantern glow & silky base mist.
+ * static time-of-day sky composition, balanced mosque silhouette, warm lantern glow & silky base mist.
  */
 export const MihrabMosqueArchSvg: React.FC<ThemeSvgProps> = React.memo(({
   isPink,
@@ -626,139 +626,66 @@ export const MihrabMosqueArchSvg: React.FC<ThemeSvgProps> = React.memo(({
     const birdFill = dark
       ? (resolvedPink ? '#FFE6F2' : '#EBF5FF')
       : (resolvedPink ? '#C94D7F' : '#2E6EC4');
-    const leafColors = dark
-      ? (resolvedPink ? ['#FF9FC6', '#FFD8E8', '#F472B6'] : ['#60A5FA', '#BBD9FF', '#8FC6FF'])
-      : (resolvedPink ? ['#EC4899', '#F472B6', '#F9A8D4'] : ['#3484F7', '#5AA3FF', '#85C0FF']);
 
     if (period === 'pagi') {
-      const birds = [
-        { y: 44, scale: 0.44, dur: '8.5s', delay: '-1.5s', flap: '0.88s' },
-        { y: 34, scale: 0.34, dur: '10s', delay: '-5.2s', flap: '0.8s' },
-        { y: 54, scale: 0.38, dur: '9.2s', delay: '-3.8s', flap: '0.96s' },
-      ];
       return (
         <g>
           <circle cx="64" cy="40" r="10" fill="#FFFFFF" opacity={dark ? 0.2 : 0.48} />
-          {birds.map((bird, idx) => (
-            <g key={idx} transform={`translate(22, ${bird.y})`}>
-              <g
-                className="sky-bird-glide-mini"
-                style={{
-                  animationDuration: bird.dur,
-                  animationDelay: bird.delay,
-                  ['--bird-scale' as string]: bird.scale,
-                  ['--bird-opacity' as string]: dark ? 0.78 : 0.72,
-                }}
-              >
-                <path
-                  d={BIRD_WING_PATH}
-                  fill={birdFill}
-                  className="sky-bird-wing"
-                  style={{
-                    animationDuration: bird.flap,
-                    animationDelay: `${idx * -0.22}s`,
-                  }}
-                />
-              </g>
-            </g>
-          ))}
+          <g transform="translate(46, 44) scale(0.42)" opacity={dark ? 0.72 : 0.68}>
+            <path d={BIRD_WING_PATH} fill={birdFill} />
+          </g>
+          <g transform="translate(76, 36) scale(0.32)" opacity={dark ? 0.56 : 0.54}>
+            <path d={BIRD_WING_PATH} fill={birdFill} />
+          </g>
+          <g transform="translate(86, 48) scale(0.36)" opacity={dark ? 0.62 : 0.58}>
+            <path d={BIRD_WING_PATH} fill={birdFill} />
+          </g>
         </g>
       );
     }
 
     if (period === 'siang') {
-      const clouds = [
-        {
-          y: 38,
-          d: 'M -12 3.5 C -12 1, -9.5 -0.5, -6.8 -0.2 C -5.2 -3.4, -1 -4.2, 2 -2 C 4.2 -3.4, 7.6 -2.6, 8.6 0 C 11 0.1, 13 1.5, 13 3.5 Z',
-          dur: '13s',
-          delay: '-3.2s',
-          opacity: dark ? 0.42 : 0.88,
-        },
-        {
-          y: 52,
-          d: 'M -10 2.8 C -10 0.8, -8 -0.4, -5.6 -0.1 C -4.2 -2.8, -0.8 -3.4, 1.8 -1.6 C 3.5 -2.8, 6.2 -2.1, 7 0 C 9 0.1, 10.5 1.2, 10.5 2.8 Z',
-          dur: '16.5s',
-          delay: '-10s',
-          opacity: dark ? 0.3 : 0.74,
-        },
-      ];
       return (
         <g>
-          {clouds.map((c, idx) => (
-            <g key={idx} transform={`translate(22, ${c.y})`}>
-              <g
-                className="sky-cloud-drift-mini"
-                style={{
-                  animationDuration: c.dur,
-                  animationDelay: c.delay,
-                  ['--cloud-opacity' as string]: c.opacity,
-                }}
-              >
-                <path d={c.d} fill="#FFFFFF" />
-              </g>
-            </g>
-          ))}
+          <g transform="translate(46, 39)" opacity={dark ? 0.38 : 0.84}>
+            <path
+              d="M -12 3.5 C -12 1, -9.5 -0.5, -6.8 -0.2 C -5.2 -3.4, -1 -4.2, 2 -2 C 4.2 -3.4, 7.6 -2.6, 8.6 0 C 11 0.1, 13 1.5, 13 3.5 Z"
+              fill="#FFFFFF"
+            />
+          </g>
+          <g transform="translate(84, 50)" opacity={dark ? 0.28 : 0.72}>
+            <path
+              d="M -10 2.8 C -10 0.8, -8 -0.4, -5.6 -0.1 C -4.2 -2.8, -0.8 -3.4, 1.8 -1.6 C 3.5 -2.8, 6.2 -2.1, 7 0 C 9 0.1, 10.5 1.2, 10.5 2.8 Z"
+              fill="#FFFFFF"
+            />
+          </g>
         </g>
       );
     }
 
     if (period === 'sore') {
-      const leaves = [
-        { x: 38, scale: 0.36, dur: '7.5s', delay: '-1.2s', color: leafColors[0] },
-        { x: 64, scale: 0.42, dur: '8.4s', delay: '-4.4s', color: leafColors[1] },
-        { x: 88, scale: 0.34, dur: '9.0s', delay: '-2.6s', color: leafColors[2] },
-      ];
+      const haloGrad = dark ? id('archHaloD') : id('archHaloL');
       return (
         <g>
           <circle
             cx="64"
-            cy="48"
-            r="24"
-            fill={resolvedPink ? (dark ? '#F472B6' : '#FFBED8') : (dark ? '#60A5FA' : '#A9D6FF')}
-            opacity={dark ? 0.2 : 0.34}
+            cy="46"
+            r="26"
+            fill={`url(#${haloGrad})`}
+            opacity={dark ? 0.92 : 0.85}
           />
-          {leaves.map((leaf, idx) => (
-            <g key={idx} transform={`translate(${leaf.x}, 18)`}>
-              <g
-                className="sky-leaf-fall-mini"
-                style={{
-                  animationDuration: leaf.dur,
-                  animationDelay: leaf.delay,
-                  ['--leaf-opacity' as string]: dark ? 0.78 : 0.8,
-                }}
-              >
-                <path d={LEAF_PATH} fill={leaf.color} transform={`scale(${leaf.scale})`} />
-              </g>
-            </g>
-          ))}
         </g>
       );
     }
 
     // period === 'malam'
-    const stars = [
-      { cx: 40, cy: 46, r: 3.6, dur: '3.2s', delay: '-0.6s' },
-      { cx: 64, cy: 36, r: 4.5, dur: '3.9s', delay: '-1.8s' },
-      { cx: 88, cy: 48, r: 3.2, dur: '2.9s', delay: '-2.3s' },
-    ];
     return (
       <g fill="#FFFFFF">
-        {stars.map((s, idx) => (
-          <path
-            key={idx}
-            d={sparkleStar(s.cx, s.cy, s.r)}
-            className="sky-star-twinkle"
-            style={{
-              animationDuration: s.dur,
-              animationDelay: s.delay,
-              ['--star-min' as string]: 0.26,
-              ['--star-max' as string]: dark ? 0.96 : 0.92,
-            }}
-          />
-        ))}
-        <circle cx="50" cy="30" r="1.1" className="sky-star-twinkle" style={{ animationDuration: '3.5s', animationDelay: '-1.1s', ['--star-min' as string]: 0.2, ['--star-max' as string]: 0.82 }} />
-        <circle cx="78" cy="32" r="1.1" className="sky-star-twinkle" style={{ animationDuration: '4.1s', animationDelay: '-2.9s', ['--star-min' as string]: 0.2, ['--star-max' as string]: 0.82 }} />
+        <path d={sparkleStar(40, 46, 3.4)} opacity={dark ? 0.82 : 0.78} />
+        <path d={sparkleStar(64, 36, 4.2)} opacity={dark ? 0.92 : 0.86} />
+        <path d={sparkleStar(88, 48, 3.0)} opacity={dark ? 0.78 : 0.74} />
+        <circle cx="50" cy="30" r="1.1" opacity="0.62" />
+        <circle cx="78" cy="32" r="1.1" opacity="0.62" />
       </g>
     );
   };
@@ -779,7 +706,7 @@ export const MihrabMosqueArchSvg: React.FC<ThemeSvgProps> = React.memo(({
           {/* Ambient Dome Backlight */}
           <circle cx="64" cy="76" r="46" fill={`url(#${haloGrad})`} />
 
-          {/* Dynamic Time-of-Day Arch Sky */}
+          {/* Static Time-of-Day Arch Sky */}
           {renderArchSky(dark)}
 
           {/* Balanced Twin Flanking Minarets */}

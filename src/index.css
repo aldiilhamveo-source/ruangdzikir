@@ -579,12 +579,9 @@ html.is-android[data-theme='pink'][data-mode='dark'] {
 }
 
 .is-android .sky-bird-glide,
-.is-android .sky-bird-glide-mini,
 .is-android .sky-bird-wing,
 .is-android .sky-cloud-drift,
-.is-android .sky-cloud-drift-mini,
 .is-android .sky-leaf-fall,
-.is-android .sky-leaf-fall-mini,
 .is-android .sky-star-twinkle {
   animation: none !important;
   will-change: auto !important;
@@ -1005,27 +1002,6 @@ button, select, a, div {
   }
 }
 
-@keyframes skyBirdGlideMini {
-  0% {
-    transform: translate3d(-18px, 5px, 0) scale(var(--bird-scale, 1));
-    opacity: 0;
-  }
-  18% {
-    opacity: var(--bird-opacity, 0.9);
-  }
-  55% {
-    transform: translate3d(38px, -4px, 0) scale(var(--bird-scale, 1));
-    opacity: var(--bird-opacity, 0.9);
-  }
-  85% {
-    opacity: var(--bird-opacity, 0.8);
-  }
-  100% {
-    transform: translate3d(92px, -10px, 0) scale(var(--bird-scale, 1));
-    opacity: 0;
-  }
-}
-
 @keyframes skyBirdFlap {
   0%, 100% {
     transform: scaleY(1);
@@ -1048,23 +1024,6 @@ button, select, a, div {
   }
   100% {
     transform: translate3d(275px, 0, 0);
-    opacity: 0;
-  }
-}
-
-@keyframes skyCloudDriftMini {
-  0% {
-    transform: translate3d(-28px, 0, 0);
-    opacity: 0;
-  }
-  18% {
-    opacity: var(--cloud-opacity, 0.75);
-  }
-  82% {
-    opacity: var(--cloud-opacity, 0.75);
-  }
-  100% {
-    transform: translate3d(96px, 0, 0);
     opacity: 0;
   }
 }
@@ -1096,27 +1055,6 @@ button, select, a, div {
   }
 }
 
-@keyframes skyLeafFallMini {
-  0% {
-    transform: translate3d(0, -10px, 0) rotate(0deg);
-    opacity: 0;
-  }
-  14% {
-    opacity: var(--leaf-opacity, 0.88);
-  }
-  38% {
-    transform: translate3d(-8px, 22px, 0) rotate(34deg);
-  }
-  68% {
-    transform: translate3d(7px, 50px, 0) rotate(-22deg);
-    opacity: var(--leaf-opacity, 0.78);
-  }
-  100% {
-    transform: translate3d(-4px, 76px, 0) rotate(28deg);
-    opacity: 0;
-  }
-}
-
 @keyframes skyStarTwinkle {
   0%, 100% {
     opacity: var(--star-min, 0.22);
@@ -1130,13 +1068,6 @@ button, select, a, div {
 
 .sky-bird-glide {
   animation-name: skyBirdGlide;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-  will-change: transform, opacity;
-}
-
-.sky-bird-glide-mini {
-  animation-name: skyBirdGlideMini;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
   will-change: transform, opacity;
@@ -1158,26 +1089,10 @@ button, select, a, div {
   will-change: transform, opacity;
 }
 
-.sky-cloud-drift-mini {
-  animation-name: skyCloudDriftMini;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-  will-change: transform, opacity;
-}
-
 .sky-leaf-fall {
   transform-box: fill-box;
   transform-origin: center;
   animation-name: skyLeafFall;
-  animation-timing-function: ease-in-out;
-  animation-iteration-count: infinite;
-  will-change: transform, opacity;
-}
-
-.sky-leaf-fall-mini {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation-name: skyLeafFallMini;
   animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
   will-change: transform, opacity;

@@ -3,7 +3,6 @@ import { Calendar, Clock, ChevronDown } from 'lucide-react';
 import { PrayerTimesDict, LocationCoords } from '../utils/prayer';
 import {
   MihrabMosqueArchSvg,
-  MosqueIconSvg,
   PrayerHorizonIcon,
   getTimeOfDay,
 } from './ui/IslamicAtmosphereArtwork';
@@ -146,6 +145,12 @@ export default function PrayerScheduleWidget({
     return 'Semarang';
   }, [userCoords]);
 
+  const currentHour = now.getHours();
+  const timeOfDay = useMemo(
+    () => getTimeOfDay(new Date(2000, 0, 1, currentHour)),
+    [currentHour]
+  );
+
   return (
     <div className="relative pt-2.5 select-none">
       {/* Smooth Architectural Dome Crest peeking softly behind top edge */}
@@ -174,29 +179,13 @@ export default function PrayerScheduleWidget({
           }}
         />
 
-        {/* 1. Header Row: Mosque Squircle + City | Compact Date + Time Capsule */}
+        {/* 1. Header Row: City | Compact Date + Time Capsule */}
         <div className="flex items-center justify-between gap-2 pb-4">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <button
-              type="button"
-              onClick={onOpenSchedule || requestUserLocation}
-              className="w-10 h-10 rounded-[14px] flex items-center justify-center shrink-0 border transition-transform active:scale-95 cursor-pointer"
-              style={{
-                background: 'var(--primary-soft)',
-                borderColor: 'var(--glass-border-accent)',
-                color: 'var(--text-accent)',
-                boxShadow: 'var(--glass-inset)',
-              }}
-              aria-label="Lihat detail jadwal sholat"
+          <div className="flex flex-col min-w-0 text-left">
+            <span
+              className="text-[14.5px] font-extrabold leading-tight tracking-tight whitespace-nowrap"
+              style={{ color: 'var(--text-primary)' }}
             >
-              <MosqueIconSvg className="w-[21px] h-[21px]" />
-            </button>
-
-            <div className="flex flex-col min-w-0 text-left">
-              <span
-                className="text-[14.5px] font-extrabold leading-tight tracking-tight whitespace-nowrap"
-                style={{ color: 'var(--text-primary)' }}
-              >
                 Jadwal Sholat
               </span>
               <button
@@ -216,7 +205,6 @@ export default function PrayerScheduleWidget({
                   <ChevronDown className="w-3 h-3 shrink-0 opacity-75" strokeWidth={2.2} />
                 )}
               </button>
-            </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -282,7 +270,7 @@ export default function PrayerScheduleWidget({
         >
           {/* Left: Smooth Pointed Mihrab Arch Illustration (matched 128:140 aspect ratio) */}
           <div className="w-[92px] h-[100px] sm:w-[104px] sm:h-[114px] shrink-0">
-            <MihrabMosqueArchSvg isPink={isPink} timeOfDay={getTimeOfDay(now)} />
+            <MihrabMosqueArchSvg isPink={isPink} timeOfDay={timeOfDay} />
           </div>
 
           {/* Center: Upcoming Prayer Name, Big Time & Live Countdown */}

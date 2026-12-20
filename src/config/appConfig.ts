@@ -14,6 +14,26 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.84',
+    date: '20 Desember 2026',
+    title: 'Gambar Kubah Lebih Ringan & Tenang',
+    category: 'Pembaruan',
+    changes: [
+      'Gambar kubah di kartu Jadwal Sholat dibuat benar-benar diam tanpa animasi agar aplikasi lebih ringan',
+      'Membersihkan sisa animasi lama dan memperhalus cahaya lembut di belakang kubah'
+    ]
+  },
+  {
+    version: '3.83',
+    date: '19 Desember 2026',
+    title: 'Kartu Jadwal Sholat Lebih Ringan & Bersih',
+    category: 'Pembaruan',
+    changes: [
+      'Menghapus animasi pada gambar kubah di kartu Jadwal Sholat agar aplikasi lebih ringan',
+      'Menghapus ikon masjid di samping tulisan Jadwal Sholat agar tampilan atas kartu lebih rapi'
+    ]
+  },
+  {
     version: '3.82',
     date: '19 Desember 2026',
     title: 'Perbaikan Mode Gelap & Performa Android',
