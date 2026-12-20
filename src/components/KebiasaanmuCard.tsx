@@ -20,6 +20,10 @@ function formatClock(date: Date): string {
   return `${h}:${m}`;
 }
 
+function getMins(date: Date): number {
+  return date.getHours() * 60 + date.getMinutes();
+}
+
 function getFastingContext(nowTime: Date, computedPrayers: PrayerTimesDict) {
   const day = nowTime.getDay(); // 0=Min, 1=Sen, 2=Sel, 3=Rab, 4=Kam, 5=Jum, 6=Sab
   const hour = nowTime.getHours();
@@ -28,27 +32,30 @@ function getFastingContext(nowTime: Date, computedPrayers: PrayerTimesDict) {
 
   if (day === 1 || day === 4) {
     const dayLabel = day === 1 ? 'Senin' : 'Kamis';
-    const currentMins = nowTime.getHours() * 60 + nowTime.getMinutes();
-    const maghribMins = computedPrayers.maghrib.getHours() * 60 + computedPrayers.maghrib.getMinutes();
-    const subuhMins = computedPrayers.subuh.getHours() * 60 + computedPrayers.subuh.getMinutes();
+    const currentMins = getMins(nowTime);
+    const maghribMins = getMins(computedPrayers.maghrib);
+    const subuhMins = getMins(computedPrayers.subuh);
 
     if (currentMins < subuhMins) {
       return {
+        isActiveNow: true,
         badge: `Hari Ini · ${dayLabel}`,
-        subtitle: `Waktu sahur hingga Subuh ${subuhStr} · Buka ${maghribStr}`,
+        subtitle: `Sahur s/d ${subuhStr} · Buka ${maghribStr}`,
         highlight: true,
       };
     }
     if (currentMins < maghribMins) {
       return {
+        isActiveNow: true,
         badge: `Hari Ini · ${dayLabel}`,
-        subtitle: `Semangat berpuasa · Berbuka ${maghribStr}`,
+        subtitle: `Berbuka pukul ${maghribStr}`,
         highlight: true,
       };
     }
     return {
+      isActiveNow: true,
       badge: `Selesai · ${dayLabel}`,
-      subtitle: `Alhamdulillah, waktu berbuka telah masuk (${maghribStr})`,
+      subtitle: `Waktu berbuka masuk (${maghribStr})`,
       highlight: true,
     };
   }
@@ -56,18 +63,58 @@ function getFastingContext(nowTime: Date, computedPrayers: PrayerTimesDict) {
   if ((day === 0 || day === 3) && hour >= 15) {
     const tomorrowLabel = day === 0 ? 'Senin' : 'Kamis';
     return {
+      isActiveNow: true,
       badge: `Besok · ${tomorrowLabel}`,
-      subtitle: `Siap-siap niat & sahur sebelum Subuh ${subuhStr}`,
+      subtitle: `Sahur sebelum Subuh ${subuhStr}`,
       highlight: true,
     };
   }
 
-  const nextDayLabel = day === 0 || day === 5 || day === 6 ? 'Senin' : 'Kamis';
   return {
-    badge: `Jadwal ${nextDayLabel}`,
-    subtitle: `Subuh ${subuhStr} · Buka ${maghribStr}`,
+    isActiveNow: false,
+    badge: '',
+    subtitle: '',
     highlight: false,
   };
+}
+
+function isHabitDueNow(
+  id: HabitId,
+  nowTime: Date,
+  computedPrayers: PrayerTimesDict,
+  fastingActive: boolean
+): boolean {
+  const day = nowTime.getDay();
+  const hour = nowTime.getHours();
+  const currentMins = getMins(nowTime);
+  const subuhMins = getMins(computedPrayers.subuh);
+  const dzuhurMins = getMins(computedPrayers.dzuhur);
+  const asharMins = getMins(computedPrayers.ashar);
+  const isyaMins = getMins(computedPrayers.isya);
+
+  switch (id) {
+    case 'puasa_senin_kamis':
+      // Muncul Minggu/Rabu mulai jam 15:00 (persiapan besok) & sepanjang hari Senin/Kamis
+      return fastingActive;
+    case 'rutin_yasin':
+      // Muncul khusus Kamis sore/malam (Malam Jumat) hingga Jumat sore sebelum Maghrib
+      return (day === 4 && hour >= 15) || (day === 5 && hour < 18);
+    case 'dzikir_pagi_petang': {
+      // Muncul saat waktu pagi (Subuh–Dzuhur) atau petang (Ashar–Isya)
+      const isPagiWindow = currentMins >= subuhMins && currentMins < dzuhurMins;
+      const isPetangWindow = currentMins >= asharMins && currentMins < isyaMins;
+      return isPagiWindow || isPetangWindow;
+    }
+    case 'amalan_malam':
+      // Muncul malam hari mulai Isya hingga sebelum Subuh
+      return currentMins >= isyaMins || currentMins < subuhMins;
+    case 'rutin_waqiah':
+      // Bacaan harian
+      return true;
+    case 'dzikir_setelah_sholat':
+      // Muncul sepanjang hari mulai waktu Subuh
+      return currentMins >= subuhMins;
+  }
 }
 
 export default function KebiasaanmuCard({
@@ -83,41 +130,52 @@ export default function KebiasaanmuCard({
 
   const day = nowTime.getDay();
   const hour = nowTime.getHours();
-  const activeHabits = HABIT_DEFINITIONS.filter((h) => selectedHabits.includes(h.id));
-  const completedCount = activeHabits.filter((h) => checkedToday.includes(h.id)).length;
+  const currentMins = getMins(nowTime);
+  const asharMins = getMins(computedPrayers.ashar);
   const fastingCtx = getFastingContext(nowTime, computedPrayers);
 
-  const getHabitAction = (id: HabitId): { subtitle: string; onOpen?: () => void } => {
+  const visibleHabits = HABIT_DEFINITIONS.filter(
+    (h) => selectedHabits.includes(h.id) && isHabitDueNow(h.id, nowTime, computedPrayers, fastingCtx.isActiveNow)
+  );
+
+  if (visibleHabits.length === 0) return null;
+
+  const completedCount = visibleHabits.filter((h) => checkedToday.includes(h.id)).length;
+
+  const getHabitDisplay = (id: HabitId, defaultTitle: string): { title: string; subtitle: string; onOpen?: () => void } => {
     switch (id) {
       case 'puasa_senin_kamis':
-        return { subtitle: fastingCtx.subtitle };
+        return { title: defaultTitle, subtitle: fastingCtx.subtitle };
       case 'dzikir_pagi_petang': {
-        const isPetang = hour >= 14;
+        const isPetang = currentMins >= asharMins;
         return {
-          subtitle: isPetang ? 'Waktunya dzikir petang' : 'Awali dengan dzikir pagi',
+          title: isPetang ? 'Dzikir Petang' : 'Dzikir Pagi',
+          subtitle: isPetang ? 'Waktunya dzikir petang' : 'Waktunya dzikir pagi',
           onOpen: () => navigateTo('dzikir', isPetang ? 'petang' : 'pagi'),
         };
       }
-      case 'rutin_yasin': {
-        const isMalamJumat = (day === 4 && hour >= 17) || day === 5;
+      case 'rutin_yasin':
         return {
-          subtitle: isMalamJumat ? 'Pas dibaca malam / hari Jumat' : 'Buka bacaan Surah Yasin',
+          title: defaultTitle,
+          subtitle: day === 4 ? 'Malam Jumat · Baca Yasin' : 'Hari Jumat · Baca Yasin',
           onOpen: () => navigateTo('yasin'),
         };
-      }
       case 'rutin_waqiah':
         return {
-          subtitle: 'Buka bacaan Surah Al-Waqi\'ah',
+          title: defaultTitle,
+          subtitle: hour < 11 ? 'Bacaan pagi hari ini' : hour >= 18 ? 'Bacaan malam hari ini' : 'Bacaan harian hari ini',
           onOpen: () => navigateTo('waqiah'),
         };
       case 'amalan_malam':
         return {
-          subtitle: hour >= 19 || hour < 5 ? 'Cocok diamalkan malam ini' : 'Panduan sebelum tidur & tahajud',
+          title: hour < 5 ? 'Tahajud & Witir' : 'Amalan Malam',
+          subtitle: hour < 5 ? 'Waktunya sholat malam' : 'Doa sebelum tidur & witir',
           onOpen: () => navigateTo('amalan-malam'),
         };
       case 'dzikir_setelah_sholat':
         return {
-          subtitle: 'Panduan dzikir selesai sholat fardhu',
+          title: defaultTitle,
+          subtitle: 'Panduan dzikir usai sholat',
           onOpen: () => navigateTo('setelah-sholat'),
         };
     }
@@ -131,7 +189,7 @@ export default function KebiasaanmuCard({
             Untuk Kebiasaanmu
           </span>
           <span className="text-[10.5px] font-medium mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-            {completedCount}/{activeHabits.length} ditandai hari ini
+            {completedCount}/{visibleHabits.length} selesai · Sesuai waktu
           </span>
         </div>
 
@@ -150,9 +208,9 @@ export default function KebiasaanmuCard({
       </div>
 
       <div className="flex flex-col gap-2">
-        {activeHabits.map((habit) => {
+        {visibleHabits.map((habit) => {
           const checked = checkedToday.includes(habit.id);
-          const action = getHabitAction(habit.id);
+          const display = getHabitDisplay(habit.id, habit.title);
           const isFastingHighlight = habit.id === 'puasa_senin_kamis' && fastingCtx.highlight;
 
           return (
@@ -174,7 +232,7 @@ export default function KebiasaanmuCard({
               <button
                 type="button"
                 onClick={() => onToggleCheck(habit.id)}
-                aria-label={checked ? `Batalkan tanda ${habit.title}` : `Tandai selesai ${habit.title}`}
+                aria-label={checked ? `Batalkan tanda ${display.title}` : `Tandai selesai ${display.title}`}
                 aria-pressed={checked}
                 className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 border-[1.5px] cursor-pointer active:scale-90 transition-all"
                 style={
@@ -201,8 +259,8 @@ export default function KebiasaanmuCard({
               </button>
 
               <div
-                onClick={action.onOpen}
-                className={`flex-1 min-w-0 flex items-center gap-2.5 ${action.onOpen ? 'cursor-pointer' : ''}`}
+                onClick={display.onOpen}
+                className={`flex-1 min-w-0 flex items-center gap-2.5 ${display.onOpen ? 'cursor-pointer' : ''}`}
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -210,9 +268,9 @@ export default function KebiasaanmuCard({
                       className={`text-[12.5px] font-bold leading-tight ${checked ? 'line-through opacity-75' : ''}`}
                       style={{ color: 'var(--text-primary)' }}
                     >
-                      {habit.title}
+                      {display.title}
                     </span>
-                    {habit.id === 'puasa_senin_kamis' && (
+                    {habit.id === 'puasa_senin_kamis' && fastingCtx.badge && (
                       <span
                         className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full leading-none"
                         style={{
@@ -225,14 +283,14 @@ export default function KebiasaanmuCard({
                     )}
                   </div>
                   <p
-                    className="text-[10.5px] leading-snug mt-0.5 truncate"
+                    className="text-[10.5px] leading-snug mt-0.5"
                     style={{ color: 'var(--text-secondary)' }}
                   >
-                    {action.subtitle}
+                    {display.subtitle}
                   </p>
                 </div>
 
-                {action.onOpen ? (
+                {display.onOpen ? (
                   <ChevronRight className="w-4 h-4 shrink-0 opacity-70" style={{ color: 'var(--text-accent)' }} strokeWidth={2.2} />
                 ) : (
                   <span className="shrink-0 opacity-65" style={{ color: 'var(--text-accent)' }}>

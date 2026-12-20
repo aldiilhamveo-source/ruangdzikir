@@ -441,7 +441,7 @@ export default function HomeView({
           await navigator.share({
             title: 'Ruang Dzikir',
             text: 'Aku lagi pakai Ruang Dzikir untuk membaca dzikir dan doa harian dengan lebih mudah. Coba juga ya:',
-            url: 'https://ruang-dzikir.vercel.app/',
+            url: 'https://ruangdzikir.vercel.app',
           });
         } catch (err) {
           console.log('Error sharing:', err);
@@ -449,7 +449,7 @@ export default function HomeView({
       } else {
         try {
           await navigator.clipboard.writeText(
-            'Aku lagi pakai Ruang Dzikir untuk membaca dzikir dan doa harian dengan lebih mudah. Coba juga ya: https://ruang-dzikir.vercel.app/'
+            'Aku lagi pakai Ruang Dzikir untuk membaca dzikir dan doa harian dengan lebih mudah. Coba juga ya: https://ruangdzikir.vercel.app'
           );
           setIsCopied(true);
           setTimeout(() => setIsCopied(false), 2000);

@@ -13,11 +13,86 @@ export interface MemahamiSholatSection {
   icon: string; // Tailwind icon or custom description
   intro: string;
   bulletPoints?: { title: string; desc: string }[];
+  bacaanTitle?: string;
   bacaanList?: SholatBacaanItem[];
   closing?: string;
 }
 
 export const memahamiSholatData: MemahamiSholatSection[] = [
+  {
+    id: "tata-cara-wudhu",
+    title: "Tata Cara Berwudhu Lengkap",
+    subtitle: "Urutan wudhu yang benar, niat, doa setelah wudhu, dan hal yang membatalkannya.",
+    icon: "droplets",
+    intro: "Wudhu adalah syarat sah sholat sekaligus cara membersihkan diri secara lahir dan batin sebelum menghadap Allah SWT. Pastikan air yang digunakan suci dan menyucikan, lalu ikuti urutan berikut dengan tenang dan tertib.",
+    bulletPoints: [
+      {
+        title: "Niat di Dalam Hati & Membaca Basmalah",
+        desc: "Hadirkan niat ikhlas dalam hati untuk menghilangkan hadats kecil karena Allah SWT, lalu awali dengan membaca Bismillahirrahmanirrahim."
+      },
+      {
+        title: "Mencuci Kedua Telapak Tangan (3x)",
+        desc: "Basuh kedua telapak tangan hingga pergelangan sebanyak 3 kali sambil menyela-nyela jari-jemari, dimulai dari tangan kanan lalu tangan kiri."
+      },
+      {
+        title: "Berkumur & Membersihkan Hidung (3x)",
+        desc: "Berkumur untuk membersihkan mulut, lalu hirup air sedikit ke rongga hidung (istinsyaq) dan keluarkan kembali (istintsar) sebanyak 3 kali."
+      },
+      {
+        title: "Membasuh Seluruh Wajah (3x) — Rukun Wudhu",
+        desc: "Basuh wajah secara merata dari batas tumbuhnya rambut di dahi hingga bawah dagu, dan dari telinga kanan sampai telinga kiri. Sertakan niat wudhu di hati saat basuhan pertama."
+      },
+      {
+        title: "Membasuh Kedua Tangan Hingga Siku (3x) — Rukun Wudhu",
+        desc: "Basuh tangan kanan mulai dari ujung jari hingga melewati siku sambil menyela jari-jemari agar air merata, kemudian ulangi hal yang sama pada tangan kiri."
+      },
+      {
+        title: "Mengusap Sebagian atau Seluruh Kepala (1x) — Rukun Wudhu",
+        desc: "Basahi kedua telapak tangan dengan air baru, lalu usapkan dari depan kepala (batas rambut) ke belakang hingga tengkuk, kemudian usap kembali ke depan."
+      },
+      {
+        title: "Mengusap Kedua Telinga (1x)",
+        desc: "Gunakan jari telunjuk untuk mengusap bagian dalam lekukan daun telinga dan ibu jari untuk mengusap bagian luar belakang telinga secara bersamaan."
+      },
+      {
+        title: "Membasuh Kedua Kaki Hingga Mata Kaki (3x) — Rukun Wudhu",
+        desc: "Basuh kaki kanan mulai dari ujung jari hingga melewati mata kaki sambil menyela sela-sela jari kaki menggunakan jari kelingking, lalu lanjutkan dengan kaki kiri."
+      },
+      {
+        title: "Tertib & Berurutan (Muwalah) — Rukun Wudhu",
+        desc: "Lakukan seluruh rukun wudhu sesuai urutan tanpa melompati bagian wajib dan tanpa jeda waktu terlalu lama hingga anggota sebelumnya mengering, lalu tutup dengan doa setelah wudhu."
+      },
+      {
+        title: "Hal-Hal yang Membatalkan Wudhu",
+        desc: "Wudhu batal apabila keluar sesuatu dari qubul/dubur (seperti buang angin, buang air kecil/besar), tidur nyenyak dalam posisi tidak duduk mantap, hilang akal (pingsan/mabuk), menyentuh kemaluan langsung dengan telapak tangan tanpa penghalang, atau bersentuhan kulit lawan jenis non-mahram menurut mazhab Syafi'i."
+      }
+    ],
+    bacaanTitle: "Niat & Doa Berwudhu",
+    bacaanList: [
+      {
+        name: "Membaca Basmalah Sebelum Wudhu",
+        arabic: "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ",
+        latin: "Bismillahirrahmanirrahim.",
+        translation: "Dengan menyebut nama Allah Yang Maha Pengasih lagi Maha Penyayang.",
+        explanation: "Mengawali wudhu dengan menyebut nama Allah agar setiap tetes air membawa keberkahan dan membersihkan jiwa sebelum sholat."
+      },
+      {
+        name: "Niat Wudhu",
+        arabic: "نَوَيْتُ الْوُضُوْءَ لِرَفْعِ الْحَدَثِ الْأَصْغَرِ فَرْضًا لِلّٰهِ تَعَالَى",
+        latin: "Nawaitul wudhuu'a liraf'il hadatsil ashghari fardhan lillahi ta'aala.",
+        translation: "Aku niat berwudhu untuk menghilangkan hadats kecil fardhu karena Allah Ta'ala.",
+        explanation: "Tempat niat yang utama adalah di dalam hati ketika air pertama kali menyentuh wajah. Melafalkannya membantu hati lebih fokus."
+      },
+      {
+        name: "Doa Setelah Wudhu",
+        arabic: "أَشْهَدُ أَنْ لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيْكَ لَهُ، وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُوْلُهُ. اللّٰهُمَّ اجْعَلْنِيْ مِنَ التَّوَّابِيْنَ وَاجْعَلْنِيْ مِنَ الْمُتَطَهِّرِيْنَ",
+        latin: "Asyhadu alla ilaha illallah wahdahu la syarika lah, wa asyhadu anna Muhammadan 'abduhu wa rasuluh. Allahummaj'alni minat-tawwabina waj'alni minal-mutathahhirin.",
+        translation: "Aku bersaksi tiada Tuhan selain Allah Yang Maha Esa dan tiada sekutu bagi-Nya, dan aku bersaksi bahwa Nabi Muhammad adalah hamba dan utusan-Nya. Ya Allah, jadikanlah aku termasuk orang-orang yang bertaubat dan jadikanlah aku termasuk orang-orang yang menyucikan diri.",
+        explanation: "Rasulullah SAW mengabarkan bahwa siapa yang menyempurnakan wudhu lalu membaca doa ini, dibukakan baginya delapan pintu surga (HR. Muslim & Tirmidzi)."
+      }
+    ],
+    closing: "Ketika air wudhu mengalir membasuh wajah, tangan, dan kaki, rasakan ketenangannya. Rasulullah SAW menyampaikan bahwa bersama tetesan air wudhu yang jatuh, berguguran pula dosa-dosa kecil yang pernah kita lakukan."
+  },
   {
     id: "makna-sholat",
     title: "Kenapa Sholat Itu Penting?",

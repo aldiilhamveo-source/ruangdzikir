@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   RotateCcw,
@@ -14,10 +14,18 @@ import {
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { normalizeFontSize } from '../hooks/useReadingPreferences';
 import { afterPrayerGuide } from '../data/afterPrayerData';
-import { triggerFeedback } from '../utils/feedback';
+import { triggerFeedback, unlockAudio } from '../utils/feedback';
+import { isAndroid } from '../utils/platform';
 import AppDetailHeader from './AppDetailHeader';
 import { GlassCard, GlassIconBadge } from './ui/GlassUI';
 import { TasbihBeadsIcon } from './ui/IslamicAtmosphereArtwork';
+
+interface ScreenRipple {
+  id: number;
+  x: number;
+  y: number;
+  isComplete?: boolean;
+}
 
 interface SetelahSholatGuideViewProps {
   onBack: () => void;
@@ -69,9 +77,70 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
     showAfterDzikir: boolean;
   } | null>('ruangDzikir_customDoa', null);
 
+  const [themeColor] = useLocalStorage<'blue' | 'pink'>('themeColor', 'blue');
+  const [themeMode] = useLocalStorage<'light' | 'dark' | 'auto'>('ruangDzikir_themeMode', 'auto');
+  const [systemDark, setSystemDark] = useState<boolean>(() =>
+    typeof window !== 'undefined' && window.matchMedia
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+      : false
+  );
+
   const [showCustomDoaPrompt, setShowCustomDoaPrompt] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
-  const [tapPulse, setTapPulse] = useState(0);
+  const [screenRipples, setScreenRipples] = useState<ScreenRipple[]>([]);
+
+  const nextRippleIdRef = useRef(1);
+  const rippleTimersRef = useRef<Map<number, number>>(new Map());
+
+  const clearRipples = () => {
+    rippleTimersRef.current.forEach((timerId) => window.clearTimeout(timerId));
+    rippleTimersRef.current.clear();
+    setScreenRipples([]);
+  };
+
+  useEffect(() => {
+    unlockAudio();
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    setSystemDark(mq.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => {
+      mq.removeEventListener?.('change', onChange);
+      rippleTimersRef.current.forEach((timerId) => window.clearTimeout(timerId));
+      rippleTimersRef.current.clear();
+    };
+  }, []);
+
+  useEffect(() => {
+    clearRipples();
+  }, [currentStepIndex, viewMode]);
+
+  const isDarkMode = themeMode === 'dark' || (themeMode === 'auto' && systemDark);
+  const isPink = themeColor === 'pink';
+
+  const rippleColors = useMemo(() => {
+    if (isPink) {
+      return isDarkMode
+        ? {
+            waveBorder: 'rgba(244, 101, 149, 0.44)',
+            waveBandSoft: 'rgba(244, 101, 149, 0.16)',
+          }
+        : {
+            waveBorder: 'rgba(232, 74, 127, 0.30)',
+            waveBandSoft: 'rgba(232, 74, 127, 0.12)',
+          };
+    }
+    return isDarkMode
+      ? {
+          waveBorder: 'rgba(78, 149, 255, 0.44)',
+          waveBandSoft: 'rgba(78, 149, 255, 0.16)',
+        }
+      : {
+          waveBorder: 'rgba(47, 124, 246, 0.30)',
+          waveBandSoft: 'rgba(47, 124, 246, 0.12)',
+        };
+  }, [isPink, isDarkMode]);
 
   useEffect(() => {
     if (viewMode === 'completion' && customDoa && customDoa.showAfterDzikir && customDoa.title.trim() !== '') {
@@ -85,21 +154,57 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
     return 'text-[26px] text-center';
   };
 
-  const handleTapCounter = () => {
+  const handleTapCounter = (clientX?: number, clientY?: number) => {
     const stepTarget = activeStep.target;
     if (currentCounterValue < stepTarget) {
+      unlockAudio();
       const newCount = currentCounterValue + 1;
-      setTapPulse((prev) => prev + 1);
+      const isComplete = newCount === stepTarget;
+
       setCounters((prev) => ({
         ...prev,
         [activeStep.id]: newCount,
       }));
 
-      if (newCount === stepTarget) {
+      if (isComplete) {
         triggerFeedback('complete');
       } else {
         triggerFeedback('tap');
       }
+
+      const originX =
+        typeof clientX === 'number' && clientX > 0
+          ? clientX
+          : typeof window !== 'undefined'
+          ? window.innerWidth / 2
+          : 180;
+      const originY =
+        typeof clientY === 'number' && clientY > 0
+          ? clientY
+          : typeof window !== 'undefined'
+          ? window.innerHeight - 64
+          : 560;
+
+      const rippleId = nextRippleIdRef.current++;
+      const maxKeptPrev = isAndroid ? -1 : -4;
+      setScreenRipples((prev) => [
+        ...prev.slice(maxKeptPrev),
+        { id: rippleId, x: originX, y: originY, isComplete },
+      ]);
+
+      const cleanupMs = isAndroid
+        ? isComplete
+          ? 1380
+          : 1120
+        : isComplete
+        ? 1900
+        : 1450;
+
+      const timerId = window.setTimeout(() => {
+        rippleTimersRef.current.delete(rippleId);
+        setScreenRipples((prev) => prev.filter((r) => r.id !== rippleId));
+      }, cleanupMs);
+      rippleTimersRef.current.set(rippleId, timerId);
     }
   };
 
@@ -109,7 +214,7 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
     if (target?.closest('button, a, [data-no-tap-count="true"]')) return;
     const selectedText = window.getSelection?.()?.toString().trim();
     if (selectedText) return;
-    handleTapCounter();
+    handleTapCounter(e.clientX, e.clientY);
   };
 
   const handleNextStep = () => {
@@ -166,6 +271,7 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
   };
 
   const handleResetFull = () => {
+    clearRipples();
     setCurrentStepIndex(0);
     setCounters({});
     setViewMode('dashboard');
@@ -537,6 +643,15 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
                   )}
                 </div>
               </GlassCard>
+
+              {activeStep.type === 'counter' && !isCounterComplete && (
+                <p
+                  className="text-center text-[11.5px] font-medium tracking-wide select-none pointer-events-none -mt-1.5"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  Ketuk di mana saja untuk berdzikir
+                </p>
+              )}
             </div>
 
             {/* Seamless Bottom Action Area with Sculpted Half-Circle Dome */}
@@ -586,7 +701,7 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleTapCounter();
+                          handleTapCounter(e.clientX, e.clientY);
                         }}
                         disabled={isCounterComplete}
                         aria-label={`Hitung dzikir ${activeStep.title}, saat ini ${currentCounterValue} dari ${activeStep.target}`}
@@ -611,19 +726,6 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
                                 'radial-gradient(circle at 50% 105%, var(--primary-soft) 0%, transparent 72%)',
                               opacity: 0.35 + (counterProgressPct / 100) * 0.65,
                             }}
-                          />
-                        )}
-
-                        {/* Tactile Tap Pulse Ripple (compositor-only) */}
-                        {tapPulse > 0 && !isCounterComplete && (
-                          <motion.span
-                            key={tapPulse}
-                            aria-hidden="true"
-                            initial={{ scale: 0.42, opacity: 0.34 }}
-                            animate={{ scale: 1.25, opacity: 0 }}
-                            transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
-                            className="pointer-events-none absolute -bottom-10 w-36 h-36 rounded-full"
-                            style={{ background: 'var(--primary)' }}
                           />
                         )}
 
@@ -682,7 +784,7 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
                               Selesai
                             </>
                           ) : currentCounterValue === 0 ? (
-                            `Ketuk layar · ${activeStep.target}×`
+                            `Target ${activeStep.target}×`
                           ) : (
                             `dari ${activeStep.target}×`
                           )}
@@ -931,6 +1033,55 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Full-Screen Water-Light Ripple Overlay on Counter Steps */}
+      {viewMode === 'guide' && activeStep.type === 'counter' && screenRipples.length > 0 && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 pointer-events-none overflow-hidden z-[25]"
+        >
+          {isAndroid ? (
+            screenRipples.map((r) => (
+              <div
+                key={r.id}
+                className={`pointer-events-none absolute w-[150vmax] h-[150vmax] rounded-full border-2 ${
+                  r.isComplete ? 'fullscreen-ripple-android-milestone' : 'fullscreen-ripple-android'
+                }`}
+                style={{
+                  left: r.x,
+                  top: r.y,
+                  marginLeft: '-75vmax',
+                  marginTop: '-75vmax',
+                  borderColor: rippleColors.waveBorder,
+                }}
+              />
+            ))
+          ) : (
+            <AnimatePresence>
+              {screenRipples.map((r) => (
+                <motion.div
+                  key={r.id}
+                  initial={{ scale: 0.03, opacity: r.isComplete ? 0.94 : 0.78 }}
+                  animate={{ scale: r.isComplete ? 1.12 : 1.0, opacity: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{
+                    duration: r.isComplete ? 1.8 : 1.35,
+                    ease: [0.16, 0.88, 0.32, 1],
+                  }}
+                  className="pointer-events-none absolute w-[220vmax] h-[220vmax] rounded-full will-change-transform"
+                  style={{
+                    left: r.x,
+                    top: r.y,
+                    marginLeft: '-110vmax',
+                    marginTop: '-110vmax',
+                    background: `radial-gradient(circle, transparent 54%, ${rippleColors.waveBandSoft} 62%, ${rippleColors.waveBorder} 67.5%, ${rippleColors.waveBandSoft} 71%, transparent 75%)`,
+                  }}
+                />
+              ))}
+            </AnimatePresence>
+          )}
+        </div>
+      )}
 
       {/* Reset Full Session Confirmation Popup */}
       <AnimatePresence>

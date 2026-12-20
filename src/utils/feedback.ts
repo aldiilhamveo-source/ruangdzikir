@@ -62,7 +62,7 @@ export function getAvailableFeedbackModes(): string[] {
 
 export function normalizeFeedbackMode(mode: string): string {
   const availableModes = getAvailableFeedbackModes();
-  const cleaned = (mode || "suara").toLowerCase();
+  const cleaned = (mode || "suara").replace(/^"+|"+$/g, "").trim().toLowerCase();
 
   if (availableModes.includes(cleaned)) {
     return cleaned;
@@ -75,15 +75,70 @@ export function normalizeFeedbackMode(mode: string): string {
   return "suara";
 }
 
-// Automatically normalize on load
+function readFeedbackPref(): string {
+  if (typeof window === "undefined") return "suara";
+  try {
+    const raw = window.localStorage.getItem("ruangDzikir_feedbackTasbih");
+    if (!raw) return "suara";
+    try {
+      const parsed = JSON.parse(raw);
+      return typeof parsed === "string" ? parsed : "suara";
+    } catch {
+      return raw;
+    }
+  } catch {
+    return "suara";
+  }
+}
+
+// Automatically normalize on load without breaking useLocalStorage JSON format
 if (typeof window !== "undefined") {
   try {
-    const saved = window.localStorage.getItem('ruangDzikir_feedbackTasbih') || 'suara';
-    const normalized = normalizeFeedbackMode(saved);
-    if (saved !== normalized) {
-      window.localStorage.setItem('ruangDzikir_feedbackTasbih', normalized);
+    const raw = window.localStorage.getItem("ruangDzikir_feedbackTasbih");
+    if (raw) {
+      const normalized = normalizeFeedbackMode(readFeedbackPref());
+      const serialized = JSON.stringify(normalized);
+      if (raw !== serialized) {
+        window.localStorage.setItem("ruangDzikir_feedbackTasbih", serialized);
+      }
     }
   } catch (e) {}
+}
+
+function synthesizeTapClick(ctx: AudioContext): void {
+  const now = ctx.currentTime;
+
+  // 1. Warm wooden tasbih bead body (*tuk*)
+  const bodyOsc = ctx.createOscillator();
+  const bodyGain = ctx.createGain();
+  bodyOsc.type = "triangle";
+  bodyOsc.frequency.setValueAtTime(640, now);
+  bodyOsc.frequency.exponentialRampToValueAtTime(165, now + 0.042);
+
+  bodyGain.gain.setValueAtTime(0.001, now);
+  bodyGain.gain.linearRampToValueAtTime(0.28, now + 0.0025);
+  bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+
+  bodyOsc.connect(bodyGain);
+  bodyGain.connect(ctx.destination);
+  bodyOsc.start(now);
+  bodyOsc.stop(now + 0.06);
+
+  // 2. Subtle crisp bead contact transient
+  const clickOsc = ctx.createOscillator();
+  const clickGain = ctx.createGain();
+  clickOsc.type = "sine";
+  clickOsc.frequency.setValueAtTime(1680, now);
+  clickOsc.frequency.exponentialRampToValueAtTime(580, now + 0.015);
+
+  clickGain.gain.setValueAtTime(0.001, now);
+  clickGain.gain.linearRampToValueAtTime(0.14, now + 0.0015);
+  clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.02);
+
+  clickOsc.connect(clickGain);
+  clickGain.connect(ctx.destination);
+  clickOsc.start(now);
+  clickOsc.stop(now + 0.025);
 }
 
 export function playTapSound(): void {
@@ -92,28 +147,13 @@ export function playTapSound(): void {
     if (!ctx) return;
 
     if (ctx.state === "suspended") {
-      ctx.resume().catch(() => {});
+      ctx.resume()
+        .then(() => synthesizeTapClick(ctx))
+        .catch(() => {});
+      return;
     }
 
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    osc.type = "sine";
-    // 720Hz decays quickly to simulated physical body
-    osc.frequency.setValueAtTime(750, now);
-    osc.frequency.exponentialRampToValueAtTime(180, now + 0.035);
-
-    // Exponential sound envelope: rapid punchy attack (2ms) & rapid decay
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.12, now + 0.002);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-
-    osc.start(now);
-    osc.stop(now + 0.05);
+    synthesizeTapClick(ctx);
   } catch (error) {
     console.warn("Tap sound feedback failed", error);
   }
@@ -128,37 +168,44 @@ export function unlockAudio(): void {
   } catch (e) {}
 }
 
+function synthesizeCompleteChime(ctx: AudioContext): void {
+  const playNote = (freq: number, startTime: number, duration: number) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, startTime);
+
+    gain.gain.setValueAtTime(0.001, startTime);
+    gain.gain.linearRampToValueAtTime(0.24, startTime + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(startTime);
+    osc.stop(startTime + duration);
+  };
+
+  // Play double pleasant gentle chime notes
+  const now = ctx.currentTime;
+  playNote(523.25, now, 0.17); // C5
+  playNote(659.25, now + 0.1, 0.28); // E5
+}
+
 export function playCompleteSound(): void {
   try {
     const ctx = getAudioContext();
     if (!ctx) return;
 
     if (ctx.state === "suspended") {
-      ctx.resume().catch(() => {});
+      ctx.resume()
+        .then(() => synthesizeCompleteChime(ctx))
+        .catch(() => {});
+      return;
     }
 
-    const playNote = (freq: number, startTime: number, duration: number) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freq, startTime);
-
-      gain.gain.setValueAtTime(0.001, startTime);
-      gain.gain.linearRampToValueAtTime(0.18, startTime + 0.02); // gentle volume
-      gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start(startTime);
-      osc.stop(startTime + duration);
-    };
-
-    // Play double pleasant gentle chime notes
-    const now = ctx.currentTime;
-    playNote(523.25, now, 0.15); // C5
-    playNote(659.25, now + 0.10, 0.25); // E5
+    synthesizeCompleteChime(ctx);
   } catch (error) {
     console.warn("Complete sound feedback failed", error);
   }
@@ -220,8 +267,8 @@ export function triggerLightHaptic(): void {
 
 export function triggerFeedback(type: "tap" | "complete" = "tap"): void {
   if (typeof window === "undefined") return;
-  
-  const feedbackPref = window.localStorage.getItem('ruangDzikir_feedbackTasbih') || 'suara';
+
+  const feedbackPref = readFeedbackPref();
   const mode = normalizeFeedbackMode(feedbackPref);
 
   if (mode === 'senyap') {

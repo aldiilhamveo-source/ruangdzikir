@@ -90,7 +90,7 @@ export default function HabitChecklist({
                 {compact ? habit.title : habit.question}
               </span>
               <span
-                className="block text-[10.5px] leading-snug mt-0.5 truncate"
+                className="block text-[10.5px] leading-snug mt-0.5"
                 style={{ color: 'var(--text-secondary)' }}
               >
                 {habit.shortDesc}

@@ -14,6 +14,48 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.100',
+    date: '20 Desember 2026',
+    title: 'Tampilan Halaman Pemasangan Lebih Bersih',
+    category: 'Pembaruan',
+    changes: [
+      'Menghapus kartu pembungkus besar pada halaman pemilihan tema ikon dan tutorial pemasangan PWA agar tampil lebih lega dan menyatu dengan latar'
+    ]
+  },
+  {
+    version: '3.99',
+    date: '20 Desember 2026',
+    title: 'Panduan Wudhu Lengkap, Mode Khusus PWA & Pembaruan Link',
+    category: 'Pembaruan',
+    changes: [
+      'Menambahkan panduan Tata Cara Berwudhu Lengkap (urutan, rukun, niat, doa setelah wudhu, dan hal yang membatalkan) di bagian Memahami Sholat',
+      'Merapikan teks kutipan pengingat pada kartu Jadwal Sholat menjadi rata kiri',
+      'Memperbarui tautan bagikan aplikasi ke ruangdzikir.vercel.app',
+      'Menjadikan pembukaan lewat browser khusus untuk memilih tema ikon aplikasi (Biru/Pink) dan tutorial pemasangan PWA ke layar utama dengan keterangan 100% aman'
+    ]
+  },
+  {
+    version: '3.98',
+    date: '20 Desember 2026',
+    title: 'Riak Seluruh Layar, Suara Ketukan & Petunjuk Dzikir',
+    category: 'Pembaruan',
+    changes: [
+      'Efek riak pada tasbih Dzikir Setelah Sholat kini memancar ke seluruh layar dari titik ketukan',
+      'Menambahkan suara ketukan yang lembut dan jernih di setiap hitungan dzikir',
+      'Menambahkan teks petunjuk kecil berwarna abu-abu "Ketuk di mana saja untuk berdzikir" di bawah kartu bacaan'
+    ]
+  },
+  {
+    version: '3.97',
+    date: '20 Desember 2026',
+    title: 'Checklist Kebiasaan Dinamis & Penjelasan Ringkas',
+    category: 'Pembaruan',
+    changes: [
+      'Mempersingkat keterangan tiap pilihan kebiasaan agar terbaca utuh tanpa terpotong titik-titik',
+      'Daftar kebiasaan di beranda kini tampil dinamis sesuai hari dan waktunya (seperti Yasin saat Kamis sore–Jumat, Puasa Senin–Kamis saat menjelang & harinya, Dzikir Pagi/Petang, dan Amalan Malam)'
+    ]
+  },
+  {
     version: '3.96',
     date: '20 Desember 2026',
     title: 'Ketuk di Mana Saja & Konfirmasi Ulangi Dzikir',

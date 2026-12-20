@@ -601,6 +601,29 @@ html.is-android[data-theme='pink'][data-mode='dark'] {
   contain: layout style paint;
 }
 
+@keyframes fullscreenRippleAndroid {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.04);
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1.06);
+    opacity: 0;
+  }
+}
+
+.fullscreen-ripple-android {
+  animation: fullscreenRippleAndroid 1050ms cubic-bezier(0.18, 0.86, 0.32, 1) forwards;
+  will-change: transform, opacity;
+  contain: layout style paint;
+}
+
+.fullscreen-ripple-android-milestone {
+  animation: fullscreenRippleAndroid 1320ms cubic-bezier(0.18, 0.86, 0.32, 1) forwards;
+  will-change: transform, opacity;
+  contain: layout style paint;
+}
+
 .is-android [class*="overflow-y-auto"] {
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;

@@ -282,11 +282,11 @@ export default function PrayerScheduleWidget({
 
           {/* Right: Vertical Rule + Italic Quote + Smooth Sparkle Ornament Divider */}
           <div
-            className="hidden min-[345px]:flex flex-col items-center justify-center pl-2.5 sm:pl-3 border-l max-w-[106px] sm:max-w-[116px] shrink-0"
+            className="hidden min-[345px]:flex flex-col items-start justify-center pl-2.5 sm:pl-3 border-l max-w-[106px] sm:max-w-[116px] shrink-0"
             style={{ borderColor: 'var(--divider-color)' }}
           >
             <p
-              className="text-[11px] sm:text-[11.5px] italic text-center leading-snug font-medium"
+              className="text-[11px] sm:text-[11.5px] italic text-left leading-snug font-medium"
               style={{ color: 'var(--text-secondary)' }}
             >
               {upcomingPrayer.quote}

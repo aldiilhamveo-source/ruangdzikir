@@ -404,7 +404,7 @@ export default function DzikirView({
           {selectedSection.bacaanList && selectedSection.bacaanList.length > 0 && (
             <div className="flex flex-col gap-4">
               <h3 className="text-[10.5px] font-extrabold uppercase tracking-widest pl-1" style={{ color: 'var(--text-secondary)' }}>
-                Bacaan & Makna Sholat
+                {selectedSection.bacaanTitle || 'Bacaan & Makna Sholat'}
               </h3>
               <div className="flex flex-col gap-4">
                 {selectedSection.bacaanList.map((item, idx) => {
@@ -765,9 +765,16 @@ export default function DzikirView({
                   >
                     <div className="flex-1 min-w-0 flex items-center gap-3.5 text-left">
                       <GlassIconBadge size="md">
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.1" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                        </svg>
+                        {item.icon === 'droplets' ? (
+                          <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.1" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 3.5c0 0-6 6.4-6 10.7a6 6 0 1 0 12 0C18 9.9 12 3.5 12 3.5Z" />
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M9.5 15.2a2.8 2.8 0 0 0 2.8 2.5" opacity="0.7" />
+                          </svg>
+                        ) : (
+                          <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.1" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                          </svg>
+                        )}
                       </GlassIconBadge>
                       <div className="flex flex-col min-w-0">
                         <span className="font-extrabold text-sm tracking-tight leading-snug" style={{ color: 'var(--text-primary)' }}>{item.title}</span>

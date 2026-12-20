@@ -2,8 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { MotionConfig } from 'motion/react';
 import { Home, BookOpen } from 'lucide-react';
 import { isAndroid } from './utils/platform';
+import { usePWAInstall } from './hooks/usePWAInstall';
 import Splash from './components/Splash';
 import Onboarding from './components/Onboarding';
+import PwaInstallGate from './components/PwaInstallGate';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { ActiveTab } from './types/appTypes';
 
@@ -33,12 +35,39 @@ import { shouldTriggerBaqarahReminder } from './utils/baqarahNightReminder';
 import { allDoaData } from './data/doaData';
 
 export default function App() {
+  const { isStandalone } = usePWAInstall();
+  const [previewBypassed, setPreviewBypassed] = useState(false);
   const [hasSeenSplash, setHasSeenSplash] = useState(false);
   const [hasSeenOnboarding, setHasSeenOnboarding] = useLocalStorage('ruangDzikir_onboardingCompleted', false);
   const [userName, setUserName] = useLocalStorage('ruangDzikir_userName', 'Aldi');
   const [themeColor, setThemeColor] = useLocalStorage<'blue' | 'pink'>('themeColor', 'blue');
   const [themeMode, setThemeMode] = useLocalStorage<'light' | 'dark' | 'auto'>('ruangDzikir_themeMode', 'auto');
   const [activeTab, setActiveTab] = useState<ActiveTab>('beranda');
+
+  const isEmbeddedPreview = (() => {
+    if (typeof window === 'undefined') return false;
+    const host = window.location.hostname;
+    const isDevHost = host === 'localhost' || host === '127.0.0.1' || host.endsWith('.run.app');
+    if (!isDevHost) return false;
+    try {
+      return window.self !== window.top;
+    } catch {
+      return true;
+    }
+  })();
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const queryTheme = params.get('theme');
+      if (queryTheme === 'pink' || queryTheme === 'blue') {
+        setThemeColor(queryTheme);
+      }
+    } catch {
+      // Ignore query parse error
+    }
+  }, []);
   const [selectedGlobalDoaId, setSelectedGlobalDoaId] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedNoteIdForEditor, setSelectedNoteIdForEditor] = useState<string | null>(null);
@@ -330,6 +359,19 @@ export default function App() {
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
+
+  if (!isStandalone && !previewBypassed) {
+    return (
+      <MotionConfig reducedMotion={isAndroid ? 'always' : 'user'}>
+        <PwaInstallGate
+          themeColor={themeColor}
+          setThemeColor={setThemeColor}
+          canBypassInEmbeddedPreview={isEmbeddedPreview}
+          onBypassPreview={() => setPreviewBypassed(true)}
+        />
+      </MotionConfig>
+    );
+  }
 
   if (!hasSeenSplash) {
     return <Splash themeColor={themeColor} onComplete={() => setHasSeenSplash(true)} />;

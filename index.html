@@ -59,8 +59,15 @@
     <script>
       (function() {
         try {
+          var urlParams = new URLSearchParams(window.location.search);
+          var queryTheme = urlParams.get('theme');
           var savedThemeColor = localStorage.getItem('themeColor');
-          var themeColor = savedThemeColor ? savedThemeColor.replace(/"/g, '') : 'blue';
+          var themeColor = (queryTheme === 'pink' || queryTheme === 'blue')
+            ? queryTheme
+            : (savedThemeColor ? savedThemeColor.replace(/"/g, '') : 'blue');
+          if (queryTheme === 'pink' || queryTheme === 'blue') {
+            localStorage.setItem('themeColor', JSON.stringify(queryTheme));
+          }
           var savedThemeMode = localStorage.getItem('ruangDzikir_themeMode');
           var themeMode = savedThemeMode ? savedThemeMode.replace(/"/g, '') : 'auto';
           
@@ -89,7 +96,19 @@
 
           var metaTheme = document.getElementById('theme-color-meta');
           if (metaTheme) {
-            metaTheme.setAttribute('content', isDark ? (themeColor === 'pink' ? '#16091A' : '#07122B') : (themeColor === 'pink' ? '#FFDDF0' : '#C7E0FF'));
+            metaTheme.setAttribute('content', isDark ? (themeColor === 'pink' ? '#16091A' : '#07122B') : (themeColor === 'pink' ? '#FCE4EF' : '#DCEBFF'));
+          }
+          var manifestLink = document.getElementById('pwa-manifest');
+          if (manifestLink) {
+            manifestLink.setAttribute('href', themeColor === 'pink' ? '/manifest-pink.json' : '/manifest-blue.json');
+          }
+          var appleIcon = document.getElementById('apple-touch-icon');
+          if (appleIcon) {
+            appleIcon.setAttribute('href', themeColor === 'pink' ? '/apple-touch-icon-pink.png' : '/apple-touch-icon.png');
+          }
+          var favIcon = document.getElementById('app-favicon');
+          if (favIcon) {
+            favIcon.setAttribute('href', themeColor === 'pink' ? '/icon-pink-192.svg' : '/icon-192.svg');
           }
         } catch (e) {}
       })();

@@ -210,7 +210,7 @@ export default function ProfilView({
     const shareData = {
       title: 'Ruang Dzikir',
       text: 'Aku lagi pakai Ruang Dzikir untuk membaca dzikir dan doa harian dengan lebih mudah. Coba juga ya:',
-      url: 'https://ruang-dzikir.vercel.app/',
+      url: 'https://ruangdzikir.vercel.app',
     };
 
     if (navigator.share) {
@@ -222,7 +222,7 @@ export default function ProfilView({
     } else {
       try {
         const fullShareText =
-          'Aku lagi pakai Ruang Dzikir untuk membaca dzikir dan doa harian dengan lebih mudah. Coba juga ya:\n\nhttps://ruang-dzikir.vercel.app/';
+          'Aku lagi pakai Ruang Dzikir untuk membaca dzikir dan doa harian dengan lebih mudah. Coba juga ya:\n\nhttps://ruangdzikir.vercel.app';
         await navigator.clipboard.writeText(fullShareText);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);

@@ -7,6 +7,15 @@ import { initPlatformOptimization } from './utils/platform.ts';
 // Initialize Android & PWA platform optimizations early
 initPlatformOptimization();
 
+// Capture beforeinstallprompt early so PwaInstallGate never misses it
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    (window as any).__deferredPwaPrompt = e;
+    window.dispatchEvent(new CustomEvent('pwa-install-prompt-ready'));
+  });
+}
+
 // Register Service Worker for PWA installability & non-intrusive update notification
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   let isRefreshing = false;

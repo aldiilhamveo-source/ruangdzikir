@@ -21,37 +21,37 @@ export const HABIT_DEFINITIONS: HabitDefinition[] = [
     id: 'puasa_senin_kamis',
     title: 'Puasa Senin–Kamis',
     question: 'Sedang rutin puasa Senin & Kamis?',
-    shortDesc: 'Tampilkan pengingat jadwal, sahur & waktu berbuka',
+    shortDesc: 'Pengingat sahur & buka puasa',
   },
   {
     id: 'dzikir_pagi_petang',
     title: 'Dzikir Pagi & Petang',
     question: 'Rutin dzikir pagi atau petang?',
-    shortDesc: 'Pintasan cepat sesuai waktu pagi & sore',
+    shortDesc: 'Tampil saat pagi & petang',
   },
   {
     id: 'rutin_yasin',
     title: 'Surah Yasin',
     question: 'Sering membaca Surah Yasin?',
-    shortDesc: 'Mudah dijangkau terutama saat malam Jumat',
+    shortDesc: 'Tampil Kamis sore & hari Jumat',
   },
   {
     id: 'rutin_waqiah',
     title: "Surah Al-Waqi'ah",
     question: "Membaca Al-Waqi'ah harian?",
-    shortDesc: 'Pintasan bacaan harian dari beranda',
+    shortDesc: 'Bacaan harian dari beranda',
   },
   {
     id: 'amalan_malam',
     title: 'Amalan Malam & Tahajud',
     question: 'Biasa mengamalkan ibadah malam?',
-    shortDesc: 'Doa tidur, witir, hingga tahajud',
+    shortDesc: 'Tampil malam hingga Subuh',
   },
   {
     id: 'dzikir_setelah_sholat',
     title: 'Dzikir Setelah Sholat',
     question: 'Biasa dzikir setelah sholat fardhu?',
-    shortDesc: 'Akses cepat panduan dzikir selesai sholat',
+    shortDesc: 'Panduan dzikir usai sholat',
   },
 ];
 
