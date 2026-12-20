@@ -393,7 +393,37 @@ export default function DzikirView({
                 <div key={idx} className="p-4.5 rounded-[22px] glass-card flex gap-3.5 text-left">
                   <GlassIconBadge size="sm" className="w-7 h-7 rounded-xl text-xs font-extrabold">{idx + 1}</GlassIconBadge>
                   <div className="flex flex-col gap-1 pr-1 flex-1 min-w-0">
-                    <h3 className="text-xs font-extrabold tracking-tight" style={{ color: 'var(--text-primary)' }}>{pt.title}</h3>
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="text-xs font-extrabold tracking-tight leading-snug" style={{ color: 'var(--text-primary)' }}>
+                        {pt.title}
+                      </h3>
+                      {pt.badge && (
+                        <span
+                          className="shrink-0 text-[10px] font-extrabold uppercase tracking-[0.06em] px-2 py-0.5 rounded-md border"
+                          style={
+                            pt.badge === 'Wajib'
+                              ? {
+                                  background: 'var(--primary-soft)',
+                                  borderColor: 'var(--glass-border-accent)',
+                                  color: 'var(--text-accent)',
+                                }
+                              : pt.badge === 'Sunnah'
+                              ? {
+                                  background: 'var(--glass-bg-subtle)',
+                                  borderColor: 'var(--divider-color)',
+                                  color: 'var(--text-secondary)',
+                                }
+                              : {
+                                  background: 'rgba(245, 158, 11, 0.12)',
+                                  borderColor: 'rgba(245, 158, 11, 0.28)',
+                                  color: '#D97706',
+                                }
+                          }
+                        >
+                          {pt.badge}
+                        </span>
+                      )}
+                    </div>
                     <p className="text-[12px] font-medium leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{pt.desc}</p>
                   </div>
                 </div>

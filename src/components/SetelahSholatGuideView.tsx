@@ -1,5 +1,12 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import {
+  motion,
+  AnimatePresence,
+  useMotionValue,
+  useSpring,
+  useTransform,
+  useAnimation,
+} from 'motion/react';
 import {
   RotateCcw,
   Play,
@@ -26,6 +33,16 @@ interface ScreenRipple {
   y: number;
   isComplete?: boolean;
 }
+
+const DOME_ARC_RADIUS = 92;
+const DOME_ARC_LENGTH = Math.PI * DOME_ARC_RADIUS;
+const ZEN_RING_SPRING = {
+  stiffness: 95,
+  damping: 24,
+  mass: 0.72,
+  restDelta: 0.0005,
+  restSpeed: 0.0005,
+};
 
 interface SetelahSholatGuideViewProps {
   onBack: () => void;
@@ -91,6 +108,33 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
 
   const nextRippleIdRef = useRef(1);
   const rippleTimersRef = useRef<Map<number, number>>(new Map());
+  const domeControls = useAnimation();
+  const prevStepIdRef = useRef(activeStep.id);
+
+  const counterProgressRatio = activeStep.type === 'counter'
+    ? Math.min(Math.max(currentCounterValue / activeStep.target, 0), 1)
+    : 1;
+
+  const targetArcProgress = useMotionValue(counterProgressRatio);
+  const smoothArcProgress = useSpring(targetArcProgress, ZEN_RING_SPRING);
+  const smoothArcDashOffset = useTransform(smoothArcProgress, (p) => {
+    const clamped = Math.min(1, Math.max(0, p));
+    return DOME_ARC_LENGTH * (1 - clamped);
+  });
+
+  useEffect(() => {
+    if (isAndroid) {
+      prevStepIdRef.current = activeStep.id;
+      return;
+    }
+    if (prevStepIdRef.current !== activeStep.id) {
+      prevStepIdRef.current = activeStep.id;
+      targetArcProgress.jump(counterProgressRatio);
+      smoothArcProgress.jump(counterProgressRatio);
+    } else {
+      targetArcProgress.set(counterProgressRatio);
+    }
+  }, [activeStep.id, counterProgressRatio, targetArcProgress, smoothArcProgress]);
 
   const clearRipples = () => {
     rippleTimersRef.current.forEach((timerId) => window.clearTimeout(timerId));
@@ -123,22 +167,38 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
     if (isPink) {
       return isDarkMode
         ? {
+            gradStart: '#FA73A0',
+            gradMid: '#F46595',
+            gradEnd: '#EC5588',
+            arcGlow: 'rgba(244, 101, 149, 0.30)',
             waveBorder: 'rgba(244, 101, 149, 0.44)',
             waveBandSoft: 'rgba(244, 101, 149, 0.16)',
           }
         : {
-            waveBorder: 'rgba(232, 74, 127, 0.30)',
-            waveBandSoft: 'rgba(232, 74, 127, 0.12)',
+            gradStart: '#F05E8F',
+            gradMid: '#E84A7F',
+            gradEnd: '#E24177',
+            arcGlow: 'rgba(232, 74, 127, 0.22)',
+            waveBorder: 'rgba(232, 74, 127, 0.28)',
+            waveBandSoft: 'rgba(232, 74, 127, 0.14)',
           };
     }
     return isDarkMode
       ? {
+          gradStart: '#5AA0FF',
+          gradMid: '#4E95FF',
+          gradEnd: '#3F88F7',
+          arcGlow: 'rgba(78, 149, 255, 0.30)',
           waveBorder: 'rgba(78, 149, 255, 0.44)',
           waveBandSoft: 'rgba(78, 149, 255, 0.16)',
         }
       : {
-          waveBorder: 'rgba(47, 124, 246, 0.30)',
-          waveBandSoft: 'rgba(47, 124, 246, 0.12)',
+          gradStart: '#3D88FA',
+          gradMid: '#2F7CF6',
+          gradEnd: '#2B74EE',
+          arcGlow: 'rgba(47, 124, 246, 0.22)',
+          waveBorder: 'rgba(47, 124, 246, 0.28)',
+          waveBandSoft: 'rgba(47, 124, 246, 0.14)',
         };
   }, [isPink, isDarkMode]);
 
@@ -172,6 +232,13 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
         triggerFeedback('tap');
       }
 
+      if (!isAndroid) {
+        domeControls.start({
+          scale: [1, 0.972, 1],
+          transition: { duration: 0.28, times: [0, 0.35, 1], ease: [0.22, 1, 0.36, 1] },
+        });
+      }
+
       const originX =
         typeof clientX === 'number' && clientX > 0
           ? clientX
@@ -186,7 +253,7 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
           : 560;
 
       const rippleId = nextRippleIdRef.current++;
-      const maxKeptPrev = isAndroid ? -1 : -4;
+      const maxKeptPrev = isAndroid ? -1 : -5;
       setScreenRipples((prev) => [
         ...prev.slice(maxKeptPrev),
         { id: rippleId, x: originX, y: originY, isComplete },
@@ -194,11 +261,11 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
 
       const cleanupMs = isAndroid
         ? isComplete
-          ? 1380
-          : 1120
+          ? 1350
+          : 1100
         : isComplete
-        ? 1900
-        : 1450;
+        ? 2750
+        : 2250;
 
       const timerId = window.setTimeout(() => {
         rippleTimersRef.current.delete(rippleId);
@@ -563,9 +630,9 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
               <div className="w-full h-1.5 bg-[var(--primary-soft)] rounded-full overflow-hidden">
                 <motion.div
                   className="h-full bg-gradient-blue-active rounded-full"
-                  initial={{ width: 0 }}
+                  initial={false}
                   animate={{ width: `${((currentStepIndex + 1) / totalSteps) * 100}%` }}
-                  transition={{ type: 'spring', stiffness: 90, damping: 18 }}
+                  transition={{ type: 'spring', ...ZEN_RING_SPRING }}
                 />
               </div>
             </div>
@@ -656,9 +723,8 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
 
             {/* Seamless Bottom Action Area with Sculpted Half-Circle Dome */}
             {activeStep.type === 'counter' ? (() => {
-              const innerArcRadius = 92;
-              const innerArcLength = Math.PI * innerArcRadius;
-              const innerArcOffset = innerArcLength * (1 - counterProgressPct / 100);
+              const staticArcOffset = DOME_ARC_LENGTH * (1 - counterProgressRatio);
+              const domeGradId = isPink ? 'dome-arc-grad-pink' : 'dome-arc-grad-blue';
 
               return (
                 <div className="shrink-0 w-full select-none relative overflow-visible z-20">
@@ -697,15 +763,16 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
 
                     {/* Center Sculpted Half-Circle Dome Tap Counter */}
                     <div className="relative flex-1 flex justify-center items-end min-w-0">
-                      <button
+                      <motion.button
                         type="button"
+                        animate={domeControls}
                         onClick={(e) => {
                           e.stopPropagation();
                           handleTapCounter(e.clientX, e.clientY);
                         }}
                         disabled={isCounterComplete}
                         aria-label={`Hitung dzikir ${activeStep.title}, saat ini ${currentCounterValue} dari ${activeStep.target}`}
-                        className="relative w-[216px] rounded-t-[108px] border-t border-x overflow-hidden flex flex-col items-center justify-end cursor-pointer origin-bottom active:scale-[0.97] transition-all duration-150 disabled:cursor-default focus-visible:ring-2 focus-visible:ring-[var(--primary)] z-20"
+                        className="relative w-[216px] rounded-t-[108px] border-t border-x overflow-hidden flex flex-col items-center justify-end cursor-pointer origin-bottom will-change-transform transition-colors duration-200 disabled:cursor-default focus-visible:ring-2 focus-visible:ring-[var(--primary)] z-20"
                         style={{
                           height: 'calc(116px + env(safe-area-inset-bottom, 0px))',
                           paddingBottom: 'calc(16px + env(safe-area-inset-bottom, 0px))',
@@ -720,53 +787,96 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
                         {!isCounterComplete && (
                           <span
                             aria-hidden="true"
-                            className="pointer-events-none absolute inset-0 transition-opacity duration-200"
+                            className="pointer-events-none absolute inset-0 transition-opacity duration-300"
                             style={{
                               background:
                                 'radial-gradient(circle at 50% 105%, var(--primary-soft) 0%, transparent 72%)',
-                              opacity: 0.35 + (counterProgressPct / 100) * 0.65,
+                              opacity: 0.35 + counterProgressRatio * 0.65,
                             }}
                           />
                         )}
 
-                        {/* Recessed Semicircular Progress Arc (neatly inset inside dome bezel) */}
+                        {/* Precision Smooth Luminous Semicircular Progress Arc (matches TasbihZenRipple spring physics) */}
                         <svg
                           aria-hidden="true"
-                          className="absolute inset-x-0 top-0 w-[216px] h-[116px] pointer-events-none"
+                          className="absolute inset-x-0 top-0 w-[216px] h-[116px] pointer-events-none overflow-visible"
                           viewBox="0 0 216 116"
                         >
+                          <defs>
+                            <linearGradient id={domeGradId} x1="0%" y1="100%" x2="100%" y2="0%">
+                              <stop offset="0%" stopColor={rippleColors.gradStart} />
+                              <stop offset="55%" stopColor={rippleColors.gradMid} />
+                              <stop offset="100%" stopColor={rippleColors.gradEnd} />
+                            </linearGradient>
+                          </defs>
+
+                          {/* Subtle frosted semicircular track */}
                           <path
                             d="M 16 106 A 92 92 0 0 1 200 106"
                             fill="none"
                             stroke={isCounterComplete ? 'rgba(255, 255, 255, 0.24)' : 'var(--primary-soft)'}
-                            strokeWidth="4.5"
+                            strokeWidth="5"
                             strokeLinecap="round"
                           />
-                          <path
-                            d="M 16 106 A 92 92 0 0 1 200 106"
-                            fill="none"
-                            stroke={isCounterComplete ? 'rgba(255, 255, 255, 0.94)' : 'var(--primary)'}
-                            strokeWidth="4.5"
-                            strokeLinecap="round"
-                            style={{
-                              strokeDasharray: innerArcLength,
-                              strokeDashoffset: innerArcOffset,
-                              transition: 'stroke-dashoffset 180ms cubic-bezier(0.16, 1, 0.3, 1)',
-                            }}
-                          />
+
+                          {/* Soft outer luminous glow stroke (iOS / desktop) */}
+                          {!isAndroid && !isCounterComplete && (
+                            <motion.path
+                              d="M 16 106 A 92 92 0 0 1 200 106"
+                              fill="none"
+                              stroke={rippleColors.arcGlow}
+                              strokeWidth="11"
+                              strokeLinecap="round"
+                              strokeDasharray={DOME_ARC_LENGTH}
+                              style={{ strokeDashoffset: smoothArcDashOffset }}
+                            />
+                          )}
+
+                          {/* Crisp active luminous arc */}
+                          {isAndroid ? (
+                            <path
+                              d="M 16 106 A 92 92 0 0 1 200 106"
+                              fill="none"
+                              stroke={isCounterComplete ? 'rgba(255, 255, 255, 0.94)' : `url(#${domeGradId})`}
+                              strokeWidth="5"
+                              strokeLinecap="round"
+                              strokeDasharray={DOME_ARC_LENGTH}
+                              strokeDashoffset={staticArcOffset}
+                              style={{ transition: 'stroke-dashoffset 220ms ease-out' }}
+                            />
+                          ) : (
+                            <motion.path
+                              d="M 16 106 A 92 92 0 0 1 200 106"
+                              fill="none"
+                              stroke={isCounterComplete ? 'rgba(255, 255, 255, 0.94)' : `url(#${domeGradId})`}
+                              strokeWidth="5"
+                              strokeLinecap="round"
+                              strokeDasharray={DOME_ARC_LENGTH}
+                              style={{ strokeDashoffset: smoothArcDashOffset }}
+                            />
+                          )}
                         </svg>
 
                         {/* Counter Value & Calm Target Sub-label */}
-                        <motion.span
-                          key={`${activeStep.id}-${currentCounterValue}`}
-                          initial={{ scale: 0.9, opacity: 0.72 }}
-                          animate={{ scale: 1, opacity: 1 }}
-                          transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
-                          className="text-[40px] font-extrabold leading-none tabular-nums relative z-10 tracking-tight"
-                          style={{ color: isCounterComplete ? '#FFFFFF' : 'var(--text-primary)' }}
-                        >
-                          {currentCounterValue}
-                        </motion.span>
+                        {isAndroid ? (
+                          <span
+                            className="text-[40px] font-extrabold leading-none tabular-nums relative z-10 tracking-tight"
+                            style={{ color: isCounterComplete ? '#FFFFFF' : 'var(--text-primary)' }}
+                          >
+                            {currentCounterValue}
+                          </span>
+                        ) : (
+                          <motion.span
+                            key={`${activeStep.id}-${currentCounterValue}`}
+                            initial={{ opacity: 0.65, y: 2, scale: 0.96 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                            className="text-[40px] font-extrabold leading-none tabular-nums relative z-10 tracking-tight"
+                            style={{ color: isCounterComplete ? '#FFFFFF' : 'var(--text-primary)' }}
+                          >
+                            {currentCounterValue}
+                          </motion.span>
+                        )}
 
                         <span
                           className="text-[11px] font-bold tracking-wide mt-1.5 relative z-10 flex items-center gap-1"
@@ -789,7 +899,7 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
                             `dari ${activeStep.target}×`
                           )}
                         </span>
-                      </button>
+                      </motion.button>
                     </div>
 
                     {/* Right Floating Circular Next ('>') Button */}
@@ -1061,20 +1171,20 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
               {screenRipples.map((r) => (
                 <motion.div
                   key={r.id}
-                  initial={{ scale: 0.03, opacity: r.isComplete ? 0.94 : 0.78 }}
-                  animate={{ scale: r.isComplete ? 1.12 : 1.0, opacity: 0 }}
+                  initial={{ scale: 0.11, opacity: r.isComplete ? 0.92 : 0.76 }}
+                  animate={{ scale: r.isComplete ? 1.15 : 1.0, opacity: 0 }}
                   exit={{ opacity: 0 }}
                   transition={{
-                    duration: r.isComplete ? 1.8 : 1.35,
+                    duration: r.isComplete ? 2.5 : 2.05,
                     ease: [0.16, 0.88, 0.32, 1],
                   }}
-                  className="pointer-events-none absolute w-[220vmax] h-[220vmax] rounded-full will-change-transform"
+                  className="pointer-events-none absolute w-[175vmax] h-[175vmax] rounded-full will-change-transform"
                   style={{
                     left: r.x,
                     top: r.y,
-                    marginLeft: '-110vmax',
-                    marginTop: '-110vmax',
-                    background: `radial-gradient(circle, transparent 54%, ${rippleColors.waveBandSoft} 62%, ${rippleColors.waveBorder} 67.5%, ${rippleColors.waveBandSoft} 71%, transparent 75%)`,
+                    marginLeft: '-87.5vmax',
+                    marginTop: '-87.5vmax',
+                    background: `radial-gradient(circle, transparent 58%, ${rippleColors.waveBandSoft} 64%, ${rippleColors.waveBorder} 68.5%, ${rippleColors.waveBandSoft} 71%, transparent 74%)`,
                   }}
                 />
               ))}

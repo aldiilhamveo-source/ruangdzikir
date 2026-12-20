@@ -14,6 +14,25 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.102',
+    date: '20 Desember 2026',
+    title: 'Tampilan Garis Progres Dzikir Lebih Bersih',
+    category: 'Perbaikan',
+    changes: [
+      'Menghapus titik bulat kecil pada garis lengkung progres tasbih Dzikir Setelah Sholat agar tampil lebih bersih'
+    ]
+  },
+  {
+    version: '3.101',
+    date: '20 Desember 2026',
+    title: 'Label Wajib & Sunnah Wudhu serta Animasi Riak & Garis Halus',
+    category: 'Pembaruan',
+    changes: [
+      'Menambahkan keterangan Wajib dan Sunnah pada setiap langkah di panduan Tata Cara Berwudhu Lengkap',
+      'Memperhalus efek riak air serta garis progres lengkung dan langkah pada Dzikir Setelah Sholat agar mengalir selembut halaman Tasbih utama'
+    ]
+  },
+  {
     version: '3.100',
     date: '20 Desember 2026',
     title: 'Tampilan Halaman Pemasangan Lebih Bersih',

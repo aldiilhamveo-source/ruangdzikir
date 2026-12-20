@@ -12,7 +12,7 @@ export interface MemahamiSholatSection {
   subtitle: string;
   icon: string; // Tailwind icon or custom description
   intro: string;
-  bulletPoints?: { title: string; desc: string }[];
+  bulletPoints?: { title: string; desc: string; badge?: 'Wajib' | 'Sunnah' | 'Penting' }[];
   bacaanTitle?: string;
   bacaanList?: SholatBacaanItem[];
   closing?: string;
@@ -22,48 +22,63 @@ export const memahamiSholatData: MemahamiSholatSection[] = [
   {
     id: "tata-cara-wudhu",
     title: "Tata Cara Berwudhu Lengkap",
-    subtitle: "Urutan wudhu yang benar, niat, doa setelah wudhu, dan hal yang membatalkannya.",
+    subtitle: "Urutan wudhu yang benar beserta hukum Wajib & Sunnah, niat, doa setelah wudhu, dan pembatalnya.",
     icon: "droplets",
     intro: "Wudhu adalah syarat sah sholat sekaligus cara membersihkan diri secara lahir dan batin sebelum menghadap Allah SWT. Pastikan air yang digunakan suci dan menyucikan, lalu ikuti urutan berikut dengan tenang dan tertib.",
     bulletPoints: [
       {
-        title: "Niat di Dalam Hati & Membaca Basmalah",
-        desc: "Hadirkan niat ikhlas dalam hati untuk menghilangkan hadats kecil karena Allah SWT, lalu awali dengan membaca Bismillahirrahmanirrahim."
+        title: "Membaca Basmalah",
+        badge: "Sunnah",
+        desc: "Awali wudhu dengan membaca Bismillahirrahmanirrahim agar setiap langkah ibadah bernilai keberkahan."
       },
       {
         title: "Mencuci Kedua Telapak Tangan (3x)",
+        badge: "Sunnah",
         desc: "Basuh kedua telapak tangan hingga pergelangan sebanyak 3 kali sambil menyela-nyela jari-jemari, dimulai dari tangan kanan lalu tangan kiri."
       },
       {
         title: "Berkumur & Membersihkan Hidung (3x)",
+        badge: "Sunnah",
         desc: "Berkumur untuk membersihkan mulut, lalu hirup air sedikit ke rongga hidung (istinsyaq) dan keluarkan kembali (istintsar) sebanyak 3 kali."
       },
       {
-        title: "Membasuh Seluruh Wajah (3x) — Rukun Wudhu",
-        desc: "Basuh wajah secara merata dari batas tumbuhnya rambut di dahi hingga bawah dagu, dan dari telinga kanan sampai telinga kiri. Sertakan niat wudhu di hati saat basuhan pertama."
+        title: "Niat Wudhu & Membasuh Seluruh Wajah (3x)",
+        badge: "Wajib",
+        desc: "Hadirkan niat wudhu di dalam hati saat air pertama kali menyentuh wajah, lalu basuh wajah secara merata dari batas tumbuhnya rambut di dahi hingga bawah dagu, dan dari telinga kanan ke telinga kiri (1x wajib, 3x sunnah)."
       },
       {
-        title: "Membasuh Kedua Tangan Hingga Siku (3x) — Rukun Wudhu",
+        title: "Membasuh Kedua Tangan Hingga Siku (3x)",
+        badge: "Wajib",
         desc: "Basuh tangan kanan mulai dari ujung jari hingga melewati siku sambil menyela jari-jemari agar air merata, kemudian ulangi hal yang sama pada tangan kiri."
       },
       {
-        title: "Mengusap Sebagian atau Seluruh Kepala (1x) — Rukun Wudhu",
+        title: "Mengusap Sebagian atau Seluruh Kepala (1x)",
+        badge: "Wajib",
         desc: "Basahi kedua telapak tangan dengan air baru, lalu usapkan dari depan kepala (batas rambut) ke belakang hingga tengkuk, kemudian usap kembali ke depan."
       },
       {
         title: "Mengusap Kedua Telinga (1x)",
+        badge: "Sunnah",
         desc: "Gunakan jari telunjuk untuk mengusap bagian dalam lekukan daun telinga dan ibu jari untuk mengusap bagian luar belakang telinga secara bersamaan."
       },
       {
-        title: "Membasuh Kedua Kaki Hingga Mata Kaki (3x) — Rukun Wudhu",
+        title: "Membasuh Kedua Kaki Hingga Mata Kaki (3x)",
+        badge: "Wajib",
         desc: "Basuh kaki kanan mulai dari ujung jari hingga melewati mata kaki sambil menyela sela-sela jari kaki menggunakan jari kelingking, lalu lanjutkan dengan kaki kiri."
       },
       {
-        title: "Tertib & Berurutan (Muwalah) — Rukun Wudhu",
-        desc: "Lakukan seluruh rukun wudhu sesuai urutan tanpa melompati bagian wajib dan tanpa jeda waktu terlalu lama hingga anggota sebelumnya mengering, lalu tutup dengan doa setelah wudhu."
+        title: "Tertib & Berurutan",
+        badge: "Wajib",
+        desc: "Kerjakan seluruh rukun wudhu secara berurutan dari awal hingga akhir tanpa melompati bagian wajib dan tanpa jeda terlalu lama."
+      },
+      {
+        title: "Membaca Doa Setelah Wudhu",
+        badge: "Sunnah",
+        desc: "Selesai berwudhu, disunnahkan menghadap kiblat sambil membaca syahadat dan doa setelah wudhu."
       },
       {
         title: "Hal-Hal yang Membatalkan Wudhu",
+        badge: "Penting",
         desc: "Wudhu batal apabila keluar sesuatu dari qubul/dubur (seperti buang angin, buang air kecil/besar), tidur nyenyak dalam posisi tidak duduk mantap, hilang akal (pingsan/mabuk), menyentuh kemaluan langsung dengan telapak tangan tanpa penghalang, atau bersentuhan kulit lawan jenis non-mahram menurut mazhab Syafi'i."
       }
     ],
