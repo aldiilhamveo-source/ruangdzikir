@@ -1780,3 +1780,44 @@ button, select, a, div {
     transform: scale(1);
   }
 }
+
+/* ============================================================================
+   HOME CUSTOM WIDGET EDIT MODE — LIGHTWEIGHT ONE-SHOT TRANSITIONS
+   ============================================================================ */
+@keyframes hwControlPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.76) translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes hwCardPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.hw-control-pop-in {
+  animation: hwControlPopIn 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hw-card-pop-in {
+  animation: hwCardPopIn 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-control-pop-in,
+  .hw-card-pop-in {
+    animation: none !important;
+  }
+}
+

@@ -14,6 +14,17 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.113',
+    date: '20 Desember 2026',
+    title: 'Bagian Widget Tersimpan & Transisi Halus Mode Edit',
+    category: 'Pembaruan',
+    changes: [
+      'Menambahkan bagian khusus "Widget Tersimpan" di bagian paling atas panel Tambah Widget Lainnya agar setiap widget yang dihapus lewat tombol X (seperti Ruang Hati) otomatis tersimpan rapi dan dapat dipasang kembali ke posisi semula dengan 1 ketukan',
+      'Menampilkan indikator jumlah widget tersimpan pada tombol "+ Tambah Widget Lainnya" saat mode edit aktif',
+      'Menambahkan transisi halus sekali jalan (tanpa efek goyangan) saat masuk/keluar mode edit, tombol kontrol muncul lembut, kartu menyusut halus saat dihapus, dan muncul lembut saat dipasang kembali'
+    ]
+  },
+  {
     version: '3.112',
     date: '20 Desember 2026',
     title: 'Penyempurnaan Mode Edit Widget: Geser Halus & Tombol X Flawless',

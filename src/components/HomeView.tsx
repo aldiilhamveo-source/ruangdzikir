@@ -49,11 +49,14 @@ import {
 } from '../utils/prayer';
 import {
   DEFAULT_HOME_WIDGET_LAYOUT,
+  DEFAULT_WIDGET_ID_SET,
   HOME_WIDGET_CATALOG,
   HomeWidgetId,
   HomeWidgetLayout,
+  SavedRemovedWidget,
   WidgetZone,
   addWidgetToLayout,
+  findWidgetPosition,
   getActiveWidgetIds,
   getWidgetMeta,
   isHajatWidgetId,
@@ -132,11 +135,16 @@ export default function HomeView({
     'ruangDzikir_homeWidgets_v1',
     DEFAULT_HOME_WIDGET_LAYOUT
   );
+  const [savedRemovedWidgets, setSavedRemovedWidgets] = useLocalStorage<SavedRemovedWidget[]>(
+    'ruangDzikir_savedWidgets_v1',
+    []
+  );
   const widgetLayout = sanitizeWidgetLayout(rawWidgetLayout);
   const [isEditMode, setIsEditMode] = useState(false);
   const [pickerMode, setPickerMode] = useState<'replace' | 'add' | null>(null);
   const [replacingWidgetId, setReplacingWidgetId] = useState<HomeWidgetId | null>(null);
   const [justResetLayout, setJustResetLayout] = useState(false);
+  const [recentlyAddedWidgetId, setRecentlyAddedWidgetId] = useState<HomeWidgetId | null>(null);
 
   const handleMoveWidgetToTarget = (sourceId: HomeWidgetId, targetId: HomeWidgetId) => {
     setRawWidgetLayout((prev) => moveWidgetToTarget(sanitizeWidgetLayout(prev), sourceId, targetId));
@@ -159,6 +167,13 @@ export default function HomeView({
   };
 
   const handleRemoveWidget = (id: HomeWidgetId) => {
+    const prevPos = findWidgetPosition(widgetLayout, id);
+    if (prevPos) {
+      setSavedRemovedWidgets([
+        { id, zone: prevPos.zone, index: prevPos.index },
+        ...savedRemovedWidgets.filter((item) => item.id !== id),
+      ]);
+    }
     captureLayoutPositions();
     setRawWidgetLayout(removeWidgetFromLayout(widgetLayout, id));
   };
@@ -175,11 +190,32 @@ export default function HomeView({
 
   const handleSelectPickerWidget = (chosenId: HomeWidgetId) => {
     captureLayoutPositions();
+    const activeSet = new Set(getActiveWidgetIds(widgetLayout));
+
     if (pickerMode === 'replace' && replacingWidgetId) {
+      // If replacing with a non-active widget, also remember the replaced widget in Widget Tersimpan
+      const prevPos = findWidgetPosition(widgetLayout, replacingWidgetId);
+      const nextSaved = savedRemovedWidgets.filter((item) => item.id !== chosenId);
+      if (!activeSet.has(chosenId) && prevPos) {
+        setSavedRemovedWidgets([
+          { id: replacingWidgetId, zone: prevPos.zone, index: prevPos.index },
+          ...nextSaved.filter((item) => item.id !== replacingWidgetId),
+        ]);
+      } else {
+        setSavedRemovedWidgets(nextSaved);
+      }
       setRawWidgetLayout(replaceOrSwapWidgetInLayout(widgetLayout, replacingWidgetId, chosenId));
     } else if (pickerMode === 'add') {
-      setRawWidgetLayout(addWidgetToLayout(widgetLayout, chosenId));
+      const savedRecord = savedRemovedWidgets.find((item) => item.id === chosenId);
+      setRawWidgetLayout(addWidgetToLayout(widgetLayout, chosenId, savedRecord));
+      setSavedRemovedWidgets(savedRemovedWidgets.filter((item) => item.id !== chosenId));
     }
+
+    setRecentlyAddedWidgetId(chosenId);
+    window.setTimeout(() => {
+      setRecentlyAddedWidgetId((curr) => (curr === chosenId ? null : curr));
+    }, 320);
+
     setPickerMode(null);
     setReplacingWidgetId(null);
   };
@@ -187,6 +223,7 @@ export default function HomeView({
   const handleResetDefaultWidgets = () => {
     captureLayoutPositions();
     setRawWidgetLayout(DEFAULT_HOME_WIDGET_LAYOUT);
+    setSavedRemovedWidgets([]);
     setJustResetLayout(true);
     window.setTimeout(() => {
       setJustResetLayout(false);
@@ -1654,6 +1691,7 @@ export default function HomeView({
                   widgetSize={meta.size}
                   isEditMode={isEditMode}
                   isDraggingSelf={activeDrag?.widgetId === widgetId}
+                  isJustAdded={recentlyAddedWidgetId === widgetId}
                   isDarkMode={isDarkMode}
                   onEnterEditMode={handleEnterEditMode}
                   onRemove={handleRemoveWidget}
@@ -1865,23 +1903,48 @@ export default function HomeView({
                 </div>
               )}
 
-              {/* Edit Mode: "+ Tambah Widget" button when hidden/bonus widgets exist */}
-              {isEditMode && hasHiddenWidgets && !isAllEmpty && (
-                <div className="mt-5 flex justify-center relative z-20">
-                  <button
-                    type="button"
-                    onClick={handleOpenAddWidget}
-                    className="w-full max-w-sm h-12 rounded-[20px] glass-card border-dashed flex items-center justify-center gap-2 text-[12.5px] font-extrabold tracking-tight cursor-pointer transition-transform active:scale-[0.98]"
-                    style={{
-                      color: 'var(--text-accent)',
-                      borderColor: 'var(--glass-border-accent)',
-                    }}
-                  >
-                    <Plus className="w-4 h-4" strokeWidth={2.5} />
-                    <span>Tambah Widget Lainnya</span>
-                  </button>
-                </div>
-              )}
+              {/* Edit Mode: "+ Tambah Widget Lainnya" button with saved widget count indicator */}
+              {isEditMode && hasHiddenWidgets && !isAllEmpty && (() => {
+                const activeSet = new Set(activeWidgetIds);
+                const savedIdSet = new Set<HomeWidgetId>();
+                savedRemovedWidgets.forEach((rec) => {
+                  if (!activeSet.has(rec.id)) savedIdSet.add(rec.id);
+                });
+                HOME_WIDGET_CATALOG.forEach((w) => {
+                  if (DEFAULT_WIDGET_ID_SET.has(w.id) && !activeSet.has(w.id)) {
+                    savedIdSet.add(w.id);
+                  }
+                });
+                const savedCount = savedIdSet.size;
+
+                return (
+                  <div className="mt-5 flex justify-center relative z-20 hw-card-pop-in">
+                    <button
+                      type="button"
+                      onClick={handleOpenAddWidget}
+                      className="w-full max-w-sm h-12 px-4 rounded-[20px] glass-card border-dashed flex items-center justify-center gap-2 text-[12.5px] font-extrabold tracking-tight cursor-pointer transition-transform active:scale-[0.98]"
+                      style={{
+                        color: 'var(--text-accent)',
+                        borderColor: 'var(--glass-border-accent)',
+                      }}
+                    >
+                      <Plus className="w-4 h-4 shrink-0" strokeWidth={2.5} />
+                      <span>Tambah Widget Lainnya</span>
+                      {savedCount > 0 && (
+                        <span
+                          className="ml-0.5 px-2 py-0.5 rounded-full text-[10.5px] font-extrabold"
+                          style={{
+                            background: 'var(--primary-soft)',
+                            color: 'var(--text-accent)',
+                          }}
+                        >
+                          {savedCount} tersimpan
+                        </span>
+                      )}
+                    </button>
+                  </div>
+                );
+              })()}
 
               {/* Lightweight Floating Drag Overlay (moved directly via DOM translate3d) */}
               {activeDrag && (
@@ -1892,7 +1955,7 @@ export default function HomeView({
                   style={{
                     width: `${activeDrag.width}px`,
                     height: `${activeDrag.height}px`,
-                    transform: `translate3d(${activeDrag.initialLeft}px, ${activeDrag.initialTop}px, 0) scale(1.025)`,
+                    transform: `translate3d(${activeDrag.initialLeft}px, ${activeDrag.initialTop}px, 0) scale(1.03)`,
                     boxShadow: isDarkMode
                       ? '0 22px 44px rgba(0, 0, 0, 0.55), 0 0 0 1.5px rgba(147, 197, 253, 0.45)'
                       : '0 22px 44px rgba(15, 23, 42, 0.18), 0 0 0 1.5px var(--primary-glow)',
@@ -1924,6 +1987,7 @@ export default function HomeView({
         mode={pickerMode}
         targetWidgetId={replacingWidgetId}
         layout={widgetLayout}
+        savedRemovedWidgets={savedRemovedWidgets}
         isDarkMode={isDarkMode}
         onSelect={handleSelectPickerWidget}
         onClose={() => {

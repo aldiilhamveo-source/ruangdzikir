@@ -487,15 +487,47 @@ export function moveWidgetToTarget(
   return next;
 }
 
+export interface SavedRemovedWidget {
+  id: HomeWidgetId;
+  zone: WidgetZone;
+  index: number;
+}
+
+export const DEFAULT_WIDGET_ID_SET = new Set<HomeWidgetId>([
+  ...DEFAULT_HOME_WIDGET_LAYOUT.left,
+  ...DEFAULT_HOME_WIDGET_LAYOUT.right,
+  ...DEFAULT_HOME_WIDGET_LAYOUT.bottom,
+]);
+
 export function addWidgetToLayout(
   layout: HomeWidgetLayout,
-  widgetId: HomeWidgetId
+  widgetId: HomeWidgetId,
+  savedRecord?: SavedRemovedWidget
 ): HomeWidgetLayout {
   if (getActiveWidgetIds(layout).includes(widgetId)) return layout;
+
   const meta = getWidgetMeta(widgetId);
-  const zone = meta.defaultZone;
+  const targetZone: WidgetZone = savedRecord?.zone || meta.defaultZone;
+  const nextZoneList = [...layout[targetZone]];
+
+  if (savedRecord && typeof savedRecord.index === 'number') {
+    const clampedIndex = Math.max(0, Math.min(savedRecord.index, nextZoneList.length));
+    nextZoneList.splice(clampedIndex, 0, widgetId);
+  } else {
+    // If it belongs to the default layout, try restoring near its original default index
+    const defaultList = DEFAULT_HOME_WIDGET_LAYOUT[targetZone];
+    const defaultIdx = defaultList.indexOf(widgetId);
+    if (defaultIdx !== -1) {
+      const clampedIndex = Math.max(0, Math.min(defaultIdx, nextZoneList.length));
+      nextZoneList.splice(clampedIndex, 0, widgetId);
+    } else {
+      nextZoneList.push(widgetId);
+    }
+  }
+
   return {
     ...layout,
-    [zone]: [...layout[zone], widgetId],
+    [targetZone]: nextZoneList,
   };
 }
+

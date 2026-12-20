@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { X, RefreshCw } from 'lucide-react';
 import { HomeWidgetId, WidgetSize } from './homeWidgetConfig';
 
@@ -16,6 +16,7 @@ interface EditableWidgetSlotProps {
   widgetSize: WidgetSize;
   isEditMode: boolean;
   isDraggingSelf: boolean;
+  isJustAdded?: boolean;
   isDarkMode: boolean;
   onEnterEditMode: () => void;
   onRemove: (id: HomeWidgetId) => void;
@@ -29,12 +30,13 @@ const ENTER_EDIT_LONG_PRESS_MS = 480;
 const EDIT_BODY_DRAG_HOLD_MS = 120;
 const MOVE_CANCEL_THRESHOLD_PX = 10;
 const MOUSE_DRAG_START_PX = 5;
+const REMOVE_EXIT_MS = 165;
 
 /**
  * Wraps any Beranda widget with:
  * - Scroll-safe long-press detection to enter Edit Mode.
- * - Calm static highlight in Edit Mode (no wiggle animation).
- * - Refined frosted-glass X (Hapus) and Ganti buttons with matching geometry.
+ * - Silky one-shot scale/focus transition into & out of Edit Mode (zero idle wiggle).
+ * - Smooth shrink-and-fade removal transition when tapping X, plus pop-in when restored.
  * - Direct drag-to-reorder anywhere on the card in Edit Mode (brief 120ms touch hold or mouse drag).
  */
 export const EditableWidgetSlot: React.FC<EditableWidgetSlotProps> = ({
@@ -43,6 +45,7 @@ export const EditableWidgetSlot: React.FC<EditableWidgetSlotProps> = ({
   widgetSize,
   isEditMode,
   isDraggingSelf,
+  isJustAdded = false,
   isDarkMode,
   onEnterEditMode,
   onRemove,
@@ -54,6 +57,7 @@ export const EditableWidgetSlot: React.FC<EditableWidgetSlotProps> = ({
   const slotRef = useRef<HTMLDivElement | null>(null);
   const enterEditTimerRef = useRef<number | null>(null);
   const bodyDragTimerRef = useRef<number | null>(null);
+  const removeTimerRef = useRef<number | null>(null);
   const startPosRef = useRef<{
     x: number;
     y: number;
@@ -61,6 +65,7 @@ export const EditableWidgetSlot: React.FC<EditableWidgetSlotProps> = ({
     pointerType: string;
   } | null>(null);
   const suppressNextClickRef = useRef<boolean>(false);
+  const [isRemoving, setIsRemoving] = useState(false);
 
   const isTile = widgetSize === 'tile';
 
@@ -77,12 +82,17 @@ export const EditableWidgetSlot: React.FC<EditableWidgetSlotProps> = ({
   };
 
   useEffect(() => {
-    return () => clearTimers();
+    return () => {
+      clearTimers();
+      if (removeTimerRef.current !== null) {
+        window.clearTimeout(removeTimerRef.current);
+      }
+    };
   }, []);
 
   const triggerDragNow = (pointerId: number, clientX: number, clientY: number) => {
     const el = slotRef.current;
-    if (!el) return;
+    if (!el || isRemoving) return;
     clearTimers();
     suppressNextClickRef.current = true;
     onStartDrag({
@@ -97,10 +107,26 @@ export const EditableWidgetSlot: React.FC<EditableWidgetSlotProps> = ({
     }, 350);
   };
 
+  const handleRemoveWithTransition = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    if (isRemoving) return;
+    setIsRemoving(true);
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try {
+        navigator.vibrate(10);
+      } catch {
+        // Ignore unsupported vibrate errors
+      }
+    }
+    removeTimerRef.current = window.setTimeout(() => {
+      onRemove(widgetId);
+    }, REMOVE_EXIT_MS);
+  };
+
   const handleBodyPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (isRemoving) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
 
-    // Ignore clicks originating from the floating edit action buttons
     const target = e.target as HTMLElement | null;
     if (target?.closest('[data-widget-action="true"]')) return;
 
@@ -113,7 +139,6 @@ export const EditableWidgetSlot: React.FC<EditableWidgetSlotProps> = ({
     };
 
     if (!isEditMode) {
-      // Long-press to enter Edit Mode (scroll-safe)
       enterEditTimerRef.current = window.setTimeout(() => {
         enterEditTimerRef.current = null;
         suppressNextClickRef.current = true;
@@ -132,8 +157,6 @@ export const EditableWidgetSlot: React.FC<EditableWidgetSlotProps> = ({
       return;
     }
 
-    // In Edit Mode on touch: brief 120ms hold anywhere on card picks it up to drag;
-    // quick vertical swipe before 120ms scrolls the page naturally.
     if (e.pointerType !== 'mouse') {
       const capturedPointerId = e.pointerId;
       const startX = e.clientX;
@@ -147,7 +170,7 @@ export const EditableWidgetSlot: React.FC<EditableWidgetSlotProps> = ({
 
   const handleBodyPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const start = startPosRef.current;
-    if (!start) return;
+    if (!start || isRemoving) return;
 
     const dx = Math.abs(e.clientX - start.x);
     const dy = Math.abs(e.clientY - start.y);
@@ -159,7 +182,6 @@ export const EditableWidgetSlot: React.FC<EditableWidgetSlotProps> = ({
       return;
     }
 
-    // In Edit Mode with mouse: moving > 5px starts drag immediately
     if (start.pointerType === 'mouse') {
       if (dx > MOUSE_DRAG_START_PX || dy > MOUSE_DRAG_START_PX) {
         triggerDragNow(e.pointerId, e.clientX, e.clientY);
@@ -167,7 +189,6 @@ export const EditableWidgetSlot: React.FC<EditableWidgetSlotProps> = ({
       return;
     }
 
-    // In Edit Mode with touch: moving before the 120ms hold cancels drag so user can scroll smoothly
     if (bodyDragTimerRef.current !== null && (dx > MOVE_CANCEL_THRESHOLD_PX || dy > MOVE_CANCEL_THRESHOLD_PX)) {
       clearTimers();
     }
@@ -190,7 +211,9 @@ export const EditableWidgetSlot: React.FC<EditableWidgetSlotProps> = ({
     <div
       ref={slotRef}
       data-widget-id={widgetId}
-      className={`relative select-none h-full ${isEditMode ? 'z-20' : 'z-10'} ${className}`}
+      className={`relative select-none h-full ${isEditMode ? 'z-20' : 'z-10'} ${
+        isJustAdded ? 'hw-card-pop-in' : ''
+      } ${className}`}
       onPointerDown={handleBodyPointerDown}
       onPointerMove={handleBodyPointerMove}
       onPointerUp={clearTimers}
@@ -200,14 +223,20 @@ export const EditableWidgetSlot: React.FC<EditableWidgetSlotProps> = ({
       }}
       onContextMenu={handleContextMenu}
     >
-      {/* Widget Content Container (calm static highlight in Edit Mode, no wiggle animation) */}
+      {/* Smooth One-Shot Focus Scale Wrapper (subtly pulls back in Edit Mode, shrinks softly on X) */}
       <div
         onClickCapture={handleClickCapture}
-        className={`relative h-full rounded-[22px] transition-opacity duration-150 ${
-          isEditMode && !isDraggingSelf ? 'cursor-grab active:cursor-grabbing' : ''
+        className={`relative h-full rounded-[22px] transition-[transform,opacity,box-shadow] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isEditMode && !isDraggingSelf && !isRemoving ? 'cursor-grab active:cursor-grabbing' : ''
         }`}
-        style={
-          isDraggingSelf
+        style={{
+          transform: isRemoving
+            ? 'scale(0.86)'
+            : isEditMode && !isDraggingSelf
+            ? 'scale(0.978)'
+            : 'scale(1)',
+          opacity: isRemoving ? 0 : 1,
+          ...(isDraggingSelf
             ? {
                 background: isDarkMode ? 'rgba(99, 130, 255, 0.08)' : 'var(--primary-soft)',
                 border: isDarkMode
@@ -220,11 +249,11 @@ export const EditableWidgetSlot: React.FC<EditableWidgetSlotProps> = ({
                   ? '0 0 0 1.5px rgba(255, 255, 255, 0.22)'
                   : '0 0 0 1.5px var(--primary-glow)',
               }
-            : undefined
-        }
+            : {}),
+        }}
       >
         <div
-          className={`h-full ${
+          className={`h-full transition-opacity duration-200 ${
             isDraggingSelf
               ? 'pointer-events-none opacity-20'
               : isEditMode
@@ -236,20 +265,17 @@ export const EditableWidgetSlot: React.FC<EditableWidgetSlotProps> = ({
         </div>
       </div>
 
-      {/* Edit Mode Floating Controls: Flawless Frosted X (Hapus) + Ganti */}
-      {isEditMode && !isDraggingSelf && (
+      {/* Edit Mode Floating Controls: Smooth Pop-In Frosted X (Hapus) + Ganti */}
+      {isEditMode && !isDraggingSelf && !isRemoving && (
         <>
           {/* Top-Left Flawless Frosted-Glass Remove (X) Button */}
           <button
             type="button"
             data-widget-action="true"
-            onClick={(e) => {
-              e.stopPropagation();
-              onRemove(widgetId);
-            }}
+            onClick={handleRemoveWithTransition}
             aria-label={`Hapus widget ${widgetTitle}`}
             title={`Hapus ${widgetTitle}`}
-            className={`absolute -top-2 -left-2 z-30 rounded-full flex items-center justify-center cursor-pointer backdrop-blur-md transition-all duration-150 hover:scale-105 active:scale-90 ${
+            className={`hw-control-pop-in absolute -top-2 -left-2 z-30 rounded-full flex items-center justify-center cursor-pointer backdrop-blur-md transition-transform duration-150 hover:scale-105 active:scale-90 ${
               isTile ? 'w-7 h-7' : 'w-7.5 h-7.5'
             }`}
             style={{
@@ -277,7 +303,7 @@ export const EditableWidgetSlot: React.FC<EditableWidgetSlotProps> = ({
               onRequestReplace(widgetId);
             }}
             aria-label={`Ganti widget ${widgetTitle}`}
-            className={`absolute -top-2 right-1.5 z-30 rounded-full inline-flex items-center gap-1 font-extrabold tracking-tight cursor-pointer backdrop-blur-md transition-all duration-150 hover:scale-[1.03] active:scale-95 whitespace-nowrap shrink-0 ${
+            className={`hw-control-pop-in absolute -top-2 right-1.5 z-30 rounded-full inline-flex items-center gap-1 font-extrabold tracking-tight cursor-pointer backdrop-blur-md transition-transform duration-150 hover:scale-[1.03] active:scale-95 whitespace-nowrap shrink-0 ${
               isTile ? 'h-7 px-2.5 text-[10.5px]' : 'h-7.5 px-3 text-[11px]'
             }`}
             style={{

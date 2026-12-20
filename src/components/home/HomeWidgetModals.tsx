@@ -27,12 +27,15 @@ import {
   ShieldCheck,
   Globe,
   Heart,
+  ArchiveRestore,
 } from 'lucide-react';
 import {
+  DEFAULT_WIDGET_ID_SET,
   HOME_WIDGET_CATALOG,
   HomeWidgetId,
   HomeWidgetLayout,
   HomeWidgetMeta,
+  SavedRemovedWidget,
   getActiveWidgetIds,
   getWidgetMeta,
   isDefaultWidgetLayout,
@@ -180,24 +183,28 @@ interface HomeWidgetPickerModalProps {
   mode: 'replace' | 'add' | null;
   targetWidgetId: HomeWidgetId | null;
   layout: HomeWidgetLayout;
+  savedRemovedWidgets: SavedRemovedWidget[];
   isDarkMode: boolean;
   onSelect: (chosenWidgetId: HomeWidgetId) => void;
   onClose: () => void;
 }
 
 /**
- * Clean bottom-sheet widget selector modal opened when tapping "Ganti" or "+ Tambah Widget".
+ * Clean bottom-sheet widget selector modal opened when tapping "Ganti" or "+ Tambah Widget Lainnya".
+ * Clearly separates "Widget Tersimpan" (removed/hidden widgets ready to restore) from bonus widgets.
  */
 export const HomeWidgetPickerModal: React.FC<HomeWidgetPickerModalProps> = ({
   mode,
   targetWidgetId,
   layout,
+  savedRemovedWidgets,
   isDarkMode,
   onSelect,
   onClose,
 }) => {
   const isOpen = mode !== null;
   const activeIds = getActiveWidgetIds(layout);
+  const activeSet = new Set<HomeWidgetId>(activeIds);
   const targetMeta = targetWidgetId ? getWidgetMeta(targetWidgetId) : null;
 
   const sortByMatchingSize = (list: HomeWidgetMeta[]) => {
@@ -209,13 +216,39 @@ export const HomeWidgetPickerModal: React.FC<HomeWidgetPickerModalProps> = ({
     });
   };
 
-  const availableWidgets = sortByMatchingSize(
-    HOME_WIDGET_CATALOG.filter((w) => !activeIds.includes(w.id))
+  // Build "Widget Tersimpan": explicitly removed widgets (most-recently removed first)
+  // plus any default Beranda widgets that are currently not active.
+  const savedOrderIds: HomeWidgetId[] = [];
+  const savedSeen = new Set<HomeWidgetId>();
+
+  for (const rec of savedRemovedWidgets) {
+    if (!activeSet.has(rec.id) && !savedSeen.has(rec.id)) {
+      savedSeen.add(rec.id);
+      savedOrderIds.push(rec.id);
+    }
+  }
+  for (const widget of HOME_WIDGET_CATALOG) {
+    if (
+      DEFAULT_WIDGET_ID_SET.has(widget.id) &&
+      !activeSet.has(widget.id) &&
+      !savedSeen.has(widget.id)
+    ) {
+      savedSeen.add(widget.id);
+      savedOrderIds.push(widget.id);
+    }
+  }
+
+  const savedWidgets = savedOrderIds.map((id) => getWidgetMeta(id));
+
+  // Bonus/additional widgets not active and not already listed under Widget Tersimpan
+  const extraWidgets = sortByMatchingSize(
+    HOME_WIDGET_CATALOG.filter((w) => !activeSet.has(w.id) && !savedSeen.has(w.id))
   );
+
   const swappableWidgets =
     mode === 'replace' && targetWidgetId
       ? sortByMatchingSize(
-          HOME_WIDGET_CATALOG.filter((w) => activeIds.includes(w.id) && w.id !== targetWidgetId)
+          HOME_WIDGET_CATALOG.filter((w) => activeSet.has(w.id) && w.id !== targetWidgetId)
         )
       : [];
 
@@ -301,18 +334,81 @@ export const HomeWidgetPickerModal: React.FC<HomeWidgetPickerModalProps> = ({
 
             {/* Scrollable Options */}
             <div className="flex-1 overflow-y-auto scrollbar-none p-4 flex flex-col gap-5">
-              {/* Section 1: Available / Hidden Widgets */}
-              {availableWidgets.length > 0 && (
+              {/* Section 1: Widget Tersimpan (Removed / Hidden Default Widgets) */}
+              {savedWidgets.length > 0 && (
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center justify-between px-1">
+                    <span
+                      className="inline-flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-left"
+                      style={{ color: 'var(--text-accent)' }}
+                    >
+                      <ArchiveRestore className="w-3.5 h-3.5" strokeWidth={2.3} />
+                      <span>Widget Tersimpan</span>
+                    </span>
+                    <span
+                      className="text-[10.5px] font-bold"
+                      style={{ color: 'var(--text-muted)' }}
+                    >
+                      {savedWidgets.length} tersimpan
+                    </span>
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    {savedWidgets.map((widget) => (
+                      <button
+                        key={widget.id}
+                        type="button"
+                        onClick={() => onSelect(widget.id)}
+                        className="w-full p-3.5 rounded-[20px] glass-card flex items-center justify-between gap-3 text-left cursor-pointer transition-transform active:scale-[0.985]"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <GlassIconBadge size="sm" accent>
+                            {renderWidgetIcon(widget.iconKey)}
+                          </GlassIconBadge>
+                          <div className="flex flex-col min-w-0">
+                            <span
+                              className="text-[13px] font-bold truncate"
+                              style={{ color: 'var(--text-primary)' }}
+                            >
+                              {widget.title}
+                            </span>
+                            <span
+                              className="text-[11px] font-medium truncate mt-0.5"
+                              style={{ color: 'var(--text-secondary)' }}
+                            >
+                              {widget.description}
+                            </span>
+                          </div>
+                        </div>
+
+                        <span
+                          className="h-7.5 px-3 rounded-full inline-flex items-center gap-1 text-[11px] font-extrabold shrink-0"
+                          style={{
+                            background: 'var(--primary-soft)',
+                            color: 'var(--text-accent)',
+                          }}
+                        >
+                          <Plus className="w-3.5 h-3.5" strokeWidth={2.5} />
+                          <span>{mode === 'replace' ? 'Pilih' : 'Pasang'}</span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Section 2: Widget Tambahan Lainnya (Bonus Widgets) */}
+              {extraWidgets.length > 0 && (
                 <div className="flex flex-col gap-2">
                   <span
                     className="text-[10.5px] font-extrabold uppercase tracking-[0.12em] px-1 text-left"
-                    style={{ color: 'var(--text-accent)' }}
+                    style={{ color: savedWidgets.length > 0 ? 'var(--text-secondary)' : 'var(--text-accent)' }}
                   >
-                    Pilihan Widget Tersedia
+                    Widget Tambahan Lainnya
                   </span>
 
                   <div className="flex flex-col gap-2">
-                    {availableWidgets.map((widget) => (
+                    {extraWidgets.map((widget) => (
                       <button
                         key={widget.id}
                         type="button"
@@ -354,7 +450,7 @@ export const HomeWidgetPickerModal: React.FC<HomeWidgetPickerModalProps> = ({
                 </div>
               )}
 
-              {/* Section 2: Swap with currently active widgets (only in replace mode) */}
+              {/* Section 3: Swap with currently active widgets (only in replace mode) */}
               {swappableWidgets.length > 0 && (
                 <div className="flex flex-col gap-2">
                   <span
@@ -409,7 +505,7 @@ export const HomeWidgetPickerModal: React.FC<HomeWidgetPickerModalProps> = ({
                 </div>
               )}
 
-              {availableWidgets.length === 0 && swappableWidgets.length === 0 && (
+              {savedWidgets.length === 0 && extraWidgets.length === 0 && swappableWidgets.length === 0 && (
                 <div className="py-8 text-center">
                   <p className="text-[13px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
                     Semua widget sudah ditampilkan di Beranda.
