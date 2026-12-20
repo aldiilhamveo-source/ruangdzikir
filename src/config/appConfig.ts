@@ -14,6 +14,126 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.96',
+    date: '20 Desember 2026',
+    title: 'Ketuk di Mana Saja & Konfirmasi Ulangi Dzikir',
+    category: 'Pembaruan',
+    changes: [
+      'Pada langkah dzikir berulang di Dzikir Setelah Sholat, sekarang bisa mengetuk area mana saja di layar untuk menghitung (kecuali tombol kembali, selanjutnya, dan ulangi)',
+      'Menambahkan pop-up konfirmasi sebelum mengulangi seluruh sesi dzikir setelah sholat dari awal agar progres tidak terhapus tanpa sengaja'
+    ]
+  },
+  {
+    version: '3.95',
+    date: '20 Desember 2026',
+    title: 'Kartu Dzikir Setelah Sholat Selalu Tampil di Waktunya',
+    category: 'Perbaikan',
+    changes: [
+      'Kartu ajakan dzikir setelah sholat kini tetap tampil sepanjang waktu sholat berlangsung hingga selesai dibaca, tidak lagi hilang setelah 90 menit',
+      'Menghapus bentuk segitiga kecil di atas kartu Jadwal Sholat agar tampilannya lebih bersih'
+    ]
+  },
+  {
+    version: '3.94',
+    date: '20 Desember 2026',
+    title: 'Desain Baru Tombol Dzikir & Warna Tema Lebih Seragam',
+    category: 'Pembaruan',
+    changes: [
+      'Menata ulang tombol hitung setengah lingkaran di Dzikir Setelah Sholat agar lebih rapi, menyatu dengan dasar layar, garis progres berada rapi di dalam, serta bereaksi lembut saat ditekan',
+      'Menyeragamkan warna biru dan pink di seluruh tampilan agar tidak lagi belang antara warna muda dan tua pada tombol, teks, garis progres, dan latar'
+    ]
+  },
+  {
+    version: '3.93',
+    date: '20 Desember 2026',
+    title: 'Ukuran Setengah Lingkaran Lebih Lega & Tombol Simetris',
+    category: 'Pembaruan',
+    changes: [
+      'Memperbesar tombol hitung setengah lingkaran di bagian bawah agar jauh lebih lega dan nyaman ditekan',
+      'Tombol lanjut di sebelah kanan khusus tampilan setengah lingkaran kini berupa ikon panah > simetris dengan tombol < di kiri'
+    ]
+  },
+  {
+    version: '3.92',
+    date: '20 Desember 2026',
+    title: 'Tombol Hitung Setengah Lingkaran di Bawah',
+    category: 'Pembaruan',
+    changes: [
+      'Tombol hitung dzikir setelah sholat kini berbentuk setengah lingkaran di tengah bawah dengan garis progres melengkung agar lebih nyaman ditekan tanpa perlu scroll'
+    ]
+  },
+  {
+    version: '3.91',
+    date: '20 Desember 2026',
+    title: 'Tombol Hitung Dzikir Menempel di Bawah',
+    category: 'Pembaruan',
+    changes: [
+      'Tombol hitung dzikir setelah sholat kini selalu menempel di bar bawah sejajar tombol lanjut dan kembali, jadi tidak perlu scroll untuk mengetuk hitungan',
+      'Dilengkapi garis progres tipis di atas tombol bawah dan tombol Ulangi ringkas di dalam kartu bacaan'
+    ]
+  },
+  {
+    version: '3.90',
+    date: '20 Desember 2026',
+    title: 'Kartu Setelah Sholat Lebih Ringkas',
+    category: 'Pembaruan',
+    changes: [
+      'Menghapus tulisan kecil di bagian atas kartu pengingat setelah sholat agar tampilan lebih bersih dan ringkas'
+    ]
+  },
+  {
+    version: '3.89',
+    date: '20 Desember 2026',
+    title: 'Desain Kartu Setelah Sholat Lebih Rapi & Tenang',
+    category: 'Pembaruan',
+    changes: [
+      'Menghapus ikon centang besar pada kartu pengingat setelah sholat di bagian atas beranda',
+      'Memperhalus tampilan kartu agar senada dengan kartu Jadwal Sholat, lengkap dengan tombol Mulai/Lanjut yang rapi'
+    ]
+  },
+  {
+    version: '3.88',
+    date: '20 Desember 2026',
+    title: 'Perbaikan Tombol Kembali, Kartu Progres & Checklist Lebih Lembut',
+    category: 'Perbaikan',
+    changes: [
+      'Memperbaiki tombol kembali (<) di halaman Dzikir Setelah Sholat dan halaman lain agar selalu langsung kembali dengan lancar',
+      'Kartu pengingat setelah sholat di paling atas kini tetap tampil lengkap dengan progres bacaan sampai seluruh dzikir selesai',
+      'Mempercantik lingkaran centang pada daftar kebiasaan dengan warna lembut senada tema tanpa garis tepi hitam'
+    ]
+  },
+  {
+    version: '3.87',
+    date: '20 Desember 2026',
+    title: 'Checklist Lebih Jelas & Kartu Setelah Sholat di Atas',
+    category: 'Pembaruan',
+    changes: [
+      'Lingkaran centang pada daftar kebiasaan dibuat lebih jelas dan mudah dilihat di mode terang maupun gelap',
+      'Pengingat "Baru selesai sholat..." kini muncul paling atas di atas kartu Jadwal Sholat, dan langsung hilang setelah diklik'
+    ]
+  },
+  {
+    version: '3.86',
+    date: '20 Desember 2026',
+    title: 'Daftar Kebiasaan & Beranda Menyesuaikan',
+    category: 'Fitur Baru',
+    changes: [
+      'Menambah pilihan checklist kebiasaan di awal (seperti Puasa Senin–Kamis, Dzikir Pagi & Petang, Yasin, Al-Waqi\'ah, Amalan Malam, dan Dzikir Setelah Sholat)',
+      'Beranda kini menyesuaikan dengan kebiasaanmu, lengkap dengan jadwal sahur/berbuka di hari puasa dan penanda selesai harian',
+      'Semua pilihan kebiasaan dapat diubah kapan saja lewat halaman Profil & Pengaturan'
+    ]
+  },
+  {
+    version: '3.85',
+    date: '20 Desember 2026',
+    title: 'Ukuran Huruf Sinkron & Pilihan Baca Lebih Fleksibel',
+    category: 'Pembaruan',
+    changes: [
+      'Ukuran huruf di Profil kini langsung tersambung ke semua bacaan termasuk Doa, Dzikir Setelah Sholat, Yasin, dan Al-Waqi\'ah',
+      'Kini bisa menampilkan atau menyembunyikan teks Latin dan Arti secara terpisah sesuai kenyamanan membaca'
+    ]
+  },
+  {
     version: '3.84',
     date: '20 Desember 2026',
     title: 'Gambar Kubah Lebih Ringan & Tenang',

@@ -59,8 +59,8 @@ export default function KiblatView({
   themeColor?: 'blue' | 'pink';
 }) {
   const isPink = themeColor === 'pink';
-  const accentHex = isPink ? '#F14379' : '#3484F7';
-  const accentLight = isPink ? '#FF8CB8' : '#7AB8FF';
+  const accentHex = isPink ? '#E84A7F' : '#2F7CF6';
+  const accentLight = isPink ? '#F05E8F' : '#3D88FA';
 
   const [userCoords, setUserCoords] = useLocalStorage<LocationCoords | null>(
     'ruangDzikir_userLocationCoords',

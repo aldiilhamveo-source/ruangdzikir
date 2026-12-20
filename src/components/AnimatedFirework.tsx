@@ -18,17 +18,17 @@ export const AnimatedFirework: React.FC<AnimatedFireworkProps> = ({
   // Palette tuned for subtle glow, high contrast in both light & dark modes
   const colors = isPink
     ? {
-        primary: isDark ? '#F472B6' : '#DB2777',
-        light: isDark ? '#FBCFE8' : '#F472B6',
-        spark: isDark ? '#FFFFFF' : '#FDA4AF',
-        glow: isDark ? 'rgba(244, 114, 182, 0.25)' : 'rgba(219, 39, 119, 0.15)',
+        primary: isDark ? '#F46595' : '#E84A7F',
+        light: isDark ? '#FA73A0' : '#F05E8F',
+        spark: isDark ? '#FFFFFF' : '#F48EB1',
+        glow: isDark ? 'rgba(244, 101, 149, 0.24)' : 'rgba(232, 74, 127, 0.16)',
         core: '#FFFFFF',
       }
     : {
-        primary: isDark ? '#60A5FA' : '#2563EB',
-        light: isDark ? '#93C5FD' : '#60A5FA',
-        spark: isDark ? '#FFFFFF' : '#93C5FD',
-        glow: isDark ? 'rgba(96, 165, 250, 0.25)' : 'rgba(37, 99, 235, 0.15)',
+        primary: isDark ? '#4E95FF' : '#2F7CF6',
+        light: isDark ? '#5AA0FF' : '#3D88FA',
+        spark: isDark ? '#FFFFFF' : '#7EB0FF',
+        glow: isDark ? 'rgba(78, 149, 255, 0.24)' : 'rgba(47, 124, 246, 0.16)',
         core: '#FFFFFF',
       };
 

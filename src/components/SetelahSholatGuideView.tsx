@@ -12,6 +12,7 @@ import {
   BookHeart,
 } from 'lucide-react';
 import { useLocalStorage } from '../hooks/useLocalStorage';
+import { normalizeFontSize } from '../hooks/useReadingPreferences';
 import { afterPrayerGuide } from '../data/afterPrayerData';
 import { triggerFeedback } from '../utils/feedback';
 import AppDetailHeader from './AppDetailHeader';
@@ -56,8 +57,9 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
   const currentCounterValue = counters[activeStep.id] || 0;
   const isCounterComplete = activeStep.type !== 'counter' || currentCounterValue >= activeStep.target;
 
-  // Font size setting (mirror from general preferences if available)
-  const [fontSize] = useLocalStorage<'small' | 'normal' | 'besar'>('ruangDzikir_fontSize', 'normal');
+  // Font size setting (synced with global reading preferences)
+  const [rawFontSize] = useLocalStorage<string>('ruangDzikir_fontSize', 'normal');
+  const fontSize = normalizeFontSize(rawFontSize);
 
   const [customDoa] = useLocalStorage<{
     title: string;
@@ -68,6 +70,8 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
   } | null>('ruangDzikir_customDoa', null);
 
   const [showCustomDoaPrompt, setShowCustomDoaPrompt] = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [tapPulse, setTapPulse] = useState(0);
 
   useEffect(() => {
     if (viewMode === 'completion' && customDoa && customDoa.showAfterDzikir && customDoa.title.trim() !== '') {
@@ -77,7 +81,7 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
 
   const getTextSizeClass = () => {
     if (fontSize === 'small') return 'text-[22px] text-center';
-    if (fontSize === 'besar') return 'text-[32px] text-center';
+    if (fontSize === 'large') return 'text-[32px] text-center';
     return 'text-[26px] text-center';
   };
 
@@ -85,6 +89,7 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
     const stepTarget = activeStep.target;
     if (currentCounterValue < stepTarget) {
       const newCount = currentCounterValue + 1;
+      setTapPulse((prev) => prev + 1);
       setCounters((prev) => ({
         ...prev,
         [activeStep.id]: newCount,
@@ -96,6 +101,15 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
         triggerFeedback('tap');
       }
     }
+  };
+
+  const handleGuideSurfaceClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (activeStep.type !== 'counter' || isCounterComplete) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('button, a, [data-no-tap-count="true"]')) return;
+    const selectedText = window.getSelection?.()?.toString().trim();
+    if (selectedText) return;
+    handleTapCounter();
   };
 
   const handleNextStep = () => {
@@ -250,11 +264,9 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
   const prayerContext = selectedPrayer ? getPrayerContextByName(selectedPrayer) : getCurrentPrayerContext();
   const prayerName = prayerContext.prayerName;
 
-  const ringRadius = 60;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringProgress = activeStep.type === 'counter'
-    ? Math.min(Math.max(currentCounterValue / activeStep.target, 0), 1)
-    : 1;
+  const counterProgressPct = activeStep.type === 'counter'
+    ? Math.min(Math.max((currentCounterValue / activeStep.target) * 100, 0), 100)
+    : 100;
 
   return (
     <div className="flex flex-col h-full overflow-hidden relative bg-transparent">
@@ -275,7 +287,7 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
         rightAction={
           <button
             type="button"
-            onClick={handleResetFull}
+            onClick={() => setShowResetConfirm(true)}
             aria-label="Ulangi sesi dzikir"
             title="Ulangi sesi"
             className="w-9 h-9 flex items-center justify-center rounded-full glass-subtle text-[var(--text-secondary)] hover:text-[var(--text-accent)] active:scale-95 transition-all cursor-pointer"
@@ -322,10 +334,10 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
                 {completedCount > 0 && (
                   <button
                     type="button"
-                    onClick={handleResetFull}
+                    onClick={() => setShowResetConfirm(true)}
                     className="text-[11px] px-3 py-1.5 font-bold text-[var(--text-accent)] bg-[var(--primary-soft)] border border-[var(--glass-border-accent)] rounded-full hover:opacity-85 active:scale-95 transition-all cursor-pointer"
                   >
-                    Reset
+                    Ulangi
                   </button>
                 )}
               </div>
@@ -427,16 +439,13 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -18 }}
             transition={{ duration: 0.22 }}
-            className="flex-1 flex flex-col min-h-0 overflow-hidden w-full relative"
+            onClick={handleGuideSurfaceClick}
+            className={`flex-1 flex flex-col min-h-0 overflow-hidden w-full relative ${
+              activeStep.type === 'counter' && !isCounterComplete ? 'cursor-pointer' : ''
+            }`}
           >
-            {/* Soft Progress Strip */}
-            <div
-              className="px-5 pt-3.5 pb-3 flex flex-col gap-2 shrink-0 select-none border-b"
-              style={{
-                background: 'var(--glass-bg-subtle)',
-                borderColor: 'var(--divider-color)',
-              }}
-            >
+            {/* Clean Progress Header (no competing background band) */}
+            <div className="px-5 pt-2 pb-2.5 flex flex-col gap-2 shrink-0 select-none">
               <div className="flex items-center justify-between text-[11px] font-bold tracking-[0.06em]">
                 <span className="text-[var(--text-accent)] uppercase">
                   Langkah {currentStepIndex + 1} dari {totalSteps}
@@ -455,14 +464,31 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
               </div>
             </div>
 
-            {/* Scrollable Body (Normal flex flow above shrink-0 action bar — nothing clipped!) */}
-            <div className="flex-1 min-h-0 overflow-y-auto scrollbar-none px-5 pt-4 pb-6 flex flex-col gap-5">
+            {/* Scrollable Body (generous bottom space clears the sculpted dome smoothly) */}
+            <div className="flex-1 min-h-0 overflow-y-auto scrollbar-none px-5 pt-2 pb-32 flex flex-col gap-5">
               {/* Single Unified Reading Card */}
               <GlassCard radius="24px" className="p-5 flex flex-col gap-4 shrink-0">
                 <div className="flex flex-col gap-1.5 text-left">
-                  <span className="text-[10px] font-bold text-[var(--text-accent)] uppercase tracking-[0.12em]">
-                    {activeStep.type === 'counter' ? `Berulang · Target ${activeStep.target}x` : 'Dibaca Sekali'}
-                  </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold text-[var(--text-accent)] uppercase tracking-[0.12em]">
+                      {activeStep.type === 'counter' ? `Berulang · Target ${activeStep.target}x` : 'Dibaca Sekali'}
+                    </span>
+                    {activeStep.type === 'counter' && currentCounterValue > 0 && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setCounters((prev) => ({ ...prev, [activeStep.id]: 0 }));
+                        }}
+                        className="inline-flex items-center gap-1 text-[10.5px] font-semibold cursor-pointer active:scale-95 transition-transform"
+                        style={{ color: 'var(--text-muted)' }}
+                        aria-label="Ulangi hitungan langkah ini"
+                      >
+                        <RotateCcw className="w-3 h-3" strokeWidth={2.2} />
+                        <span>Ulangi hitungan</span>
+                      </button>
+                    )}
+                  </div>
                   <h1 className="text-[18px] font-extrabold text-[var(--text-primary)] leading-snug tracking-tight">
                     {activeStep.title}
                   </h1>
@@ -511,150 +537,230 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
                   )}
                 </div>
               </GlassCard>
+            </div>
 
-              {/* Tactile Circular Counter */}
-              {activeStep.type === 'counter' && (
-                <div className="flex flex-col items-center gap-3 py-1 select-none shrink-0 w-full">
-                  <span className="text-[11px] font-semibold text-[var(--text-secondary)] tracking-wide">
-                    {isCounterComplete ? 'Target tercapai, silakan lanjut' : 'Ketuk lingkaran untuk menghitung'}
-                  </span>
+            {/* Seamless Bottom Action Area with Sculpted Half-Circle Dome */}
+            {activeStep.type === 'counter' ? (() => {
+              const innerArcRadius = 92;
+              const innerArcLength = Math.PI * innerArcRadius;
+              const innerArcOffset = innerArcLength * (1 - counterProgressPct / 100);
+
+              return (
+                <div className="shrink-0 w-full select-none relative overflow-visible z-20">
+                  {/* Soft Atmospheric Mist Fade (replaces harsh horizontal bar seam) */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 -top-10 bottom-0"
+                    style={{
+                      background:
+                        'linear-gradient(to top, var(--header-fade-bg) 32%, var(--header-fade-mid) 68%, transparent 100%)',
+                    }}
+                  />
+
+                  <div className="relative z-10 px-4 flex items-end justify-between gap-2">
+                    {/* Left Floating Circular Previous ('<') Button */}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handlePrevStep();
+                      }}
+                      disabled={currentStepIndex === 0}
+                      aria-label="Langkah sebelumnya"
+                      className="w-12 h-12 rounded-full border flex items-center justify-center shrink-0 transition-all cursor-pointer active:scale-[0.93] disabled:cursor-not-allowed z-30"
+                      style={{
+                        marginBottom: 'calc(16px + env(safe-area-inset-bottom, 0px))',
+                        background: 'var(--glass-bg-elevated)',
+                        borderColor: 'var(--glass-border)',
+                        boxShadow: 'var(--glass-shadow), var(--glass-inset)',
+                        color: currentStepIndex === 0 ? 'var(--text-muted)' : 'var(--text-primary)',
+                        opacity: currentStepIndex === 0 ? 0.42 : 1,
+                      }}
+                    >
+                      <ChevronLeft className="w-5 h-5" strokeWidth={2.3} />
+                    </button>
+
+                    {/* Center Sculpted Half-Circle Dome Tap Counter */}
+                    <div className="relative flex-1 flex justify-center items-end min-w-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleTapCounter();
+                        }}
+                        disabled={isCounterComplete}
+                        aria-label={`Hitung dzikir ${activeStep.title}, saat ini ${currentCounterValue} dari ${activeStep.target}`}
+                        className="relative w-[216px] rounded-t-[108px] border-t border-x overflow-hidden flex flex-col items-center justify-end cursor-pointer origin-bottom active:scale-[0.97] transition-all duration-150 disabled:cursor-default focus-visible:ring-2 focus-visible:ring-[var(--primary)] z-20"
+                        style={{
+                          height: 'calc(116px + env(safe-area-inset-bottom, 0px))',
+                          paddingBottom: 'calc(16px + env(safe-area-inset-bottom, 0px))',
+                          background: isCounterComplete ? 'var(--primary-gradient)' : 'var(--glass-bg-elevated)',
+                          borderColor: isCounterComplete ? 'rgba(255, 255, 255, 0.30)' : 'var(--glass-border)',
+                          boxShadow: isCounterComplete
+                            ? '0 -10px 30px -4px var(--primary-glow), inset 0 1px 0 rgba(255, 255, 255, 0.35)'
+                            : '0 -10px 28px -6px var(--primary-shadow), var(--glass-inset)',
+                        }}
+                      >
+                        {/* Subtle Inner Progress Glow */}
+                        {!isCounterComplete && (
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 transition-opacity duration-200"
+                            style={{
+                              background:
+                                'radial-gradient(circle at 50% 105%, var(--primary-soft) 0%, transparent 72%)',
+                              opacity: 0.35 + (counterProgressPct / 100) * 0.65,
+                            }}
+                          />
+                        )}
+
+                        {/* Tactile Tap Pulse Ripple (compositor-only) */}
+                        {tapPulse > 0 && !isCounterComplete && (
+                          <motion.span
+                            key={tapPulse}
+                            aria-hidden="true"
+                            initial={{ scale: 0.42, opacity: 0.34 }}
+                            animate={{ scale: 1.25, opacity: 0 }}
+                            transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+                            className="pointer-events-none absolute -bottom-10 w-36 h-36 rounded-full"
+                            style={{ background: 'var(--primary)' }}
+                          />
+                        )}
+
+                        {/* Recessed Semicircular Progress Arc (neatly inset inside dome bezel) */}
+                        <svg
+                          aria-hidden="true"
+                          className="absolute inset-x-0 top-0 w-[216px] h-[116px] pointer-events-none"
+                          viewBox="0 0 216 116"
+                        >
+                          <path
+                            d="M 16 106 A 92 92 0 0 1 200 106"
+                            fill="none"
+                            stroke={isCounterComplete ? 'rgba(255, 255, 255, 0.24)' : 'var(--primary-soft)'}
+                            strokeWidth="4.5"
+                            strokeLinecap="round"
+                          />
+                          <path
+                            d="M 16 106 A 92 92 0 0 1 200 106"
+                            fill="none"
+                            stroke={isCounterComplete ? 'rgba(255, 255, 255, 0.94)' : 'var(--primary)'}
+                            strokeWidth="4.5"
+                            strokeLinecap="round"
+                            style={{
+                              strokeDasharray: innerArcLength,
+                              strokeDashoffset: innerArcOffset,
+                              transition: 'stroke-dashoffset 180ms cubic-bezier(0.16, 1, 0.3, 1)',
+                            }}
+                          />
+                        </svg>
+
+                        {/* Counter Value & Calm Target Sub-label */}
+                        <motion.span
+                          key={`${activeStep.id}-${currentCounterValue}`}
+                          initial={{ scale: 0.9, opacity: 0.72 }}
+                          animate={{ scale: 1, opacity: 1 }}
+                          transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                          className="text-[40px] font-extrabold leading-none tabular-nums relative z-10 tracking-tight"
+                          style={{ color: isCounterComplete ? '#FFFFFF' : 'var(--text-primary)' }}
+                        >
+                          {currentCounterValue}
+                        </motion.span>
+
+                        <span
+                          className="text-[11px] font-bold tracking-wide mt-1.5 relative z-10 flex items-center gap-1"
+                          style={{
+                            color: isCounterComplete
+                              ? 'rgba(255, 255, 255, 0.92)'
+                              : currentCounterValue === 0
+                              ? 'var(--text-accent)'
+                              : 'var(--text-secondary)',
+                          }}
+                        >
+                          {isCounterComplete ? (
+                            <>
+                              <Check className="w-3.5 h-3.5" strokeWidth={2.8} />
+                              Selesai
+                            </>
+                          ) : currentCounterValue === 0 ? (
+                            `Ketuk layar · ${activeStep.target}×`
+                          ) : (
+                            `dari ${activeStep.target}×`
+                          )}
+                        </span>
+                      </button>
+                    </div>
+
+                    {/* Right Floating Circular Next ('>') Button */}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleNextStep();
+                      }}
+                      disabled={!isCounterComplete}
+                      aria-label={currentStepIndex === totalSteps - 1 ? 'Selesaikan dzikir' : 'Langkah berikutnya'}
+                      className={`w-12 h-12 rounded-full shrink-0 transition-all flex items-center justify-center cursor-pointer active:scale-[0.93] disabled:cursor-not-allowed z-30 ${
+                        isCounterComplete
+                          ? 'bg-gradient-blue-active text-white shadow-glow-blue border border-white/25'
+                          : 'border'
+                      }`}
+                      style={
+                        isCounterComplete
+                          ? { marginBottom: 'calc(16px + env(safe-area-inset-bottom, 0px))' }
+                          : {
+                              marginBottom: 'calc(16px + env(safe-area-inset-bottom, 0px))',
+                              background: 'var(--glass-bg-elevated)',
+                              borderColor: 'var(--glass-border)',
+                              boxShadow: 'var(--glass-shadow), var(--glass-inset)',
+                              color: 'var(--text-muted)',
+                              opacity: 0.48,
+                            }
+                      }
+                    >
+                      <ChevronRight className="w-5 h-5" strokeWidth={2.4} />
+                    </button>
+                  </div>
+                </div>
+              );
+            })() : (
+              <div
+                className="shrink-0 w-full select-none border-t relative z-20"
+                style={{
+                  paddingBottom: 'calc(14px + env(safe-area-inset-bottom))',
+                  background: 'var(--nav-bg)',
+                  borderColor: 'var(--divider-color)',
+                  backdropFilter: 'blur(20px)',
+                  WebkitBackdropFilter: 'blur(20px)',
+                }}
+              >
+                <div className="px-4 pt-3 flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={handlePrevStep}
+                    disabled={currentStepIndex === 0}
+                    className="flex-1 h-12 px-4 rounded-2xl border font-bold text-[13px] flex items-center justify-center gap-1 transition-all cursor-pointer active:scale-[0.98] disabled:cursor-not-allowed"
+                    style={{
+                      background: currentStepIndex === 0 ? 'var(--glass-bg-subtle)' : 'var(--glass-bg-elevated)',
+                      borderColor: 'var(--glass-border)',
+                      color: currentStepIndex === 0 ? 'var(--text-muted)' : 'var(--text-primary)',
+                      opacity: currentStepIndex === 0 ? 0.65 : 1,
+                    }}
+                  >
+                    <ChevronLeft className="w-4 h-4" strokeWidth={2.2} />
+                    Sebelumnya
+                  </button>
 
                   <button
                     type="button"
-                    onClick={handleTapCounter}
-                    aria-label={`Hitung dzikir ${activeStep.title}, saat ini ${currentCounterValue} dari ${activeStep.target}`}
-                    className="w-[148px] h-[148px] rounded-full relative flex flex-col items-center justify-center cursor-pointer active:scale-[0.94] transition-transform duration-100 mx-auto group focus:outline-none"
+                    onClick={handleNextStep}
+                    className="flex-[1.3] h-12 px-4 rounded-2xl font-bold text-[13px] transition-all flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] bg-gradient-blue-active text-white shadow-glow-blue border border-white/25"
                   >
-                    {/* Soft theme-aware radial halo */}
-                    <div
-                      className="absolute inset-0 rounded-full pointer-events-none transition-opacity duration-300"
-                      style={{
-                        boxShadow: isCounterComplete
-                          ? '0 0 28px var(--primary-glow)'
-                          : '0 8px 24px var(--primary-shadow)',
-                      }}
-                    />
-
-                    {/* Inner frosted disc */}
-                    <div
-                      className="absolute inset-[7px] rounded-full border pointer-events-none"
-                      style={{
-                        background: isCounterComplete ? 'var(--primary-soft)' : 'var(--glass-bg-elevated)',
-                        borderColor: isCounterComplete ? 'var(--glass-border-accent)' : 'var(--glass-border)',
-                        boxShadow: 'var(--glass-inset)',
-                      }}
-                    />
-
-                    {/* Progress Ring */}
-                    <svg
-                      className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none overflow-visible"
-                      viewBox="0 0 148 148"
-                    >
-                      <circle
-                        cx="74"
-                        cy="74"
-                        r={ringRadius}
-                        fill="none"
-                        stroke="var(--primary-soft)"
-                        strokeWidth="6"
-                      />
-                      <motion.circle
-                        cx="74"
-                        cy="74"
-                        r={ringRadius}
-                        fill="none"
-                        stroke="var(--primary)"
-                        strokeWidth="6"
-                        strokeLinecap="round"
-                        style={{ strokeDasharray: ringCircumference }}
-                        animate={{
-                          strokeDashoffset: ringCircumference * (1 - ringProgress),
-                        }}
-                        transition={{ type: 'spring', stiffness: 120, damping: 20 }}
-                      />
-                    </svg>
-
-                    <span className="text-[42px] font-extrabold text-[var(--text-primary)] tracking-tight leading-none tabular-nums z-10">
-                      {currentCounterValue}
-                    </span>
-                    <span className="text-[10.5px] font-bold text-[var(--text-accent)] mt-1.5 z-10 tracking-wide">
-                      Target {activeStep.target}x
-                    </span>
-                    <span className="text-[9px] font-semibold text-[var(--text-muted)] mt-0.5 z-10 flex items-center gap-1">
-                      {isCounterComplete ? (
-                        <>
-                          <Check className="w-3 h-3 text-[var(--text-accent)]" strokeWidth={2.5} />
-                          Selesai
-                        </>
-                      ) : (
-                        'Ketuk di sini'
-                      )}
-                    </span>
+                    <span>{currentStepIndex === totalSteps - 1 ? 'Selesaikan' : 'Lanjut'}</span>
+                    <ChevronRight className="w-4 h-4" strokeWidth={2.4} />
                   </button>
-
-                  {currentCounterValue > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setCounters((prev) => ({ ...prev, [activeStep.id]: 0 }))}
-                      className="text-[11px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-accent)] transition-colors cursor-pointer px-3 py-1"
-                    >
-                      Ulangi hitungan langkah ini
-                    </button>
-                  )}
                 </div>
-              )}
-            </div>
-
-            {/* Docked Bottom Action Bar (shrink-0 — NEVER overlaps counter!) */}
-            <div
-              className="shrink-0 w-full px-5 pt-3 flex items-center justify-between gap-3 select-none border-t"
-              style={{
-                paddingBottom: 'calc(16px + env(safe-area-inset-bottom))',
-                background: 'var(--nav-bg)',
-                borderColor: 'var(--divider-color)',
-                backdropFilter: 'blur(20px)',
-                WebkitBackdropFilter: 'blur(20px)',
-              }}
-            >
-              <button
-                type="button"
-                onClick={handlePrevStep}
-                disabled={currentStepIndex === 0}
-                className="flex-1 h-12 px-4 rounded-2xl border font-bold text-[13px] flex items-center justify-center gap-1 transition-all cursor-pointer active:scale-[0.98] disabled:cursor-not-allowed"
-                style={{
-                  background: currentStepIndex === 0 ? 'var(--glass-bg-subtle)' : 'var(--glass-bg-elevated)',
-                  borderColor: 'var(--glass-border)',
-                  color: currentStepIndex === 0 ? 'var(--text-muted)' : 'var(--text-primary)',
-                  opacity: currentStepIndex === 0 ? 0.65 : 1,
-                }}
-              >
-                <ChevronLeft className="w-4 h-4" strokeWidth={2.2} />
-                Sebelumnya
-              </button>
-
-              <button
-                type="button"
-                onClick={handleNextStep}
-                disabled={!isCounterComplete}
-                className={`flex-[1.3] h-12 px-4 rounded-2xl font-bold text-[13px] transition-all flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] disabled:cursor-not-allowed ${
-                  isCounterComplete
-                    ? 'bg-gradient-blue-active text-white shadow-glow-blue border border-white/25'
-                    : 'border'
-                }`}
-                style={
-                  isCounterComplete
-                    ? undefined
-                    : {
-                        background: 'var(--primary-soft)',
-                        borderColor: 'var(--glass-border)',
-                        color: 'var(--text-muted)',
-                      }
-                }
-              >
-                <span>{currentStepIndex === totalSteps - 1 ? 'Selesaikan' : 'Lanjut'}</span>
-                <ChevronRight className="w-4 h-4" strokeWidth={2.4} />
-              </button>
-            </div>
+              </div>
+            )}
           </motion.div>
         )}
 
@@ -822,6 +928,63 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
                 </motion.div>
               </div>
             )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Reset Full Session Confirmation Popup */}
+      <AnimatePresence>
+        {showResetConfirm && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => setShowResetConfirm(false)}
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-6 z-[110] pointer-events-auto select-none"
+          >
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0, y: 8 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.94, opacity: 0, y: 8 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="glass-panel rounded-[28px] p-6 max-w-sm w-full text-center flex flex-col gap-4"
+            >
+              <GlassIconBadge size="lg" className="mx-auto !rounded-full">
+                <RotateCcw className="w-6 h-6" strokeWidth={2} />
+              </GlassIconBadge>
+
+              <div className="flex flex-col gap-1.5">
+                <h3 className="text-[17px] font-extrabold text-[var(--text-primary)] tracking-tight">
+                  Ulangi Dzikir dari Awal?
+                </h3>
+                <p className="text-[12.5px] text-[var(--text-secondary)] leading-relaxed">
+                  Tindakan ini akan mengulangi seluruh panduan dzikir setelah sholat dari awal dan menghapus progres bacaan saat ini.
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-2.5 mt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleResetFull();
+                    setShowResetConfirm(false);
+                  }}
+                  className="w-full h-11 bg-gradient-blue-active text-white font-bold rounded-full shadow-glow-blue border border-white/25 transition-all text-[12.5px] cursor-pointer active:scale-[0.98]"
+                >
+                  Ya, Ulangi dari Awal
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowResetConfirm(false)}
+                  className="w-full h-11 glass-subtle text-[var(--text-secondary)] font-bold rounded-full transition-all text-[12.5px] cursor-pointer active:scale-[0.98]"
+                >
+                  Batal
+                </button>
+              </div>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>

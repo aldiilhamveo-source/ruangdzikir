@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Heart, Copy, Check, Share, Repeat } from 'lucide-react';
 import { DoaItem } from '../data/doaData';
 import { useLocalStorage } from '../hooks/useLocalStorage';
+import { useReadingPreferences, CanonicalFontSize } from '../hooks/useReadingPreferences';
 import { useWakeLock } from '../hooks/useWakeLock';
 import AppDetailHeader from './AppDetailHeader';
 import ReadingFinishButton from './ReadingFinishButton';
@@ -11,8 +12,14 @@ import { WakeLockControl } from './WakeLockControl';
 
 export default function DoaDetailView({ doa, onBack }: { doa: DoaItem; onBack: () => void }) {
   const [bookmarks, setBookmarks] = useLocalStorage<string[]>('ruangDzikir_bookmarks', []);
-  const [readingMode, setReadingMode] = useLocalStorage<'lengkap' | 'arab' | 'latin' | 'arti'>('ruangDzikir_readingMode', 'lengkap');
-  const [fontSize, setFontSize] = useLocalStorage<'small' | 'normal' | 'large'>('ruangDzikir_fontSize', 'normal');
+  const {
+    fontSize,
+    setFontSize,
+    showLatin,
+    toggleLatin,
+    showTranslation,
+    toggleTranslation,
+  } = useReadingPreferences();
   const wakeLock = useWakeLock();
   const [lastReadDate, setLastReadDate] = useLocalStorage<string>('ruangDzikir_lastReadDate', '');
   const [, setStreakCount] = useLocalStorage<number>('ruangDzikir_streakCount', 0);
@@ -76,17 +83,16 @@ export default function DoaDetailView({ doa, onBack }: { doa: DoaItem; onBack: (
     }
   };
 
-  const normalizedFontSize: 'small' | 'normal' | 'large' =
-    (fontSize as string) === 'besar' || fontSize === 'large'
-      ? 'large'
-      : fontSize === 'small'
-      ? 'small'
-      : 'normal';
-
   const getTextSizeClass = () => {
-    if (normalizedFontSize === 'small') return 'text-[22px] text-right';
-    if (normalizedFontSize === 'large') return 'text-[34px] text-right';
+    if (fontSize === 'small') return 'text-[22px] text-right';
+    if (fontSize === 'large') return 'text-[34px] text-right';
     return 'text-[28px] text-right';
+  };
+
+  const getBodySizeClass = () => {
+    if (fontSize === 'small') return 'text-[12.5px]';
+    if (fontSize === 'large') return 'text-[17px]';
+    return 'text-[14px]';
   };
 
   const categorySubtitle =
@@ -212,18 +218,58 @@ export default function DoaDetailView({ doa, onBack }: { doa: DoaItem; onBack: (
           )}
         </div>
 
-        {/* 4-way Reading Mode Toggle */}
-        <div className="w-full mb-3.5">
-          <GlassSegmentedControl
-            options={[
-              { value: 'arab', label: 'Arab' },
-              { value: 'latin', label: 'Latin' },
-              { value: 'arti', label: 'Arti' },
-              { value: 'lengkap', label: 'Lengkap' },
-            ]}
-            value={readingMode}
-            onChange={(val) => setReadingMode(val as 'lengkap' | 'arab' | 'latin' | 'arti')}
-          />
+        {/* Flexible Display Toggles: Show/Hide Latin & Arti */}
+        <div className="w-full mb-3.5 flex items-center justify-between gap-2 flex-wrap">
+          <span className="text-[10.5px] font-bold uppercase tracking-[0.12em]" style={{ color: 'var(--text-muted)' }}>
+            Tampilkan
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={toggleLatin}
+              aria-pressed={showLatin}
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[11.5px] font-bold border transition-all cursor-pointer active:scale-95"
+              style={
+                showLatin
+                  ? {
+                      background: 'var(--primary-soft)',
+                      borderColor: 'var(--glass-border-accent)',
+                      color: 'var(--text-accent)',
+                    }
+                  : {
+                      background: 'var(--glass-bg-subtle)',
+                      borderColor: 'var(--glass-border)',
+                      color: 'var(--text-muted)',
+                    }
+              }
+            >
+              <Check className={`w-3.5 h-3.5 transition-opacity ${showLatin ? 'opacity-100' : 'opacity-30'}`} strokeWidth={2.6} />
+              <span>Latin</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleTranslation}
+              aria-pressed={showTranslation}
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[11.5px] font-bold border transition-all cursor-pointer active:scale-95"
+              style={
+                showTranslation
+                  ? {
+                      background: 'var(--primary-soft)',
+                      borderColor: 'var(--glass-border-accent)',
+                      color: 'var(--text-accent)',
+                    }
+                  : {
+                      background: 'var(--glass-bg-subtle)',
+                      borderColor: 'var(--glass-border)',
+                      color: 'var(--text-muted)',
+                    }
+              }
+            >
+              <Check className={`w-3.5 h-3.5 transition-opacity ${showTranslation ? 'opacity-100' : 'opacity-30'}`} strokeWidth={2.6} />
+              <span>Arti</span>
+            </button>
+          </div>
         </div>
 
         {/* Compact Font Size & Wake Lock Controls */}
@@ -236,8 +282,8 @@ export default function DoaDetailView({ doa, onBack }: { doa: DoaItem; onBack: (
                 { value: 'normal', label: 'A' },
                 { value: 'large', label: 'A+' },
               ]}
-              value={normalizedFontSize}
-              onChange={(s) => setFontSize(s as 'small' | 'normal' | 'large')}
+              value={fontSize}
+              onChange={(s) => setFontSize(s as CanonicalFontSize)}
             />
           </div>
 
@@ -258,15 +304,13 @@ export default function DoaDetailView({ doa, onBack }: { doa: DoaItem; onBack: (
         )}
 
         <div className="flex flex-col gap-4">
-          {(readingMode === 'arab' || readingMode === 'lengkap') && (
-            <GlassCard radius="24px" className="px-6 pt-8 pb-7">
-              <p className={`arabic-text ${getTextSizeClass()} break-words`} style={{ color: 'var(--text-primary)' }}>
-                {doa.arabic}
-              </p>
-            </GlassCard>
-          )}
+          <GlassCard radius="24px" className="px-6 pt-8 pb-7">
+            <p className={`arabic-text ${getTextSizeClass()} break-words`} style={{ color: 'var(--text-primary)' }}>
+              {doa.arabic}
+            </p>
+          </GlassCard>
 
-          {(readingMode === 'latin' || readingMode === 'lengkap') && (
+          {showLatin && (
             <GlassCard radius="22px" className="flex flex-col gap-2 p-5 text-left">
               <span
                 className="text-[10px] font-extrabold uppercase tracking-[0.12em] w-fit"
@@ -275,9 +319,7 @@ export default function DoaDetailView({ doa, onBack }: { doa: DoaItem; onBack: (
                 Latin
               </span>
               <p
-                className={`latin-text italic leading-relaxed ${
-                  fontSize === 'small' ? 'text-[12.5px]' : fontSize === 'besar' ? 'text-[17px]' : 'text-[14px]'
-                }`}
+                className={`latin-text italic leading-relaxed ${getBodySizeClass()}`}
                 style={{ color: 'var(--text-primary)' }}
               >
                 {doa.latin}
@@ -285,7 +327,7 @@ export default function DoaDetailView({ doa, onBack }: { doa: DoaItem; onBack: (
             </GlassCard>
           )}
 
-          {(readingMode === 'arti' || readingMode === 'lengkap') && (
+          {showTranslation && (
             <GlassCard radius="22px" className="flex flex-col gap-2 p-5 text-left">
               <span
                 className="text-[10px] font-extrabold uppercase tracking-[0.12em] w-fit"
@@ -294,9 +336,7 @@ export default function DoaDetailView({ doa, onBack }: { doa: DoaItem; onBack: (
                 Arti
               </span>
               <p
-                className={`translation-text leading-relaxed ${
-                  fontSize === 'small' ? 'text-[12.5px]' : fontSize === 'besar' ? 'text-[17px]' : 'text-[14px]'
-                }`}
+                className={`translation-text leading-relaxed ${getBodySizeClass()}`}
                 style={{ color: 'var(--text-secondary)' }}
               >
                 {doa.translation}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { MotionConfig } from 'motion/react';
 import { Home, BookOpen } from 'lucide-react';
 import { isAndroid } from './utils/platform';
@@ -42,6 +42,14 @@ export default function App() {
   const [selectedGlobalDoaId, setSelectedGlobalDoaId] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedNoteIdForEditor, setSelectedNoteIdForEditor] = useState<string | null>(null);
+  const navStackRef = useRef<
+    Array<{
+      tab: ActiveTab;
+      doaId: string | null;
+      category: string | null;
+      noteId: string | null;
+    }>
+  >([]);
 
   const [systemIsDark, setSystemIsDark] = useState<boolean>(() => {
     if (typeof window !== 'undefined' && window.matchMedia) {
@@ -284,7 +292,7 @@ export default function App() {
 
     const themeHex = isDarkMode
       ? (themeColor === 'pink' ? '#16091A' : '#07122B')
-      : (themeColor === 'pink' ? '#FFDDF0' : '#C7E0FF');
+      : (themeColor === 'pink' ? '#FCE4EF' : '#DCEBFF');
 
     const manifestFile = themeColor === 'pink' ? '/manifest-pink.json' : '/manifest-blue.json';
     const iconFile = themeColor === 'pink' ? '/icon-pink-192.svg' : '/icon-192.svg';
@@ -341,10 +349,38 @@ export default function App() {
     );
   }
 
+  const pushCurrentToStack = () => {
+    const current = {
+      tab: activeTab,
+      doaId: selectedGlobalDoaId,
+      category: selectedCategory,
+      noteId: selectedNoteIdForEditor,
+    };
+    const last = navStackRef.current[navStackRef.current.length - 1];
+    if (
+      last &&
+      last.tab === current.tab &&
+      last.doaId === current.doaId &&
+      last.category === current.category &&
+      last.noteId === current.noteId
+    ) {
+      return;
+    }
+    navStackRef.current.push(current);
+    if (navStackRef.current.length > 30) {
+      navStackRef.current.shift();
+    }
+  };
+
   const navigateTo = (tab: string, category: string | null = null, pushHistory: boolean = true) => {
     const nextTab = tab as ActiveTab;
     if (pushHistory) {
-      window.history.pushState({ tab: nextTab, doaId: null, category, noteId: null }, '', window.location.href);
+      pushCurrentToStack();
+      try {
+        window.history.pushState({ tab: nextTab, doaId: null, category, noteId: null }, '', window.location.href);
+      } catch {
+        // Ignore history restrictions in sandboxed environments
+      }
     }
     setActiveTab(nextTab);
     setSelectedGlobalDoaId(null);
@@ -354,24 +390,60 @@ export default function App() {
 
   const handleOpenDoa = (id: string | null, pushHistory: boolean = true) => {
     if (pushHistory && id) {
-      window.history.pushState({ tab: activeTab, doaId: id, category: selectedCategory }, '', window.location.href);
+      pushCurrentToStack();
+      try {
+        window.history.pushState({ tab: activeTab, doaId: id, category: selectedCategory, noteId: null }, '', window.location.href);
+      } catch {
+        // Ignore history restrictions in sandboxed environments
+      }
     }
     setSelectedGlobalDoaId(id);
   };
 
   const handleOpenNoteEditor = (noteId?: string | null, pushHistory: boolean = true) => {
-    setSelectedNoteIdForEditor(noteId || null);
     if (pushHistory) {
-      window.history.pushState({ tab: 'editor-catatan', doaId: null, category: null, noteId: noteId || null }, '', window.location.href);
+      pushCurrentToStack();
+      try {
+        window.history.pushState({ tab: 'editor-catatan', doaId: null, category: null, noteId: noteId || null }, '', window.location.href);
+      } catch {
+        // Ignore history restrictions in sandboxed environments
+      }
     }
+    setSelectedNoteIdForEditor(noteId || null);
     setActiveTab('editor-catatan');
   };
 
   const handleSafeBack = (fallbackTab: string = 'beranda') => {
-    if (window.history.state && window.history.length > 1) {
-      window.history.back();
-    } else {
-      navigateTo(fallbackTab, null, false);
+    while (navStackRef.current.length > 0) {
+      const prev = navStackRef.current.pop()!;
+      const isSameView =
+        prev.tab === activeTab &&
+        prev.doaId === selectedGlobalDoaId &&
+        prev.category === selectedCategory &&
+        prev.noteId === selectedNoteIdForEditor;
+      if (!isSameView) {
+        setActiveTab(prev.tab);
+        setSelectedGlobalDoaId(prev.doaId);
+        setSelectedCategory(prev.category);
+        setSelectedNoteIdForEditor(prev.noteId);
+        try {
+          window.history.replaceState(prev, '', window.location.href);
+        } catch {
+          // Ignore history restrictions
+        }
+        return;
+      }
+    }
+
+    const fallback = fallbackTab as ActiveTab;
+    setActiveTab(fallback);
+    setSelectedGlobalDoaId(null);
+    setSelectedCategory(null);
+    setSelectedNoteIdForEditor(null);
+    try {
+      window.history.replaceState({ tab: fallback, doaId: null, category: null, noteId: null }, '', window.location.href);
+    } catch {
+      // Ignore history restrictions
     }
   };
 

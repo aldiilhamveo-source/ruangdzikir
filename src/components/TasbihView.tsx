@@ -81,8 +81,8 @@ export default function TasbihView({
 
   const isDarkMode = themeMode === 'dark' || (themeMode === 'auto' && systemDark);
   const isPink = themeColor === 'pink';
-  const primaryHex = isPink ? '#F14379' : '#3484F7';
-  const highlightHex = isPink ? '#FF91B5' : '#65B5FF';
+  const primaryHex = isPink ? (isDarkMode ? '#F46595' : '#E84A7F') : (isDarkMode ? '#4E95FF' : '#2F7CF6');
+  const highlightHex = isPink ? (isDarkMode ? '#FA73A0' : '#F05E8F') : (isDarkMode ? '#5AA0FF' : '#3D88FA');
 
   const safeCounts: [number, number, number] = [
     Math.min(33, Math.max(0, Number(stageCounts?.[0]) || 0)),

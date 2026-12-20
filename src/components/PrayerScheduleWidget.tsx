@@ -152,23 +152,7 @@ export default function PrayerScheduleWidget({
   );
 
   return (
-    <div className="relative pt-2.5 select-none">
-      {/* Smooth Architectural Dome Crest peeking softly behind top edge */}
-      <div
-        className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-32 h-5 z-0 opacity-75 dark:opacity-50"
-        aria-hidden="true"
-      >
-        <svg viewBox="0 0 128 22" className="w-full h-full">
-          <path
-            d="M2 22 C 26 22, 42 13, 64 2.5 C 86 13, 102 22, 126 22 Z"
-            fill="var(--glass-bg-elevated)"
-            stroke="var(--glass-border)"
-            strokeWidth="1"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </div>
-
+    <div className="relative select-none">
       {/* Main Centerpiece Frosted Glass Card */}
       <div className="relative z-10 glass-panel rounded-[28px] p-4 sm:p-5 overflow-hidden">
         {/* Subtle Internal Top Specular Highlight */}

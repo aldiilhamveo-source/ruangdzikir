@@ -25,13 +25,16 @@ import {
   User,
 } from 'lucide-react';
 import { useLocalStorage } from '../hooks/useLocalStorage';
+import { useUserHabits } from '../hooks/useUserHabits';
 import { ActiveUsersBadge } from './ActiveUsersBadge';
 import PrayerScheduleWidget from './PrayerScheduleWidget';
 import { SkyAtmosphere } from './SkyAtmosphere';
 import { DailyStreakCard } from './DailyStreakCard';
+import KebiasaanmuCard from './KebiasaanmuCard';
 import { GlassIconBadge } from './ui/GlassUI';
 import { RubElHizbIcon, TasbihBeadsIcon, getTimeOfDay } from './ui/IslamicAtmosphereArtwork';
 import { allDoaData } from '../data/doaData';
+import { afterPrayerGuide } from '../data/afterPrayerData';
 import { AnimatedFirework } from './AnimatedFirework';
 import {
   calculatePrayerTimes,
@@ -87,6 +90,7 @@ export default function HomeView({
       window.matchMedia &&
       window.matchMedia('(prefers-color-scheme: dark)').matches);
   const [lastYasinVerse] = useLocalStorage<number | null>('ruangDzikir_yasin_lastRead', null);
+  const { selectedHabits, checkedToday, toggleHabitCheck } = useUserHabits();
 
   const [userCoords, setUserCoords] = useLocalStorage<LocationCoords | null>(
     'ruangDzikir_userLocationCoords',
@@ -286,6 +290,9 @@ export default function HomeView({
     isya: false,
   });
 
+  const [afterPrayerStepIndex] = useLocalStorage<number>('ruangDzikir_afterPrayerStepIndex', 0);
+  const totalAfterPrayerSteps = afterPrayerGuide.length;
+
   const todayStr = new Date().toLocaleDateString('en-CA');
 
   const isDzikirCompleted = (prayerKey: 'subuh' | 'dzuhur' | 'ashar' | 'maghrib' | 'isya') => {
@@ -297,12 +304,18 @@ export default function HomeView({
     const currentMinutes = nowTime.getHours() * 60 + nowTime.getMinutes();
     const getMins = (d: Date) => d.getHours() * 60 + d.getMinutes();
 
+    const subuhStart = getMins(computedPrayers.subuh);
+    const dzuhurStart = getMins(computedPrayers.dzuhur);
+    const asharStart = getMins(computedPrayers.ashar);
+    const maghribStart = getMins(computedPrayers.maghrib);
+    const isyaStart = getMins(computedPrayers.isya);
+
     const prayers = [
-      { key: 'subuh', displayName: 'Subuh', start: getMins(computedPrayers.subuh), end: getMins(computedPrayers.subuh) + 90 },
-      { key: 'dzuhur', displayName: 'Dzuhur', start: getMins(computedPrayers.dzuhur), end: getMins(computedPrayers.dzuhur) + 90 },
-      { key: 'ashar', displayName: 'Ashar', start: getMins(computedPrayers.ashar), end: getMins(computedPrayers.ashar) + 90 },
-      { key: 'maghrib', displayName: 'Maghrib', start: getMins(computedPrayers.maghrib), end: getMins(computedPrayers.maghrib) + 90 },
-      { key: 'isya', displayName: 'Isya', start: getMins(computedPrayers.isya), end: getMins(computedPrayers.isya) + 90 },
+      { key: 'subuh', displayName: 'Subuh', start: subuhStart, end: dzuhurStart - 1 },
+      { key: 'dzuhur', displayName: 'Dzuhur', start: dzuhurStart, end: asharStart - 1 },
+      { key: 'ashar', displayName: 'Ashar', start: asharStart, end: maghribStart - 1 },
+      { key: 'maghrib', displayName: 'Maghrib', start: maghribStart, end: isyaStart - 1 },
+      { key: 'isya', displayName: 'Isya', start: isyaStart, end: 23 * 60 + 59 },
     ] as const;
 
     for (const prayer of prayers) {
@@ -315,10 +328,11 @@ export default function HomeView({
     return null;
   };
 
+  const activeAfterPrayerBanner = getActiveAfterPrayerBanner();
+
   const getBannerSlideCount = () => {
     let count = 4;
     if (islamicEvent) count += 1;
-    if (getActiveAfterPrayerBanner()) count += 1;
 
     const currentMinutes = nowTime.getHours() * 60 + nowTime.getMinutes();
     const getMins = (d: Date) => d.getHours() * 60 + d.getMinutes();
@@ -774,14 +788,6 @@ export default function HomeView({
       slidesList.push({ id: 'event', render: () => renderEventSlide(islamicEvent) });
     }
 
-    const afterPrayerBanner = getActiveAfterPrayerBanner();
-    if (afterPrayerBanner) {
-      slidesList.push({
-        id: `setelah_${afterPrayerBanner.key}`,
-        render: () => renderSetelahSholatSlide(afterPrayerBanner.key, afterPrayerBanner.displayName),
-      });
-    }
-
     const currentMins = nowTime.getHours() * 60 + nowTime.getMinutes();
     const getMins = (d: Date) => d.getHours() * 60 + d.getMinutes();
     const isWaqiahSubuhTime =
@@ -1079,6 +1085,87 @@ export default function HomeView({
         </div>
       </motion.div>
 
+      {/* 2b. Top Post-Prayer Prompt Card (stays above Jadwal Sholat until progress is finished) */}
+      <AnimatePresence initial={false}>
+        {activeAfterPrayerBanner && (() => {
+          const isInProgress =
+            afterPrayerStepIndex > 0 && afterPrayerStepIndex < totalAfterPrayerSteps;
+          const progressPct = Math.min((afterPrayerStepIndex / totalAfterPrayerSteps) * 100, 100);
+
+          return (
+            <motion.div
+              key={`top-after-prayer-${activeAfterPrayerBanner.key}`}
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              className="px-5 mt-1.5 mb-2 relative z-10"
+            >
+              <div
+                onClick={() => {
+                  sessionStorage.setItem('selectedDzikirPrayer', activeAfterPrayerBanner.displayName);
+                  navigateTo('setelah-sholat');
+                }}
+                className="relative overflow-hidden w-full glass-card rounded-[24px] px-4.5 py-4 flex flex-col gap-3 text-left cursor-pointer active:scale-[0.985] transition-transform"
+              >
+                {/* Delicate top specular edge matching Jadwal Sholat */}
+                <div
+                  className="pointer-events-none absolute inset-x-7 top-0 h-px opacity-65"
+                  style={{
+                    background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.75) 50%, transparent 100%)',
+                  }}
+                />
+
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-col min-w-0 flex-1">
+                    <span
+                      className="text-[14.5px] font-extrabold leading-snug tracking-tight"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      {isInProgress
+                        ? `Lanjutkan dzikir ${activeAfterPrayerBanner.displayName}`
+                        : `Baru selesai sholat ${activeAfterPrayerBanner.displayName}?`}
+                    </span>
+                    <span
+                      className="text-[11.5px] font-medium mt-0.5 leading-snug"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      {isInProgress
+                        ? `${totalAfterPrayerSteps - afterPrayerStepIndex} bacaan lagi untuk menyelesaikan.`
+                        : 'Luangkan sebentar untuk dzikir setelah sholat.'}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      sessionStorage.setItem('selectedDzikirPrayer', activeAfterPrayerBanner.displayName);
+                      navigateTo('setelah-sholat');
+                    }}
+                    className="shrink-0 h-9 px-4 rounded-full bg-gradient-blue-active text-white text-[11.5px] font-bold tracking-wide shadow-glow-blue cursor-pointer active:scale-95 transition-transform"
+                  >
+                    {isInProgress ? 'Lanjut' : 'Mulai'}
+                  </button>
+                </div>
+
+                {isInProgress && (
+                  <div
+                    className="w-full h-1.5 rounded-full overflow-hidden"
+                    style={{ background: 'var(--primary-soft)' }}
+                  >
+                    <div
+                      className="h-full bg-gradient-blue-active rounded-full transition-all duration-300"
+                      style={{ width: `${progressPct}%` }}
+                    />
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          );
+        })()}
+      </AnimatePresence>
+
       {/* 3. Unified Glassmorphism Prayer Schedule Widget */}
       <motion.div variants={cardVariants} className="px-5 mt-2 relative z-10">
         <PrayerScheduleWidget
@@ -1123,6 +1210,21 @@ export default function HomeView({
           }}
         />
       </motion.div>
+
+      {/* 5b. Personalized Habits Card (shown when user picks habits in onboarding/settings) */}
+      {selectedHabits.length > 0 && (
+        <motion.div variants={cardVariants} className="px-5 mt-3.5 relative z-10">
+          <KebiasaanmuCard
+            selectedHabits={selectedHabits}
+            checkedToday={checkedToday}
+            onToggleCheck={toggleHabitCheck}
+            onOpenSettings={() => navigateTo('profil')}
+            navigateTo={navigateTo}
+            computedPrayers={computedPrayers}
+            nowTime={nowTime}
+          />
+        </motion.div>
+      )}
 
       {/* 6. Dynamic Time-Context Carousel */}
       <motion.div variants={cardVariants} className="relative z-10">

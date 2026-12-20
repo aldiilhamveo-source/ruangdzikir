@@ -1,6 +1,10 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { ListChecks } from 'lucide-react';
 import { useLocalStorage } from '../hooks/useLocalStorage';
+import { useReadingPreferences, CanonicalFontSize } from '../hooks/useReadingPreferences';
+import { useUserHabits } from '../hooks/useUserHabits';
+import HabitChecklist from './HabitChecklist';
 import HomeScreenTutorial from './HomeScreenTutorial';
 import { isIOSDevice, getAvailableFeedbackModes, normalizeFeedbackMode } from '../utils/feedback';
 import { fetchCityName, LocationCoords } from '../utils/prayer';
@@ -35,14 +39,13 @@ export default function ProfilView({
   rizqReminderEnabled?: boolean;
   setRizqReminderEnabled?: (enabled: boolean | ((prev: boolean) => boolean)) => void;
 }) {
-  const [fontSize, setFontSize] = useLocalStorage<'small' | 'normal' | 'besar'>(
-    'ruangDzikir_fontSize',
-    'normal'
-  );
-  const [readingMode, setReadingMode] = useLocalStorage<'arab' | 'lengkap'>(
-    'ruangDzikir_readingMode',
-    'lengkap'
-  );
+  const {
+    fontSize,
+    setFontSize,
+    readingModePreset: readingMode,
+    setReadingModePreset: setReadingMode,
+  } = useReadingPreferences();
+  const { selectedHabits, toggleHabit } = useUserHabits();
   const [feedbackTasbih, setFeedbackTasbih] = useLocalStorage<string>(
     'ruangDzikir_feedbackTasbih',
     'suara'
@@ -563,6 +566,27 @@ export default function ProfilView({
         </h3>
 
         <div className="rounded-[24px] overflow-hidden flex flex-col glass-card">
+          {/* Row 0: Kebiasaan Saya */}
+          <div className="p-4.5 flex flex-col gap-3.5 border-b" style={{ borderColor: 'var(--divider-color)' }}>
+            <div className="flex items-center gap-3">
+              <GlassIconBadge size="sm" accent={selectedHabits.length > 0}>
+                <ListChecks className="w-5 h-5" strokeWidth={1.9} />
+              </GlassIconBadge>
+              <div className="flex flex-col text-left">
+                <span className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+                  Kebiasaan Saya
+                </span>
+                <span className="text-[10.5px] leading-snug" style={{ color: 'var(--text-secondary)' }}>
+                  {selectedHabits.length > 0
+                    ? `${selectedHabits.length} aktif · Tampilan beranda menyesuaikan pilihanmu`
+                    : 'Centang kebiasaanmu agar beranda menyesuaikan'}
+                </span>
+              </div>
+            </div>
+
+            <HabitChecklist selectedHabits={selectedHabits} onToggle={toggleHabit} compact />
+          </div>
+
           {/* Row 1: Ukuran Teks Arab */}
           <div className="p-4.5 flex flex-col gap-3.5 border-b" style={{ borderColor: 'var(--divider-color)' }}>
             <div className="flex items-center gap-3">
@@ -584,11 +608,11 @@ export default function ProfilView({
             <GlassSegmentedControl
               layoutId="activePill_fontSize"
               value={fontSize}
-              onChange={setFontSize}
+              onChange={(val) => setFontSize(val as CanonicalFontSize)}
               options={[
                 { value: 'small', label: 'Kecil' },
                 { value: 'normal', label: 'Normal' },
-                { value: 'besar', label: 'Besar' },
+                { value: 'large', label: 'Besar' },
               ]}
             />
           </div>
@@ -619,7 +643,7 @@ export default function ProfilView({
             <GlassSegmentedControl
               layoutId="activePill_readingMode"
               value={readingMode}
-              onChange={setReadingMode}
+              onChange={(val) => setReadingMode(val as 'arab' | 'lengkap')}
               options={[
                 { value: 'arab', label: 'Hanya Arab' },
                 { value: 'lengkap', label: 'Tampilkan Semua' },

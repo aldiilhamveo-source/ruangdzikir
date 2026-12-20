@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Bookmark, Copy, Check } from 'lucide-react';
 import { waqiahVerses } from '../data/waqiahData';
 import { useLocalStorage } from '../hooks/useLocalStorage';
+import { useReadingPreferences, CanonicalFontSize } from '../hooks/useReadingPreferences';
 import { useWakeLock } from '../hooks/useWakeLock';
 import AppDetailHeader from './AppDetailHeader';
 import ReadingFinishButton from './ReadingFinishButton';
@@ -10,8 +11,14 @@ import { GlassCard, GlassSegmentedControl } from './ui/GlassUI';
 import { WakeLockControl } from './WakeLockControl';
 
 export default function SuratWaqiahView({ onBack }: { onBack: () => void }) {
-  const [readingMode, setReadingMode] = useLocalStorage<'lengkap' | 'arab' | 'latin' | 'arti'>('ruangDzikir_readingMode_waqiah', 'lengkap');
-  const [fontSize, setFontSize] = useLocalStorage<'small' | 'normal' | 'large'>('ruangDzikir_fontSize_waqiah', 'normal');
+  const {
+    fontSize,
+    setFontSize,
+    showLatin,
+    toggleLatin,
+    showTranslation,
+    toggleTranslation,
+  } = useReadingPreferences();
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [lastReadVerse, setLastReadVerse] = useLocalStorage<number | null>('ruangDzikir_waqiah_lastRead', null);
   const [markedThisSession, setMarkedThisSession] = useState(false);
@@ -94,20 +101,57 @@ export default function SuratWaqiahView({ onBack }: { onBack: () => void }) {
             borderColor: 'var(--divider-color)',
           }}
         >
-          <div className="flex flex-col gap-1.5 text-left">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="text-[10px] font-bold uppercase tracking-[0.12em]" style={{ color: 'var(--text-muted)' }}>
-              Mode Tampilan
+              Tampilkan
             </span>
-            <GlassSegmentedControl
-              options={[
-                { value: 'arab', label: 'Arab' },
-                { value: 'latin', label: 'Latin' },
-                { value: 'arti', label: 'Arti' },
-                { value: 'lengkap', label: 'Lengkap' },
-              ]}
-              value={readingMode}
-              onChange={(m) => setReadingMode(m as 'lengkap' | 'arab' | 'latin' | 'arti')}
-            />
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={toggleLatin}
+                aria-pressed={showLatin}
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[11.5px] font-bold border transition-all cursor-pointer active:scale-95"
+                style={
+                  showLatin
+                    ? {
+                        background: 'var(--primary-soft)',
+                        borderColor: 'var(--glass-border-accent)',
+                        color: 'var(--text-accent)',
+                      }
+                    : {
+                        background: 'var(--glass-bg-subtle)',
+                        borderColor: 'var(--glass-border)',
+                        color: 'var(--text-muted)',
+                      }
+                }
+              >
+                <Check className={`w-3.5 h-3.5 transition-opacity ${showLatin ? 'opacity-100' : 'opacity-30'}`} strokeWidth={2.6} />
+                <span>Latin</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleTranslation}
+                aria-pressed={showTranslation}
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[11.5px] font-bold border transition-all cursor-pointer active:scale-95"
+                style={
+                  showTranslation
+                    ? {
+                        background: 'var(--primary-soft)',
+                        borderColor: 'var(--glass-border-accent)',
+                        color: 'var(--text-accent)',
+                      }
+                    : {
+                        background: 'var(--glass-bg-subtle)',
+                        borderColor: 'var(--glass-border)',
+                        color: 'var(--text-muted)',
+                      }
+                }
+              >
+                <Check className={`w-3.5 h-3.5 transition-opacity ${showTranslation ? 'opacity-100' : 'opacity-30'}`} strokeWidth={2.6} />
+                <span>Arti</span>
+              </button>
+            </div>
           </div>
 
           <div className="flex items-center justify-between gap-2.5 pt-1 flex-wrap">
@@ -124,7 +168,7 @@ export default function SuratWaqiahView({ onBack }: { onBack: () => void }) {
                     { value: 'large', label: 'Besar' },
                   ]}
                   value={fontSize}
-                  onChange={(s) => setFontSize(s as 'small' | 'normal' | 'large')}
+                  onChange={(s) => setFontSize(s as CanonicalFontSize)}
                 />
               </div>
             </div>
@@ -267,31 +311,24 @@ export default function SuratWaqiahView({ onBack }: { onBack: () => void }) {
 
                 {/* Verse Body */}
                 <div className="flex flex-col gap-3">
-                  {(readingMode === 'lengkap' || readingMode === 'arab') && (
-                    <div className="py-1.5 text-right">
-                      <p
-                        className={`font-arabic ${getTextSizeClass()} break-words max-w-full text-right tracking-normal select-all antialiased`}
-                        style={{ lineHeight: '2.15', color: 'var(--text-primary)' }}
-                        dir="rtl"
-                      >
-                        {verse.arabic}
-                      </p>
-                    </div>
-                  )}
-
-                  {(readingMode === 'lengkap' || readingMode === 'latin') && (
-                    <div
-                      className={readingMode === 'lengkap' ? 'border-t pt-3' : ''}
-                      style={readingMode === 'lengkap' ? { borderColor: 'var(--divider-color)' } : undefined}
+                  <div className="py-1.5 text-right">
+                    <p
+                      className={`font-arabic ${getTextSizeClass()} break-words max-w-full text-right tracking-normal select-all antialiased`}
+                      style={{ lineHeight: '2.15', color: 'var(--text-primary)' }}
+                      dir="rtl"
                     >
-                      {readingMode === 'lengkap' && (
-                        <span
-                          className="text-[9.5px] font-extrabold uppercase tracking-[0.12em] block mb-1"
-                          style={{ color: 'var(--text-accent)' }}
-                        >
-                          Latin
-                        </span>
-                      )}
+                      {verse.arabic}
+                    </p>
+                  </div>
+
+                  {showLatin && (
+                    <div className="border-t pt-3" style={{ borderColor: 'var(--divider-color)' }}>
+                      <span
+                        className="text-[9.5px] font-extrabold uppercase tracking-[0.12em] block mb-1"
+                        style={{ color: 'var(--text-accent)' }}
+                      >
+                        Latin
+                      </span>
                       <p
                         className={`latin-text italic ${getLatinSizeClass()} leading-relaxed select-all`}
                         style={{ color: 'var(--text-primary)' }}
@@ -301,19 +338,14 @@ export default function SuratWaqiahView({ onBack }: { onBack: () => void }) {
                     </div>
                   )}
 
-                  {(readingMode === 'lengkap' || readingMode === 'arti') && (
-                    <div
-                      className={readingMode === 'lengkap' ? 'border-t pt-3' : ''}
-                      style={readingMode === 'lengkap' ? { borderColor: 'var(--divider-color)' } : undefined}
-                    >
-                      {readingMode === 'lengkap' && (
-                        <span
-                          className="text-[9.5px] font-extrabold uppercase tracking-[0.12em] block mb-1"
-                          style={{ color: 'var(--text-muted)' }}
-                        >
-                          Terjemahan
-                        </span>
-                      )}
+                  {showTranslation && (
+                    <div className="border-t pt-3" style={{ borderColor: 'var(--divider-color)' }}>
+                      <span
+                        className="text-[9.5px] font-extrabold uppercase tracking-[0.12em] block mb-1"
+                        style={{ color: 'var(--text-muted)' }}
+                      >
+                        Terjemahan
+                      </span>
                       <p
                         className={`translation-text font-medium ${getTranslationSizeClass()} leading-relaxed select-all`}
                         style={{ color: 'var(--text-secondary)' }}
