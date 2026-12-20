@@ -14,6 +14,18 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.109',
+    date: '20 Desember 2026',
+    title: 'Fitur Baru: Ruang Hati — Panduan Refleksi & Dzikir Offline',
+    category: 'Fitur Baru',
+    changes: [
+      'Menghadirkan kartu Ruang Hati di Beranda yang membuka pengalaman layar penuh yang tenang untuk refleksi diri 100% offline',
+      'Menambahkan alur personalisasi 4 langkah dengan chip pilihan melayang berlebar alami, latar aurora atmosferik lembut (mode Terang & Gelap), serta transisi perangkaian panduan yang imersif',
+      'Menambahkan desain suara atmosferik lembut berbasis Web Audio API lokal (dengan tombol aktif/senyap yang tersimpan otomatis)',
+      'Menyediakan rekomendasi dzikir dan doa bersumber shahih secara deterministik lengkap dengan mode panduan fokus langkah demi langkah, jeda/lanjut, dan penghitung opsional'
+    ]
+  },
+  {
     version: '3.108',
     date: '20 Desember 2026',
     title: 'Animasi Halus Navigasi Bawah Saat Scroll',

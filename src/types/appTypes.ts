@@ -22,7 +22,8 @@ export type ActiveTab =
   | 'riwayat-pembaruan'
   | 'amalan-malam'
   | 'pesan-developer'
-  | 'editor-catatan';
+  | 'editor-catatan'
+  | 'ruang-hati';
 
 export interface ProgressState {
   sholatCount: number; // e.g. 4 dari 12

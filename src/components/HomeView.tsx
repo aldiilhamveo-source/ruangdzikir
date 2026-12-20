@@ -30,6 +30,7 @@ import { ActiveUsersBadge } from './ActiveUsersBadge';
 import PrayerScheduleWidget from './PrayerScheduleWidget';
 import { SkyAtmosphere } from './SkyAtmosphere';
 import KebiasaanmuCard from './KebiasaanmuCard';
+import { RuangHatiHomeCard } from './ruangHati/RuangHatiHomeCard';
 import { GlassIconBadge } from './ui/GlassUI';
 import { RubElHizbIcon, TasbihBeadsIcon, getTimeOfDay } from './ui/IslamicAtmosphereArtwork';
 import { allDoaData } from '../data/doaData';
@@ -1177,6 +1178,14 @@ export default function HomeView({
                 locationStatus={locationStatus}
                 requestUserLocation={requestUserLocation}
                 requestingLocation={requestingLocation}
+                themeColor={themeColor}
+              />
+            </motion.div>
+
+            {/* 3b. Ruang Hati — Guided Offline Reflection Entry Card */}
+            <motion.div variants={cardVariants} className="relative z-10">
+              <RuangHatiHomeCard
+                onOpen={() => navigateTo('ruang-hati')}
                 themeColor={themeColor}
               />
             </motion.div>

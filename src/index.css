@@ -1621,4 +1621,165 @@ button, select, a, div {
   }
 }
 
+/* ============================================================================
+   RUANG HATI — LIGHTWEIGHT ATMOSPHERIC AURORA & GENERATING TRANSITION
+   ============================================================================ */
+@keyframes rhAuroraDrift1 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(6vw, -2.5vh, 0) scale(1.08);
+  }
+}
+
+@keyframes rhAuroraDrift2 {
+  0%, 100% {
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-46%, -3.2vh, 0) scale(1.1);
+  }
+}
+
+@keyframes rhAuroraDrift3 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-6vw, -2vh, 0) scale(1.06);
+  }
+}
+
+@keyframes rhGeneratingRise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.92;
+  }
+  55% {
+    transform: translate3d(0, -24vh, 0) scale(1.36);
+    opacity: 1;
+  }
+  85% {
+    transform: translate3d(0, -34vh, 0) scale(1.52);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, -28vh, 0) scale(1.42);
+    opacity: 0.96;
+  }
+}
+
+@keyframes rhGeneratingBloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  50% {
+    opacity: 0.68;
+    transform: scale(1.04);
+  }
+  82% {
+    opacity: 0.94;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 0.52;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes rhHomeGlowBreath {
+  0%, 100% {
+    opacity: 0.72;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(-50%, -3px, 0) scale(1.05);
+  }
+}
+
+.rh-aurora-stage {
+  transition:
+    transform 900ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 900ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+}
+
+.rh-aurora-ambient .rh-aurora-stage {
+  transform: translate3d(0, 0, 0) scale(1);
+  opacity: 0.92;
+}
+
+.rh-aurora-calm .rh-aurora-stage {
+  transform: translate3d(0, 8vh, 0) scale(0.96);
+  opacity: 0.62;
+}
+
+.rh-aurora-generating .rh-aurora-stage {
+  animation: rhGeneratingRise 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.rh-aurora-lobe-1 {
+  animation: rhAuroraDrift1 14s ease-in-out infinite;
+  will-change: transform;
+}
+
+.rh-aurora-lobe-2 {
+  animation: rhAuroraDrift2 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.rh-aurora-lobe-3 {
+  animation: rhAuroraDrift3 16s ease-in-out infinite;
+  will-change: transform;
+}
+
+.rh-aurora-bloom {
+  opacity: 0;
+  transform: scale(0.9);
+  transition: opacity 700ms ease, transform 700ms ease;
+  will-change: opacity, transform;
+}
+
+.rh-aurora-generating .rh-aurora-bloom {
+  animation: rhGeneratingBloom 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.rh-home-aurora-glow {
+  animation: rhHomeGlowBreath 7s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Android lightweight performance safeguard */
+.is-android .rh-aurora-lobe-1,
+.is-android .rh-aurora-lobe-2,
+.is-android .rh-aurora-lobe-3,
+.is-android .rh-home-aurora-glow {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rh-aurora-lobe-1,
+  .rh-aurora-lobe-2,
+  .rh-aurora-lobe-3,
+  .rh-home-aurora-glow {
+    animation: none !important;
+  }
+
+  .rh-aurora-generating .rh-aurora-stage {
+    animation: none !important;
+    transform: translate3d(0, -14vh, 0) scale(1.18);
+    opacity: 0.96;
+  }
+
+  .rh-aurora-generating .rh-aurora-bloom {
+    animation: none !important;
+    opacity: 0.55;
+    transform: scale(1);
+  }
+}
+
+
 

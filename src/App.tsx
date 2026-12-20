@@ -27,6 +27,7 @@ import RiwayatPembaruanView from './components/RiwayatPembaruanView';
 import AmalanMalamView from './components/AmalanMalamView';
 import PesanDeveloperView from './components/PesanDeveloperView';
 import KiblatView from './components/KiblatView';
+import RuangHatiView from './components/ruangHati/RuangHatiView';
 import { PwaUpdateBanner } from './components/PwaUpdateBanner';
 import DailyDzikirReminderModal from './components/DailyDzikirReminderModal';
 import BaqarahNightReminderModal from './components/BaqarahNightReminderModal';
@@ -562,6 +563,14 @@ export default function App() {
         );
       case 'kiblat':
         return <KiblatView onBack={() => handleSafeBack('beranda')} themeColor={themeColor} />;
+      case 'ruang-hati':
+        return (
+          <RuangHatiView
+            onClose={() => handleSafeBack('beranda')}
+            themeColor={themeColor}
+            isDarkMode={isDarkMode}
+          />
+        );
       default:
         return <HomeView navigateTo={navigateTo} openDoaDetail={handleOpenDoa} userName={userName} themeColor={themeColor} />;
     }
@@ -573,7 +582,7 @@ export default function App() {
 
   const isScrollLocked =
     !!selectedGlobalDoaId ||
-    ['setelah-sholat', 'tasbih', 'custom-doa', 'baca-custom-doa', 'riwayat-pembaruan', 'amalan-malam', 'pesan-developer', 'kiblat'].includes(activeTab);
+    ['setelah-sholat', 'tasbih', 'custom-doa', 'baca-custom-doa', 'riwayat-pembaruan', 'amalan-malam', 'pesan-developer', 'kiblat', 'ruang-hati'].includes(activeTab);
 
   return (
     <MotionConfig reducedMotion={isAndroid ? 'always' : 'user'}>
@@ -583,13 +592,13 @@ export default function App() {
     >
       <PwaUpdateBanner />
       <DailyDzikirReminderModal
-        isOpen={showDailyReminder && !reminderSnoozed && activeTab !== 'tasbih'}
+        isOpen={showDailyReminder && !reminderSnoozed && activeTab !== 'tasbih' && activeTab !== 'ruang-hati'}
         onClose={handleCloseDailyReminder}
         onSnooze={handleSnoozeDailyReminder}
         themeColor={themeColor}
       />
       <BaqarahNightReminderModal
-        isOpen={showBaqarahReminder && !reminderSnoozed && activeTab !== 'tasbih'}
+        isOpen={showBaqarahReminder && !reminderSnoozed && activeTab !== 'tasbih' && activeTab !== 'ruang-hati'}
         onClose={() => setShowBaqarahReminder(false)}
         onSnooze={handleSnoozeBaqarahReminder}
         themeColor={themeColor}

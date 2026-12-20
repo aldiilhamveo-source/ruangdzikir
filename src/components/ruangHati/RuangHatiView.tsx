@@ -1,0 +1,1231 @@
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import {
+  ChevronLeft,
+  X,
+  Volume2,
+  VolumeX,
+  ArrowRight,
+  Clock,
+  Layers,
+  Pause,
+  Play,
+  RotateCcw,
+  Check,
+  Sparkles,
+} from 'lucide-react';
+import { useLocalStorage } from '../../hooks/useLocalStorage';
+import {
+  RUANG_HATI_QUESTIONS,
+  RuangHatiAnswers,
+  PersonalizedGuide,
+  generateRuangHatiGuide,
+  getAnswerLabel,
+  EmotionId,
+  NeedId,
+  IntentionId,
+  DurationMinutes,
+} from '../../data/ruangHatiData';
+import {
+  getRuangHatiSoundEnabled,
+  setRuangHatiSoundEnabled,
+  unlockRuangHatiAudio,
+  playChoiceSelect,
+  playStepForward,
+  playStepBack,
+  playGeneratingSwell,
+  playGuideReveal,
+  playGuideTap,
+} from '../../utils/ruangHatiAudio';
+import { RuangHatiAurora, AuroraPhase } from './RuangHatiAurora';
+
+type ScreenPhase = 'questions' | 'generating' | 'result' | 'guided' | 'complete';
+
+interface SavedSession {
+  answers: RuangHatiAnswers;
+  guidedStep: number;
+  practiceCounts: Record<string, number>;
+  updatedAt: number;
+}
+
+interface RuangHatiViewProps {
+  onClose: () => void;
+  themeColor: 'blue' | 'pink';
+  isDarkMode: boolean;
+}
+
+const EMPTY_ANSWERS: RuangHatiAnswers = {
+  emotion: null,
+  need: null,
+  intention: null,
+  duration: null,
+};
+
+export default function RuangHatiView({
+  onClose,
+  themeColor,
+  isDarkMode,
+}: RuangHatiViewProps) {
+  const [savedSession, setSavedSession] = useLocalStorage<SavedSession | null>(
+    'ruangDzikir_ruangHatiSession_v1',
+    null
+  );
+
+  const [phase, setPhase] = useState<ScreenPhase>('questions');
+  const [questionStep, setQuestionStep] = useState<number>(0);
+  const [direction, setDirection] = useState<1 | -1>(1);
+  const [answers, setAnswers] = useState<RuangHatiAnswers>(EMPTY_ANSWERS);
+  const [guide, setGuide] = useState<PersonalizedGuide | null>(null);
+
+  // Guided Worship Mode states
+  const [guidedIndex, setGuidedIndex] = useState<number>(0);
+  const [isPaused, setIsPaused] = useState<boolean>(false);
+  const [practiceCounts, setPracticeCounts] = useState<Record<string, number>>({});
+  const [showOptionalCounter, setShowOptionalCounter] = useState<boolean>(false);
+
+  // Sound toggle state (persisted locally)
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => getRuangHatiSoundEnabled());
+
+  const advanceTimerRef = useRef<number | null>(null);
+  const generateTimerRef = useRef<number | null>(null);
+
+  const clearTimers = useCallback(() => {
+    if (advanceTimerRef.current !== null) {
+      window.clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
+    if (generateTimerRef.current !== null) {
+      window.clearTimeout(generateTimerRef.current);
+      generateTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => clearTimers();
+  }, [clearTimers]);
+
+  const handleToggleSound = () => {
+    unlockRuangHatiAudio();
+    const next = !soundEnabled;
+    setSoundEnabled(next);
+    setRuangHatiSoundEnabled(next);
+    if (next) {
+      playChoiceSelect();
+    }
+  };
+
+  const handleSelectChoice = (field: keyof RuangHatiAnswers, value: string | number) => {
+    unlockRuangHatiAudio();
+    playChoiceSelect();
+    clearTimers();
+
+    const nextAnswers: RuangHatiAnswers = {
+      ...answers,
+      [field]: value as EmotionId & NeedId & IntentionId & DurationMinutes,
+    };
+    setAnswers(nextAnswers);
+
+    const isLastQuestion = questionStep >= RUANG_HATI_QUESTIONS.length - 1;
+
+    if (!isLastQuestion) {
+      advanceTimerRef.current = window.setTimeout(() => {
+        setDirection(1);
+        setQuestionStep((prev) => Math.min(RUANG_HATI_QUESTIONS.length - 1, prev + 1));
+        playStepForward();
+      }, 220);
+    } else {
+      // Signature Generating Experience
+      advanceTimerRef.current = window.setTimeout(() => {
+        const builtGuide = generateRuangHatiGuide(nextAnswers);
+        setGuide(builtGuide);
+        setGuidedIndex(0);
+        setPracticeCounts({});
+        setIsPaused(false);
+        setPhase('generating');
+        playGeneratingSwell();
+
+        setSavedSession({
+          answers: nextAnswers,
+          guidedStep: 0,
+          practiceCounts: {},
+          updatedAt: Date.now(),
+        });
+
+        generateTimerRef.current = window.setTimeout(() => {
+          setPhase('result');
+          playGuideReveal();
+        }, 2100);
+      }, 240);
+    }
+  };
+
+  const handlePreviousQuestion = () => {
+    unlockRuangHatiAudio();
+    clearTimers();
+    if (questionStep > 0) {
+      setDirection(-1);
+      setQuestionStep((prev) => prev - 1);
+      playStepBack();
+    } else {
+      onClose();
+    }
+  };
+
+  const handleBackControl = () => {
+    unlockRuangHatiAudio();
+    clearTimers();
+
+    if (phase === 'questions') {
+      handlePreviousQuestion();
+      return;
+    }
+    if (phase === 'generating') {
+      setPhase('questions');
+      setQuestionStep(RUANG_HATI_QUESTIONS.length - 1);
+      playStepBack();
+      return;
+    }
+    if (phase === 'result') {
+      setDirection(-1);
+      setPhase('questions');
+      setQuestionStep(RUANG_HATI_QUESTIONS.length - 1);
+      playStepBack();
+      return;
+    }
+    if (phase === 'guided') {
+      setIsPaused(false);
+      setPhase('result');
+      playStepBack();
+      return;
+    }
+    if (phase === 'complete') {
+      setPhase('result');
+      playStepBack();
+    }
+  };
+
+  const handleResumeSavedGuide = () => {
+    if (!savedSession) return;
+    unlockRuangHatiAudio();
+    playChoiceSelect();
+    const restored = generateRuangHatiGuide(savedSession.answers);
+    setAnswers(savedSession.answers);
+    setGuide(restored);
+    setGuidedIndex(Math.min(savedSession.guidedStep || 0, Math.max(0, restored.practices.length - 1)));
+    setPracticeCounts(savedSession.practiceCounts || {});
+    setIsPaused(false);
+    setPhase('result');
+  };
+
+  const handleStartGuided = () => {
+    if (!guide) return;
+    unlockRuangHatiAudio();
+    playStepForward();
+    setIsPaused(false);
+    setShowOptionalCounter(false);
+    setPhase('guided');
+  };
+
+  const handleRestartQuestions = () => {
+    unlockRuangHatiAudio();
+    playStepBack();
+    clearTimers();
+    setDirection(-1);
+    setQuestionStep(0);
+    setAnswers(EMPTY_ANSWERS);
+    setGuide(null);
+    setGuidedIndex(0);
+    setPracticeCounts({});
+    setIsPaused(false);
+    setPhase('questions');
+  };
+
+  const handleRepeatGuide = () => {
+    unlockRuangHatiAudio();
+    playStepForward();
+    setGuidedIndex(0);
+    setPracticeCounts({});
+    setIsPaused(false);
+    setShowOptionalCounter(false);
+    if (guide) {
+      setSavedSession({
+        answers: guide.answers,
+        guidedStep: 0,
+        practiceCounts: {},
+        updatedAt: Date.now(),
+      });
+    }
+    setPhase('guided');
+  };
+
+  const persistGuidedProgress = useCallback(
+    (nextStep: number, nextCounts: Record<string, number>) => {
+      if (!guide) return;
+      setSavedSession({
+        answers: guide.answers,
+        guidedStep: nextStep,
+        practiceCounts: nextCounts,
+        updatedAt: Date.now(),
+      });
+    },
+    [guide, setSavedSession]
+  );
+
+  const handleGuidedNext = () => {
+    if (!guide) return;
+    unlockRuangHatiAudio();
+    setShowOptionalCounter(false);
+
+    if (guidedIndex < guide.practices.length - 1) {
+      const nextIdx = guidedIndex + 1;
+      setDirection(1);
+      setGuidedIndex(nextIdx);
+      persistGuidedProgress(nextIdx, practiceCounts);
+      playStepForward();
+    } else {
+      persistGuidedProgress(0, {});
+      setPhase('complete');
+      playGuideReveal();
+    }
+  };
+
+  const handleGuidedPrev = () => {
+    if (!guide || guidedIndex <= 0) return;
+    unlockRuangHatiAudio();
+    setShowOptionalCounter(false);
+    const prevIdx = guidedIndex - 1;
+    setDirection(-1);
+    setGuidedIndex(prevIdx);
+    persistGuidedProgress(prevIdx, practiceCounts);
+    playStepBack();
+  };
+
+  const handleTapCounter = (practiceId: string, recommendedCount: number | null) => {
+    unlockRuangHatiAudio();
+    playGuideTap();
+    setPracticeCounts((prev) => {
+      const current = prev[practiceId] || 0;
+      const nextVal = recommendedCount !== null ? Math.min(recommendedCount, current + 1) : current + 1;
+      const updated = { ...prev, [practiceId]: nextVal };
+      persistGuidedProgress(guidedIndex, updated);
+      return updated;
+    });
+  };
+
+  const handleResetPracticeCount = (practiceId: string) => {
+    unlockRuangHatiAudio();
+    setPracticeCounts((prev) => {
+      const updated = { ...prev, [practiceId]: 0 };
+      persistGuidedProgress(guidedIndex, updated);
+      return updated;
+    });
+  };
+
+  const auroraPhase: AuroraPhase =
+    phase === 'generating'
+      ? 'generating'
+      : phase === 'questions'
+      ? 'ambient'
+      : 'calm';
+
+  const currentQuestion = RUANG_HATI_QUESTIONS[questionStep];
+  const currentPractice = guide ? guide.practices[guidedIndex] : null;
+  const currentPracticeCount = currentPractice ? practiceCounts[currentPractice.id] || 0 : 0;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.26, ease: 'easeOut' }}
+      className="fixed inset-0 z-[70] flex flex-col w-full h-[100dvh] max-h-[100dvh] overflow-hidden overflow-x-hidden select-none"
+      style={{
+        background: isDarkMode
+          ? themeColor === 'pink'
+            ? 'linear-gradient(180deg, #130818 0%, #190B21 55%, #1B102B 100%)'
+            : 'linear-gradient(180deg, #060E23 0%, #091532 55%, #0D193D 100%)'
+          : themeColor === 'pink'
+          ? 'linear-gradient(180deg, #FDF9FC 0%, #F9F2FA 58%, #F4EEFC 100%)'
+          : 'linear-gradient(180deg, #F8FBFF 0%, #F2F7FF 58%, #EEF2FF 100%)',
+        paddingLeft: 'env(safe-area-inset-left, 0px)',
+        paddingRight: 'env(safe-area-inset-right, 0px)',
+      }}
+    >
+      {/* Atmospheric Bottom Aurora Background */}
+      <RuangHatiAurora phase={auroraPhase} isDarkMode={isDarkMode} themeColor={themeColor} />
+
+      {/* Minimal Top Floating Bar */}
+      <header
+        className="relative z-30 shrink-0 w-full max-w-3xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3"
+        style={{
+          paddingTop: 'max(env(safe-area-inset-top, 0px), 12px)',
+          minHeight: '56px',
+        }}
+      >
+        {/* Minimal Back / Close Control */}
+        <button
+          type="button"
+          onClick={handleBackControl}
+          aria-label={phase === 'questions' && questionStep === 0 ? 'Tutup Ruang Hati' : 'Kembali'}
+          className="w-10 h-10 rounded-full flex items-center justify-center transition-transform active:scale-90 cursor-pointer shrink-0"
+          style={{
+            background: isDarkMode ? 'rgba(255, 255, 255, 0.07)' : 'rgba(255, 255, 255, 0.72)',
+            color: 'var(--text-primary)',
+          }}
+        >
+          {phase === 'questions' && questionStep === 0 ? (
+            <X className="w-[18px] h-[18px]" strokeWidth={2.1} />
+          ) : (
+            <ChevronLeft className="w-5 h-5" strokeWidth={2.2} />
+          )}
+        </button>
+
+        {/* Minimal Center Progress Indicator */}
+        <div className="flex-1 flex items-center justify-center min-w-0">
+          {phase === 'questions' && (
+            <div
+              className="flex items-center gap-1.5"
+              role="progressbar"
+              aria-valuemin={1}
+              aria-valuemax={RUANG_HATI_QUESTIONS.length}
+              aria-valuenow={questionStep + 1}
+              aria-label={`Langkah ${questionStep + 1} dari ${RUANG_HATI_QUESTIONS.length}`}
+            >
+              {RUANG_HATI_QUESTIONS.map((q) => {
+                const isDone = q.step < questionStep;
+                const isCurrent = q.step === questionStep;
+                return (
+                  <span
+                    key={q.field}
+                    className="h-1 rounded-full transition-all duration-300"
+                    style={{
+                      width: isCurrent ? '24px' : '8px',
+                      background:
+                        isCurrent || isDone
+                          ? 'var(--primary)'
+                          : isDarkMode
+                          ? 'rgba(255, 255, 255, 0.16)'
+                          : 'rgba(15, 23, 42, 0.12)',
+                      opacity: isDone ? 0.55 : 1,
+                    }}
+                  />
+                );
+              })}
+            </div>
+          )}
+
+          {phase === 'guided' && guide && (
+            <div className="flex items-center gap-2">
+              <span
+                className="text-[11.5px] font-bold tracking-wide tabular-nums"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                {guidedIndex + 1} / {guide.practices.length}
+              </span>
+            </div>
+          )}
+
+          {(phase === 'result' || phase === 'complete') && (
+            <span
+              className="text-[11px] font-bold uppercase tracking-[0.16em]"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              Ruang Hati
+            </span>
+          )}
+        </div>
+
+        {/* Right Controls: Sound Toggle + Quick Close when deeper */}
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={handleToggleSound}
+            aria-label={soundEnabled ? 'Matikan suara Ruang Hati' : 'Nyalakan suara Ruang Hati'}
+            title={soundEnabled ? 'Suara aktif' : 'Suara senyap'}
+            className="w-10 h-10 rounded-full flex items-center justify-center transition-transform active:scale-90 cursor-pointer"
+            style={{
+              background: isDarkMode ? 'rgba(255, 255, 255, 0.07)' : 'rgba(255, 255, 255, 0.72)',
+              color: soundEnabled ? 'var(--text-accent)' : 'var(--text-muted)',
+            }}
+          >
+            {soundEnabled ? (
+              <Volume2 className="w-[17px] h-[17px]" strokeWidth={2.1} />
+            ) : (
+              <VolumeX className="w-[17px] h-[17px]" strokeWidth={2.1} />
+            )}
+          </button>
+
+          {!(phase === 'questions' && questionStep === 0) && (
+            <button
+              type="button"
+              onClick={() => {
+                clearTimers();
+                onClose();
+              }}
+              aria-label="Keluar dari Ruang Hati"
+              className="w-10 h-10 rounded-full flex items-center justify-center transition-transform active:scale-90 cursor-pointer"
+              style={{
+                background: isDarkMode ? 'rgba(255, 255, 255, 0.07)' : 'rgba(255, 255, 255, 0.72)',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              <X className="w-[17px] h-[17px]" strokeWidth={2.1} />
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* Main Immersive Stage */}
+      <div className="relative z-20 flex-1 min-h-0 w-full flex flex-col overflow-hidden">
+        <AnimatePresence mode="wait">
+          {/* ================================================================
+              STAGE 1: STEP-BY-STEP PERSONALIZATION WITH FLOATING CHOICE CHIPS
+             ================================================================ */}
+          {phase === 'questions' && currentQuestion && (
+            <motion.div
+              key={`q-${currentQuestion.step}`}
+              initial={{ opacity: 0, y: direction > 0 ? 18 : -14 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: direction > 0 ? -14 : 18 }}
+              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+              className="flex-1 overflow-y-auto scrollbar-none px-6 sm:px-8 flex flex-col justify-start md:justify-center w-full max-w-2xl mx-auto"
+              style={{
+                paddingTop: 'clamp(28px, 8vh, 84px)',
+                paddingBottom: 'calc(44px + env(safe-area-inset-bottom, 0px))',
+              }}
+            >
+              {/* Oversized Editorial Prompt */}
+              <div className="text-left max-w-xl mb-8 sm:mb-10">
+                <h1
+                  className="text-[30px] sm:text-[36px] md:text-[40px] font-extrabold tracking-[-0.025em] leading-[1.16]"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  {currentQuestion.title}
+                </h1>
+                <p
+                  className="text-[14.5px] sm:text-[15.5px] font-medium leading-relaxed mt-3.5"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
+                  {currentQuestion.subtitle}
+                </p>
+              </div>
+
+              {/* Natural-Width Left-Aligned Floating Choice Chips */}
+              <div
+                className="flex flex-wrap justify-start items-start gap-2.5 sm:gap-3 w-full text-left"
+                role="radiogroup"
+                aria-label={currentQuestion.title}
+              >
+                {currentQuestion.choices.map((choice) => {
+                  const selectedValue = answers[currentQuestion.field];
+                  const isSelected = selectedValue === choice.id;
+                  return (
+                    <button
+                      key={String(choice.id)}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      onClick={() => handleSelectChoice(currentQuestion.field, choice.id)}
+                      className="inline-flex w-auto max-w-full items-center justify-start px-4.5 py-2.5 min-h-[44px] rounded-full text-[14px] sm:text-[14.5px] font-semibold tracking-tight transition-all duration-200 active:scale-[0.96] cursor-pointer text-left"
+                      style={
+                        isSelected
+                          ? {
+                              background: 'var(--primary-gradient)',
+                              color: '#ffffff',
+                              boxShadow: '0 8px 22px -6px var(--primary-glow)',
+                            }
+                          : {
+                              background: isDarkMode
+                                ? 'rgba(255, 255, 255, 0.08)'
+                                : 'rgba(255, 255, 255, 0.80)',
+                              color: 'var(--text-primary)',
+                              boxShadow: isDarkMode
+                                ? 'inset 0 1px 0 rgba(255, 255, 255, 0.08)'
+                                : '0 2px 10px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9)',
+                            }
+                      }
+                    >
+                      <span>{choice.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Subtle Previous Step Control / Resume Previous Session */}
+              <div className="mt-10 flex items-center justify-between gap-4 flex-wrap">
+                {questionStep > 0 ? (
+                  <button
+                    type="button"
+                    onClick={handlePreviousQuestion}
+                    className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold transition-opacity hover:opacity-80 cursor-pointer py-1.5"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    <ChevronLeft className="w-4 h-4" strokeWidth={2.2} />
+                    <span>Pertanyaan sebelumnya</span>
+                  </button>
+                ) : savedSession ? (
+                  <button
+                    type="button"
+                    onClick={handleResumeSavedGuide}
+                    className="inline-flex items-center gap-2 text-[12.5px] font-semibold transition-opacity hover:opacity-85 cursor-pointer py-1.5"
+                    style={{ color: 'var(--text-accent)' }}
+                  >
+                    <Sparkles className="w-3.5 h-3.5" strokeWidth={2.1} />
+                    <span>Buka panduan terakhirmu</span>
+                  </button>
+                ) : (
+                  <span />
+                )}
+              </div>
+            </motion.div>
+          )}
+
+          {/* ================================================================
+              STAGE 2: SIGNATURE GENERATING TRANSITION
+             ================================================================ */}
+          {phase === 'generating' && (
+            <motion.div
+              key="generating-stage"
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+              className="flex-1 flex flex-col items-center justify-center text-center px-8 pb-16 max-w-xl mx-auto"
+            >
+              <motion.div
+                animate={{ opacity: [0.65, 1, 0.72], scale: [0.96, 1.04, 0.98] }}
+                transition={{ duration: 2.0, repeat: Infinity, ease: 'easeInOut' }}
+                className="w-12 h-12 rounded-full flex items-center justify-center mb-7"
+                style={{
+                  background: isDarkMode ? 'rgba(255, 255, 255, 0.09)' : 'rgba(255, 255, 255, 0.85)',
+                  color: 'var(--text-accent)',
+                  boxShadow: '0 0 36px var(--primary-glow)',
+                }}
+                aria-hidden="true"
+              >
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M12 3.5C12.9 8.1 15.9 11.1 20.5 12C15.9 12.9 12.9 15.9 12 20.5C11.1 15.9 8.1 12.9 3.5 12C8.1 11.1 11.1 8.1 12 3.5Z"
+                    fill="currentColor"
+                  />
+                </svg>
+              </motion.div>
+
+              <h2
+                className="text-[24px] sm:text-[28px] font-extrabold tracking-tight leading-snug"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                Merangkai panduan untukmu...
+              </h2>
+              <p
+                className="text-[14px] sm:text-[15px] font-medium leading-relaxed mt-3 max-w-sm"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                Menyiapkan dzikir dan doa sesuai kebutuhan hatimu.
+              </p>
+            </motion.div>
+          )}
+
+          {/* ================================================================
+              STAGE 3: PERSONALIZED GUIDE RESULT
+             ================================================================ */}
+          {phase === 'result' && guide && (
+            <motion.div
+              key="result-stage"
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+              className="flex-1 flex flex-col min-h-0 w-full"
+            >
+              <div
+                className="flex-1 overflow-y-auto scrollbar-none px-6 sm:px-8 pt-4 w-full max-w-2xl mx-auto"
+                style={{ paddingBottom: 'calc(112px + env(safe-area-inset-bottom, 0px))' }}
+              >
+                {/* Personalized Editorial Header */}
+                <div className="text-left mb-6">
+                  <h1
+                    className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.025em] leading-[1.16]"
+                    style={{ color: 'var(--text-primary)' }}
+                  >
+                    {guide.title}
+                  </h1>
+                  <p
+                    className="text-[14px] sm:text-[15px] font-medium leading-relaxed mt-3"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    {guide.description}
+                    {guide.intentionNote ? ` ${guide.intentionNote}` : ''}
+                  </p>
+
+                  {/* Metadata Strip */}
+                  <div className="flex items-center flex-wrap gap-x-4 gap-y-2 mt-5">
+                    <span
+                      className="inline-flex items-center gap-1.5 text-[12px] font-bold"
+                      style={{ color: 'var(--text-accent)' }}
+                    >
+                      <Clock className="w-3.5 h-3.5" strokeWidth={2.2} />
+                      <span>Sekitar {guide.estimatedMinutes} menit</span>
+                    </span>
+                    <span
+                      className="inline-flex items-center gap-1.5 text-[12px] font-bold"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      <Layers className="w-3.5 h-3.5" strokeWidth={2.2} />
+                      <span>{guide.practices.length} rangkaian</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleRestartQuestions}
+                      className="text-[12px] font-bold underline underline-offset-4 cursor-pointer transition-opacity hover:opacity-75"
+                      style={{ color: 'var(--text-muted)' }}
+                    >
+                      Ubah pilihan
+                    </button>
+                  </div>
+
+                  {/* Subtle Context Reflection Tags */}
+                  <div className="flex flex-wrap justify-start gap-1.5 mt-4">
+                    {[
+                      getAnswerLabel('emotion', guide.answers.emotion),
+                      getAnswerLabel('need', guide.answers.need),
+                      guide.answers.intention !== 'tidak-khusus'
+                        ? getAnswerLabel('intention', guide.answers.intention)
+                        : '',
+                    ]
+                      .filter(Boolean)
+                      .map((tag) => (
+                        <span
+                          key={tag}
+                          className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold"
+                          style={{
+                            background: isDarkMode
+                              ? 'rgba(255, 255, 255, 0.07)'
+                              : 'rgba(255, 255, 255, 0.72)',
+                            color: 'var(--text-secondary)',
+                          }}
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                  </div>
+                </div>
+
+                {/* Ordered Sequence List */}
+                <div className="flex flex-col gap-3 text-left">
+                  <span
+                    className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] px-1"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    Rangkaian Bacaan
+                  </span>
+
+                  {guide.practices.map((item, idx) => {
+                    const isCompletedStep = idx < guidedIndex;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          unlockRuangHatiAudio();
+                          playChoiceSelect();
+                          setGuidedIndex(idx);
+                          setIsPaused(false);
+                          setPhase('guided');
+                        }}
+                        className="w-full text-left p-4.5 rounded-[22px] transition-transform active:scale-[0.985] cursor-pointer flex items-start gap-3.5"
+                        style={{
+                          background: isDarkMode
+                            ? 'rgba(255, 255, 255, 0.06)'
+                            : 'rgba(255, 255, 255, 0.76)',
+                          boxShadow: isDarkMode
+                            ? 'inset 0 1px 0 rgba(255, 255, 255, 0.06)'
+                            : '0 2px 14px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9)',
+                        }}
+                      >
+                        <span
+                          className="w-7 h-7 rounded-full flex items-center justify-center text-[11.5px] font-extrabold shrink-0 mt-0.5 tabular-nums"
+                          style={
+                            isCompletedStep
+                              ? {
+                                  background: 'var(--primary-gradient)',
+                                  color: '#ffffff',
+                                }
+                              : {
+                                  background: 'var(--primary-soft)',
+                                  color: 'var(--text-accent)',
+                                }
+                          }
+                        >
+                          {isCompletedStep ? <Check className="w-3.5 h-3.5" strokeWidth={2.6} /> : idx + 1}
+                        </span>
+
+                        <div className="flex-1 min-w-0 flex flex-col gap-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <h3
+                              className="text-[14px] font-bold leading-snug"
+                              style={{ color: 'var(--text-primary)' }}
+                            >
+                              {item.title}
+                            </h3>
+                            {item.recommendedCount && (
+                              <span
+                                className="text-[10.5px] font-bold shrink-0 tabular-nums"
+                                style={{ color: 'var(--text-accent)' }}
+                              >
+                                {item.recommendedCount}x
+                              </span>
+                            )}
+                          </div>
+
+                          <p
+                            className="text-[12px] leading-relaxed line-clamp-2"
+                            style={{ color: 'var(--text-secondary)' }}
+                          >
+                            {item.reflectionNote}
+                          </p>
+
+                          <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 mt-1 text-[10.5px] font-medium">
+                            <span style={{ color: 'var(--text-muted)' }}>{item.source}</span>
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Floating Primary Action CTA */}
+              <div
+                className="fixed inset-x-0 bottom-0 z-30 px-6 flex justify-center pointer-events-none"
+                style={{
+                  paddingBottom: 'calc(18px + env(safe-area-inset-bottom, 0px))',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={handleStartGuided}
+                  className="pointer-events-auto w-full max-w-md h-[54px] rounded-full bg-gradient-blue-active text-white font-extrabold text-[14px] tracking-wide shadow-glow-blue flex items-center justify-center gap-2 transition-transform active:scale-[0.98] cursor-pointer"
+                >
+                  <span>{guidedIndex > 0 ? 'Lanjutkan panduan' : 'Mulai panduan'}</span>
+                  <ArrowRight className="w-4 h-4" strokeWidth={2.5} />
+                </button>
+              </div>
+            </motion.div>
+          )}
+
+          {/* ================================================================
+              STAGE 4: GUIDED WORSHIP MODE (Focused Single-Activity Reading)
+             ================================================================ */}
+          {phase === 'guided' && guide && currentPractice && (
+            <motion.div
+              key="guided-wrapper"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.25 }}
+              className="flex-1 flex flex-col min-h-0 w-full relative"
+            >
+              {/* Subtle Overall Progress Bar + Pause/Resume Control */}
+              <div className="shrink-0 w-full max-w-2xl mx-auto px-6 sm:px-8 pt-1 pb-2 flex items-center gap-3">
+                <div
+                  className="flex-1 h-1 rounded-full overflow-hidden"
+                  style={{
+                    background: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.08)',
+                  }}
+                >
+                  <div
+                    className="h-full rounded-full transition-all duration-400"
+                    style={{
+                      width: `${((guidedIndex + 1) / guide.practices.length) * 100}%`,
+                      background: 'var(--primary-gradient)',
+                    }}
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    unlockRuangHatiAudio();
+                    playChoiceSelect();
+                    setIsPaused((prev) => !prev);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer active:scale-95 transition-transform shrink-0"
+                  style={{
+                    background: isDarkMode ? 'rgba(255, 255, 255, 0.07)' : 'rgba(255, 255, 255, 0.72)',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  {isPaused ? (
+                    <>
+                      <Play className="w-3 h-3 fill-current" />
+                      <span>Lanjutkan</span>
+                    </>
+                  ) : (
+                    <>
+                      <Pause className="w-3 h-3" strokeWidth={2.3} />
+                      <span>Jeda</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* Single Focused Activity Card */}
+              <div
+                className="flex-1 overflow-y-auto scrollbar-none px-6 sm:px-8 pt-4 w-full max-w-2xl mx-auto"
+                style={{ paddingBottom: 'calc(112px + env(safe-area-inset-bottom, 0px))' }}
+              >
+                <AnimatePresence mode="wait">
+                  {isPaused ? (
+                    <motion.div
+                      key="paused-state"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{ duration: 0.24 }}
+                      className="h-full min-h-[320px] flex flex-col items-center justify-center text-center gap-4 py-12"
+                    >
+                      <h2
+                        className="text-[24px] font-extrabold tracking-tight"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        Panduan dijeda sejenak
+                      </h2>
+                      <p
+                        className="text-[14px] font-medium max-w-xs leading-relaxed"
+                        style={{ color: 'var(--text-secondary)' }}
+                      >
+                        Ambil waktu yang kamu butuhkan. Lanjutkan kapan saja saat hatimu siap.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          unlockRuangHatiAudio();
+                          playChoiceSelect();
+                          setIsPaused(false);
+                        }}
+                        className="mt-2 px-6 py-3 rounded-full bg-gradient-blue-active text-white font-bold text-[13px] shadow-glow-blue inline-flex items-center gap-2 active:scale-95 transition-transform cursor-pointer"
+                      >
+                        <Play className="w-4 h-4 fill-current" />
+                        <span>Lanjutkan bacaan</span>
+                      </button>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key={currentPractice.id}
+                      initial={{ opacity: 0, y: direction > 0 ? 14 : -14 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: direction > 0 ? -14 : 14 }}
+                      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                      className="flex flex-col gap-5 text-left"
+                    >
+                      {/* Title & Category */}
+                      <div className="flex flex-col gap-1.5">
+                        <span
+                          className="text-[10.5px] font-extrabold uppercase tracking-[0.14em]"
+                          style={{ color: 'var(--text-accent)' }}
+                        >
+                          {currentPractice.categoryLabel}
+                        </span>
+                        <h2
+                          className="text-[22px] sm:text-[26px] font-extrabold tracking-tight leading-snug"
+                          style={{ color: 'var(--text-primary)' }}
+                        >
+                          {currentPractice.title}
+                        </h2>
+                        <p
+                          className="text-[13px] font-medium leading-relaxed"
+                          style={{ color: 'var(--text-secondary)' }}
+                        >
+                          {currentPractice.reflectionNote}
+                        </p>
+                      </div>
+
+                      {/* Large Readable Arabic Text */}
+                      <div
+                        className="rounded-[26px] px-5 sm:px-7 py-7 sm:py-8"
+                        style={{
+                          background: isDarkMode
+                            ? 'rgba(255, 255, 255, 0.055)'
+                            : 'rgba(255, 255, 255, 0.80)',
+                          boxShadow: isDarkMode
+                            ? 'inset 0 1px 0 rgba(255, 255, 255, 0.06)'
+                            : '0 4px 20px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.92)',
+                        }}
+                      >
+                        <p
+                          dir="rtl"
+                          className="font-arabic text-[26px] sm:text-[31px] leading-[2.05] text-center select-text antialiased"
+                          style={{ color: 'var(--text-primary)' }}
+                        >
+                          {currentPractice.arabic}
+                        </p>
+                      </div>
+
+                      {/* Latin Transliteration & Indonesian Meaning */}
+                      <div className="flex flex-col gap-3.5 px-1">
+                        <div>
+                          <span
+                            className="text-[10px] font-extrabold uppercase tracking-[0.14em] block mb-1"
+                            style={{ color: 'var(--text-accent)' }}
+                          >
+                            Latin
+                          </span>
+                          <p
+                            className="text-[14.5px] sm:text-[15.5px] italic font-medium leading-relaxed select-text"
+                            style={{ color: 'var(--text-primary)' }}
+                          >
+                            {currentPractice.latin}
+                          </p>
+                        </div>
+
+                        <div>
+                          <span
+                            className="text-[10px] font-extrabold uppercase tracking-[0.14em] block mb-1"
+                            style={{ color: 'var(--text-accent)' }}
+                          >
+                            Artinya
+                          </span>
+                          <p
+                            className="text-[14px] sm:text-[15px] leading-relaxed select-text"
+                            style={{ color: 'var(--text-secondary)' }}
+                          >
+                            “{currentPractice.translation}”
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Optional Repetition Counter (when supported or toggled by user) */}
+                      {(currentPractice.recommendedCount !== null || showOptionalCounter) ? (
+                        <div
+                          className="rounded-[22px] p-4 flex items-center justify-between gap-3"
+                          style={{
+                            background: isDarkMode
+                              ? 'rgba(255, 255, 255, 0.055)'
+                              : 'rgba(255, 255, 255, 0.72)',
+                          }}
+                        >
+                          <div className="flex flex-col min-w-0">
+                            <span
+                              className="text-[11px] font-bold"
+                              style={{ color: 'var(--text-primary)' }}
+                            >
+                              {currentPractice.recommendedCount !== null
+                                ? `Penghitung Bacaan (${currentPracticeCount}/${currentPractice.recommendedCount})`
+                                : `Penghitung Opsional (${currentPracticeCount})`}
+                            </span>
+                            <span
+                              className="text-[11px] font-medium mt-0.5 leading-snug"
+                              style={{ color: 'var(--text-muted)' }}
+                            >
+                              {currentPractice.countNote}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            {currentPracticeCount > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => handleResetPracticeCount(currentPractice.id)}
+                                aria-label="Reset hitungan"
+                                className="w-9 h-9 rounded-full flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+                                style={{
+                                  background: isDarkMode
+                                    ? 'rgba(255, 255, 255, 0.07)'
+                                    : 'rgba(15, 23, 42, 0.05)',
+                                  color: 'var(--text-secondary)',
+                                }}
+                              >
+                                <RotateCcw className="w-3.5 h-3.5" strokeWidth={2.2} />
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleTapCounter(currentPractice.id, currentPractice.recommendedCount)
+                              }
+                              disabled={
+                                currentPractice.recommendedCount !== null &&
+                                currentPracticeCount >= currentPractice.recommendedCount
+                              }
+                              className="h-10 px-4.5 rounded-full bg-gradient-blue-active text-white text-[12.5px] font-extrabold tabular-nums shadow-glow-blue active:scale-95 transition-transform cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5"
+                            >
+                              {currentPractice.recommendedCount !== null &&
+                              currentPracticeCount >= currentPractice.recommendedCount ? (
+                                <>
+                                  <Check className="w-4 h-4" strokeWidth={2.6} />
+                                  <span>Selesai</span>
+                                </>
+                              ) : (
+                                <span>+1 Hitung</span>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-between gap-3 px-1">
+                          <span
+                            className="text-[11.5px] font-medium"
+                            style={{ color: 'var(--text-muted)' }}
+                          >
+                            {currentPractice.countNote}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              unlockRuangHatiAudio();
+                              playChoiceSelect();
+                              setShowOptionalCounter(true);
+                            }}
+                            className="text-[11.5px] font-bold shrink-0 cursor-pointer"
+                            style={{ color: 'var(--text-accent)' }}
+                          >
+                            Buka penghitung
+                          </button>
+                        </div>
+                      )}
+
+                      {/* Authentic Reference Citation */}
+                      <div
+                        className="pt-3 border-t flex flex-col gap-0.5 px-1"
+                        style={{ borderColor: 'var(--divider-color)' }}
+                      >
+                        <span
+                          className="text-[11px] font-semibold"
+                          style={{ color: 'var(--text-muted)' }}
+                        >
+                          Rujukan: {currentPractice.source}
+                        </span>
+                        <span
+                          className="text-[10.5px]"
+                          style={{ color: 'var(--text-muted)', opacity: 0.8 }}
+                        >
+                          {currentPractice.practiceOrigin === 'sourced-sunnah'
+                            ? 'Amalan berdasarkan riwayat yang shahih/hasan.'
+                            : 'Bacaan bersumber shahih; urutan & jumlah bersifat anjuran pribadi yang tidak mengikat.'}
+                        </span>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {/* Bottom Previous & Next Navigation Controls */}
+              {!isPaused && (
+                <div
+                  className="fixed inset-x-0 bottom-0 z-30 px-6 flex justify-center pointer-events-none"
+                  style={{
+                    paddingBottom: 'calc(18px + env(safe-area-inset-bottom, 0px))',
+                  }}
+                >
+                  <div className="w-full max-w-2xl flex items-center justify-between gap-3 pointer-events-auto">
+                    <button
+                      type="button"
+                      onClick={handleGuidedPrev}
+                      disabled={guidedIndex === 0}
+                      className="h-[50px] px-5 rounded-full font-bold text-[13px] inline-flex items-center gap-1.5 transition-transform active:scale-95 cursor-pointer disabled:opacity-35 disabled:pointer-events-none"
+                      style={{
+                        background: isDarkMode
+                          ? 'rgba(255, 255, 255, 0.08)'
+                          : 'rgba(255, 255, 255, 0.82)',
+                        color: 'var(--text-primary)',
+                      }}
+                    >
+                      <ChevronLeft className="w-4 h-4" strokeWidth={2.4} />
+                      <span>Sebelumnya</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleGuidedNext}
+                      className="h-[50px] px-6 rounded-full bg-gradient-blue-active text-white font-extrabold text-[13.5px] shadow-glow-blue inline-flex items-center gap-2 transition-transform active:scale-95 cursor-pointer"
+                    >
+                      <span>
+                        {guidedIndex < guide.practices.length - 1 ? 'Selanjutnya' : 'Selesai'}
+                      </span>
+                      {guidedIndex < guide.practices.length - 1 ? (
+                        <ArrowRight className="w-4 h-4" strokeWidth={2.5} />
+                      ) : (
+                        <Check className="w-4 h-4" strokeWidth={2.6} />
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          )}
+
+          {/* ================================================================
+              STAGE 5: COMPLETION SCREEN
+             ================================================================ */}
+          {phase === 'complete' && (
+            <motion.div
+              key="complete-stage"
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+              className="flex-1 flex flex-col items-center justify-center text-center px-7 pb-14 max-w-md mx-auto"
+            >
+              <div
+                className="w-14 h-14 rounded-full flex items-center justify-center mb-6 text-white bg-gradient-blue-active shadow-glow-blue"
+                aria-hidden="true"
+              >
+                <Check className="w-7 h-7" strokeWidth={2.6} />
+              </div>
+
+              <h1
+                className="text-[28px] sm:text-[32px] font-extrabold tracking-tight leading-tight"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                Perjalananmu selesai.
+              </h1>
+
+              <p
+                className="text-[14.5px] sm:text-[15px] font-medium leading-relaxed mt-3.5"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                Semoga hatimu menjadi lebih tenang dan Allah menerima setiap doa yang kamu panjatkan.
+              </p>
+
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mt-9 w-full">
+                <button
+                  type="button"
+                  onClick={handleRepeatGuide}
+                  className="w-full sm:w-auto px-6 h-[48px] rounded-full bg-gradient-blue-active text-white font-extrabold text-[13.5px] shadow-glow-blue inline-flex items-center justify-center gap-2 transition-transform active:scale-95 cursor-pointer"
+                >
+                  <RotateCcw className="w-4 h-4" strokeWidth={2.3} />
+                  <span>Ulangi panduan</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleRestartQuestions}
+                  className="w-full sm:w-auto px-6 h-[48px] rounded-full font-bold text-[13.5px] inline-flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
+                  style={{
+                    background: isDarkMode
+                      ? 'rgba(255, 255, 255, 0.08)'
+                      : 'rgba(255, 255, 255, 0.82)',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  Kembali ke Ruang Hati
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={onClose}
+                className="mt-6 text-[12.5px] font-semibold transition-opacity hover:opacity-75 cursor-pointer"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                Kembali ke Beranda
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </motion.div>
+  );
+}
