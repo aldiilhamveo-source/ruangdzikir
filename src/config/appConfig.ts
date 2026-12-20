@@ -14,6 +14,27 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.115',
+    date: '20 Desember 2026',
+    title: 'Perbaikan Aurora Ruang Hati: Cahaya Lembut Penuh Tanpa Garis',
+    category: 'Perbaikan',
+    changes: [
+      'Menghapus bentuk garis gelombang dan menggantinya dengan awan cahaya aurora murni yang sangat lembut, mengalir organik, dan muncul halus dari bagian bawah layar',
+      'Memperbaiki garis potong horizontal di bagian bawah saat proses merangkai panduan dengan merender aurora penuh satu layar penuh secara mulus dari bawah ke atas'
+    ]
+  },
+  {
+    version: '3.114',
+    date: '20 Desember 2026',
+    title: 'Aurora Gelombang Cahaya Halus di Ruang Hati',
+    category: 'Pembaruan',
+    changes: [
+      'Memperbarui latar aurora Ruang Hati menjadi efek gelombang cahaya lembut ala asisten modern yang muncul halus dari bagian bawah layar dan mengalir pelan secara organik',
+      'Menyesuaikan gradasi cahaya gelombang secara otomatis mengikuti tema aktif (Biru & Pink, mode Terang & Gelap) dengan transisi naik-mekar yang tetap lembut saat merangkai panduan',
+      'Menggunakan kanvas ringan beresolusi ringkas yang di-upscale oleh GPU sehingga gelombang tetap halus di Android, iOS, maupun desktop tanpa membebani performa'
+    ]
+  },
+  {
     version: '3.113',
     date: '20 Desember 2026',
     title: 'Bagian Widget Tersimpan & Transisi Halus Mode Edit',
