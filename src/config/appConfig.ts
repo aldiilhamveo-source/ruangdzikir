@@ -14,6 +14,15 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.103',
+    date: '20 Desember 2026',
+    title: 'Bulan Sabit di Langit Malam',
+    category: 'Pembaruan',
+    changes: [
+      'Menambahkan ilustrasi bulan sabit bercahaya lembut di langit malam pada latar utama dan kartu Jadwal Sholat (mendukung mode Terang/Gelap serta tema Biru/Pink)'
+    ]
+  },
+  {
     version: '3.102',
     date: '20 Desember 2026',
     title: 'Tampilan Garis Progres Dzikir Lebih Bersih',

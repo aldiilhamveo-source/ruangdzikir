@@ -573,7 +573,8 @@ html.is-android[data-theme='pink'][data-mode='dark'] {
 .is-android .sky-bird-wing,
 .is-android .sky-cloud-drift,
 .is-android .sky-leaf-fall,
-.is-android .sky-star-twinkle {
+.is-android .sky-star-twinkle,
+.is-android .sky-moon-glow {
   animation: none !important;
   will-change: auto !important;
 }
@@ -1118,6 +1119,24 @@ button, select, a, div {
   animation-name: skyStarTwinkle;
   animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes skyMoonGlow {
+  0%, 100% {
+    opacity: 0.78;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+.sky-moon-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: skyMoonGlow 6.5s ease-in-out infinite;
   will-change: transform, opacity;
 }
 

@@ -76,8 +76,15 @@ const LEAF_PATH =
   'M 0 -7 C 4.8 -4.4, 5.2 2.2, 0 7.2 C -5.2 2.2, -4.8 -4.4, 0 -7 Z';
 
 /**
+ * Mathematically balanced waxing crescent moon path centered at (0, 0).
+ * Outer radius 20, inner cutout radius 17.2 offset by +7.8 on X.
+ */
+const CRESCENT_MOON_PATH =
+  'M 10.58 -16.97 A 20 20 0 1 0 10.58 16.97 A 17.2 17.2 0 1 1 10.58 -16.97 Z';
+
+/**
  * Atmospheric Hero Sky: Dynamic smooth time-of-day sky animation
- * (pagi: flying birds, siang: drifting clouds, sore: falling leaves, malam: twinkling stars),
+ * (pagi: flying birds, siang: drifting clouds, sore: falling leaves, malam: crescent moon & twinkling stars),
  * multi-plane layered mosque silhouettes, soft diffused window glow, and silky horizon mist.
  * Fully scoped to all 4 themes (Light/Dark × Blue/Pink) with unique instance IDs.
  */
@@ -259,23 +266,30 @@ export const HeroMosqueSkySvg: React.FC<ThemeSvgProps> = React.memo(({
       );
     }
 
-    // period === 'malam' — Serene Twinkling Starfield
+    // period === 'malam' — Serene Crescent Moon & Twinkling Starfield
+    const moonFill = dark ? id('moonFillD') : id('moonFillL');
+    const moonHalo = dark ? id('moonHaloD') : id('moonHaloL');
+    const moonStroke = dark
+      ? 'rgba(255, 252, 238, 0.45)'
+      : (resolvedPink ? 'rgba(219, 60, 116, 0.24)' : 'rgba(40, 110, 224, 0.24)');
+
     const sparkleStars = [
-      { cx: 230, cy: 30, r: 6.8, dur: '3.4s', delay: '-0.5s', min: 0.25, max: dark ? 0.96 : 0.9 },
-      { cx: 318, cy: 48, r: 8.6, dur: '4.1s', delay: '-1.9s', min: 0.32, max: dark ? 1 : 0.94 },
-      { cx: 374, cy: 28, r: 6.0, dur: '3.1s', delay: '-2.6s', min: 0.22, max: dark ? 0.92 : 0.85 },
-      { cx: 274, cy: 66, r: 5.0, dur: '4.6s', delay: '-1.1s', min: 0.2, max: dark ? 0.86 : 0.8 },
-      { cx: 356, cy: 84, r: 4.6, dur: '3.7s', delay: '-3.0s', min: 0.22, max: dark ? 0.84 : 0.78 },
-      { cx: 392, cy: 68, r: 3.9, dur: '2.9s', delay: '-0.8s', min: 0.18, max: dark ? 0.8 : 0.72 },
+      { cx: 230, cy: 30, r: 6.4, dur: '3.4s', delay: '-0.5s', min: 0.25, max: dark ? 0.96 : 0.9 },
+      { cx: 276, cy: 42, r: 5.0, dur: '4.3s', delay: '-1.6s', min: 0.22, max: dark ? 0.9 : 0.84 },
+      { cx: 339, cy: 49, r: 5.4, dur: '3.8s', delay: '-1.9s', min: 0.34, max: dark ? 1 : 0.95 },
+      { cx: 378, cy: 29, r: 6.0, dur: '3.1s', delay: '-2.6s', min: 0.22, max: dark ? 0.92 : 0.85 },
+      { cx: 268, cy: 78, r: 4.8, dur: '4.6s', delay: '-1.1s', min: 0.2, max: dark ? 0.86 : 0.8 },
+      { cx: 360, cy: 86, r: 4.6, dur: '3.7s', delay: '-3.0s', min: 0.22, max: dark ? 0.84 : 0.78 },
+      { cx: 394, cy: 68, r: 3.9, dur: '2.9s', delay: '-0.8s', min: 0.18, max: dark ? 0.8 : 0.72 },
     ];
     const dotStars = [
       { cx: 248, cy: 52, r: 1.5, dur: '2.8s', delay: '-1.4s' },
-      { cx: 292, cy: 24, r: 1.35, dur: '3.9s', delay: '-0.6s' },
-      { cx: 344, cy: 38, r: 1.6, dur: '3.2s', delay: '-2.1s' },
-      { cx: 364, cy: 58, r: 1.25, dur: '4.4s', delay: '-3.2s' },
+      { cx: 290, cy: 22, r: 1.35, dur: '3.9s', delay: '-0.6s' },
+      { cx: 356, cy: 34, r: 1.55, dur: '3.2s', delay: '-2.1s' },
+      { cx: 370, cy: 60, r: 1.25, dur: '4.4s', delay: '-3.2s' },
       { cx: 212, cy: 58, r: 1.2, dur: '3.6s', delay: '-1.0s' },
-      { cx: 256, cy: 90, r: 1.15, dur: '4.2s', delay: '-2.7s' },
-      { cx: 302, cy: 86, r: 1.4, dur: '3.0s', delay: '-0.3s' },
+      { cx: 254, cy: 92, r: 1.15, dur: '4.2s', delay: '-2.7s' },
+      { cx: 296, cy: 90, r: 1.4, dur: '3.0s', delay: '-0.3s' },
       { cx: 336, cy: 102, r: 1.1, dur: '4.8s', delay: '-3.8s' },
       { cx: 386, cy: 98, r: 1.25, dur: '3.5s', delay: '-1.7s' },
       { cx: 404, cy: 40, r: 1.1, dur: '2.7s', delay: '-2.3s' },
@@ -284,7 +298,32 @@ export const HeroMosqueSkySvg: React.FC<ThemeSvgProps> = React.memo(({
     return (
       <g>
         {/* Serene Nocturnal Ambient Glow */}
-        <circle cx="318" cy="54" r="92" fill={`url(#${auraGrad})`} />
+        <circle cx="324" cy="56" r="96" fill={`url(#${auraGrad})`} />
+
+        {/* Soft Luminous Moon Halo */}
+        <circle
+          cx="324"
+          cy="56"
+          r="46"
+          fill={`url(#${moonHalo})`}
+          className="sky-moon-glow"
+        />
+
+        {/* Crescent Moon (Bulan Sabit) */}
+        <g transform="translate(324, 56) rotate(-20) scale(1.12)">
+          <path
+            d={CRESCENT_MOON_PATH}
+            fill="#FFFDF5"
+            opacity={dark ? 0.26 : 0.24}
+            transform="scale(1.1)"
+          />
+          <path
+            d={CRESCENT_MOON_PATH}
+            fill={`url(#${moonFill})`}
+            stroke={moonStroke}
+            strokeWidth={dark ? 0.45 : 0.65}
+          />
+        </g>
 
         {/* Gently Twinkling Sparkle Stars */}
         <g fill="#FFFFFF">
@@ -510,6 +549,30 @@ export const HeroMosqueSkySvg: React.FC<ThemeSvgProps> = React.memo(({
           <stop offset="100%" stopColor={resolvedPink ? '#F14379' : '#3484F7'} stopOpacity="0" />
         </radialGradient>
 
+        {/* Crescent Moon Surface & Halo Gradients */}
+        <linearGradient id={id('moonFillL')} x1="15%" y1="5%" x2="85%" y2="95%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="1" />
+          <stop offset="56%" stopColor="#FFF7DF" stopOpacity="0.98" />
+          <stop offset="100%" stopColor="#FFE5A8" stopOpacity="0.95" />
+        </linearGradient>
+        <linearGradient id={id('moonFillD')} x1="15%" y1="5%" x2="85%" y2="95%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="1" />
+          <stop offset="52%" stopColor="#FFF5D6" stopOpacity="0.98" />
+          <stop offset="100%" stopColor="#FFDFA0" stopOpacity="0.94" />
+        </linearGradient>
+        <radialGradient id={id('moonHaloL')} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.72" />
+          <stop offset="38%" stopColor={resolvedPink ? '#F472B6' : '#58A2FF'} stopOpacity="0.24" />
+          <stop offset="72%" stopColor={resolvedPink ? '#F14379' : '#3484F7'} stopOpacity="0.07" />
+          <stop offset="100%" stopColor={resolvedPink ? '#F14379' : '#3484F7'} stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={id('moonHaloD')} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#FFF8DE" stopOpacity="0.42" />
+          <stop offset="40%" stopColor={resolvedPink ? '#FFC2DC' : '#93C5FD'} stopOpacity="0.18" />
+          <stop offset="74%" stopColor={resolvedPink ? '#F472B6' : '#3B82F6'} stopOpacity="0.05" />
+          <stop offset="100%" stopColor={resolvedPink ? '#18091B' : '#081533'} stopOpacity="0" />
+        </radialGradient>
+
         {/* Ambient Horizon Dome Backlight */}
         <radialGradient id={id('dGlowL')} cx="50%" cy="55%" r="55%">
           <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.65" />
@@ -678,14 +741,37 @@ export const MihrabMosqueArchSvg: React.FC<ThemeSvgProps> = React.memo(({
       );
     }
 
-    // period === 'malam'
+    // period === 'malam' — Crescent Moon & Stars inside Mihrab Arch
+    const archMoonFill = dark ? id('archMoonD') : id('archMoonL');
+    const archMoonHalo = dark ? id('archMoonHaloD') : id('archMoonHaloL');
+    const archMoonStroke = dark
+      ? 'rgba(255, 252, 238, 0.4)'
+      : (resolvedPink ? 'rgba(219, 60, 116, 0.25)' : 'rgba(40, 110, 224, 0.25)');
+
     return (
-      <g fill="#FFFFFF">
-        <path d={sparkleStar(40, 46, 3.4)} opacity={dark ? 0.82 : 0.78} />
-        <path d={sparkleStar(64, 36, 4.2)} opacity={dark ? 0.92 : 0.86} />
-        <path d={sparkleStar(88, 48, 3.0)} opacity={dark ? 0.78 : 0.74} />
-        <circle cx="50" cy="30" r="1.1" opacity="0.62" />
-        <circle cx="78" cy="32" r="1.1" opacity="0.62" />
+      <g>
+        <circle cx="63" cy="37" r="22" fill={`url(#${archMoonHalo})`} />
+        <g transform="translate(63, 37) rotate(-20) scale(0.46)">
+          <path
+            d={CRESCENT_MOON_PATH}
+            fill="#FFFDF5"
+            opacity={dark ? 0.26 : 0.22}
+            transform="scale(1.12)"
+          />
+          <path
+            d={CRESCENT_MOON_PATH}
+            fill={`url(#${archMoonFill})`}
+            stroke={archMoonStroke}
+            strokeWidth={dark ? 0.8 : 1.05}
+          />
+        </g>
+        <g fill="#FFFFFF">
+          <path d={sparkleStar(70, 34, 2.5)} opacity={dark ? 0.96 : 0.9} />
+          <path d={sparkleStar(39, 46, 3.2)} opacity={dark ? 0.84 : 0.78} />
+          <path d={sparkleStar(89, 46, 3.0)} opacity={dark ? 0.8 : 0.74} />
+          <circle cx="47" cy="29" r="1.1" opacity="0.65" />
+          <circle cx="81" cy="29" r="1.1" opacity="0.65" />
+        </g>
       </g>
     );
   };
@@ -843,6 +929,28 @@ export const MihrabMosqueArchSvg: React.FC<ThemeSvgProps> = React.memo(({
         <radialGradient id={id('archWinHalo')} cx="50%" cy="55%" r="55%">
           <stop offset="0%" stopColor="#FFE9A8" stopOpacity="0.7" />
           <stop offset="100%" stopColor="#FFC96E" stopOpacity="0" />
+        </radialGradient>
+
+        {/* Arch Crescent Moon Gradients */}
+        <linearGradient id={id('archMoonL')} x1="15%" y1="5%" x2="85%" y2="95%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="1" />
+          <stop offset="56%" stopColor="#FFF7DF" stopOpacity="0.98" />
+          <stop offset="100%" stopColor="#FFE5A8" stopOpacity="0.95" />
+        </linearGradient>
+        <linearGradient id={id('archMoonD')} x1="15%" y1="5%" x2="85%" y2="95%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="1" />
+          <stop offset="52%" stopColor="#FFF5D6" stopOpacity="0.98" />
+          <stop offset="100%" stopColor="#FFDFA0" stopOpacity="0.94" />
+        </linearGradient>
+        <radialGradient id={id('archMoonHaloL')} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.7" />
+          <stop offset="45%" stopColor={resolvedPink ? '#F472B6' : '#58A2FF'} stopOpacity="0.2" />
+          <stop offset="100%" stopColor={resolvedPink ? '#F14379' : '#3484F7'} stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={id('archMoonHaloD')} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#FFF8DE" stopOpacity="0.4" />
+          <stop offset="45%" stopColor={resolvedPink ? '#FFC2DC' : '#93C5FD'} stopOpacity="0.16" />
+          <stop offset="100%" stopColor={resolvedPink ? '#18091E' : '#081635'} stopOpacity="0" />
         </radialGradient>
       </defs>
 
