@@ -65,6 +65,9 @@ export default function DzikirView({
       if (initialCategory === 'paham') {
         setActiveMainTab('paham');
         setActiveCategory(null);
+      } else if (initialCategory === 'sholat') {
+        setActiveMainTab('sholat');
+        setActiveCategory(null);
       } else {
         setActiveCategory(initialCategory);
         setActiveMainTab('doa');

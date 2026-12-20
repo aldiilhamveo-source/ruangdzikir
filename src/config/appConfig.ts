@@ -14,6 +14,40 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.112',
+    date: '20 Desember 2026',
+    title: 'Penyempurnaan Mode Edit Widget: Geser Halus & Tombol X Flawless',
+    category: 'Pembaruan',
+    changes: [
+      'Menghapus ikon titik pegangan geser di sudut kartu agar tampilan mode edit lebih bersih — pengguna cukup menggeser langsung kartunya untuk memindahkan posisi',
+      'Menambahkan animasi perpindahan (FLIP glide) yang halus dan ringan setiap kali kartu bergeser, dihapus, atau ditukar posisinya sehingga tidak berpindah secara tiba-tiba',
+      'Memperhalus desain tombol hapus (X) menjadi kaca buram (frosted glass) yang serasi dengan tombol Ganti di mode Terang maupun Gelap'
+    ]
+  },
+  {
+    version: '3.111',
+    date: '20 Desember 2026',
+    title: 'Widget Kartu Kotak Terpisah & Geser Urutan Ringan',
+    category: 'Pembaruan',
+    changes: [
+      'Memisahkan seluruh kartu kotak Menu Cepat (Doa Tidur/Dzikir Waktu, Surat Yasin, Setelah Sholat, Asmaul Husna) dan Ruang Hajat (Rezeki, Ketenangan, Bicara, Ilmu, Ampunan, Keselamatan, Kemudahan, Dunia Akhirat) menjadi widget mandiri yang bisa dihapus, diganti, atau dipindah satu per satu',
+      'Menambahkan fitur geser-dan-pindah (drag-to-reorder) urutan seluruh widget Beranda secara langsung di mode edit, baik lewat tombol pegangan geser maupun tahan sebentar pada kartu, lengkap dengan gulir otomatis di tepi layar',
+      'Menghapus animasi goyangan (wiggle) saat mode edit agar performa aplikasi tetap ringan, tenang, dan hemat baterai di semua perangkat'
+    ]
+  },
+  {
+    version: '3.110',
+    date: '20 Desember 2026',
+    title: 'Fitur Kustomisasi Widget Beranda (Sentuh Lama)',
+    category: 'Fitur Baru',
+    changes: [
+      'Menambahkan mode edit widget di Beranda dengan menyentuh lama kartu/widget mana saja untuk memunculkan ikon X (hapus) dan tombol Ganti pada seluruh widget',
+      'Menghadirkan panel pilihan Ganti Widget untuk mengganti posisi dengan widget tersembunyi, 6 widget tambahan (Al-Waqiah, Tasbih, Sholat Sunnah, Panduan Wudhu, Doa Harian, Dzikir Pagi & Petang), atau menukar posisi dengan widget aktif lainnya',
+      'Menambahkan kartu header melayang di bagian atas saat mode edit berisi tombol "Atur seperti semula?" untuk mengembalikan susunan bawaan dan tombol "OK" untuk selesai mengedit',
+      'Menyimpan susunan widget pilihan pengguna secara otomatis di penyimpanan lokal perangkat serta menambahkan tombol Tambah Widget Lainnya saat mode edit'
+    ]
+  },
+  {
     version: '3.109',
     date: '20 Desember 2026',
     title: 'Fitur Baru: Ruang Hati — Panduan Refleksi & Dzikir Offline',
