@@ -183,9 +183,8 @@ export default function App() {
     };
   }, [showDailyReminder, showBaqarahReminder, nightReminderEnabled, reminderSnoozed, activeTab]);
 
-  const [isBottomNavVisible, setIsBottomNavVisible] = useState(true);
+  const [isBottomNavCompact, setIsBottomNavCompact] = useState(false);
   const scrollTopRef = React.useRef(0);
-  const scrollTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     const handleUrlDeepLink = () => {
@@ -247,55 +246,36 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    setIsBottomNavVisible(true);
-    if (scrollTimeoutRef.current) {
-      clearTimeout(scrollTimeoutRef.current);
-      scrollTimeoutRef.current = null;
-    }
+    setIsBottomNavCompact(false);
+    scrollTopRef.current = 0;
   }, [activeTab]);
 
-  useEffect(() => {
-    return () => {
-      if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
-    };
-  }, []);
-
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
-    if (activeTab !== 'dzikir') {
-      if (!isBottomNavVisible) setIsBottomNavVisible(true);
+    const el = e.currentTarget;
+    const currentScrollTop = el.scrollTop;
+    const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+
+    if (currentScrollTop <= 16) {
+      if (isBottomNavCompact) setIsBottomNavCompact(false);
+      scrollTopRef.current = Math.max(0, currentScrollTop);
       return;
     }
 
-    const currentScrollTop = e.currentTarget.scrollTop;
-    if (currentScrollTop <= 10) {
-      if (!isBottomNavVisible) setIsBottomNavVisible(true);
+    // Ignore rubber-band bounce at the very bottom edge
+    if (maxScroll > 0 && currentScrollTop >= maxScroll - 4) {
       scrollTopRef.current = currentScrollTop;
       return;
     }
 
-    const maxScroll = e.currentTarget.scrollHeight - e.currentTarget.clientHeight;
-    if (currentScrollTop >= maxScroll - 60) {
-      if (!isBottomNavVisible) setIsBottomNavVisible(true);
-      scrollTopRef.current = currentScrollTop;
-      return;
-    }
-
-    const threshold = 35;
     const diff = currentScrollTop - scrollTopRef.current;
 
-    if (Math.abs(diff) > threshold) {
-      if (currentScrollTop > scrollTopRef.current && currentScrollTop > 120) {
-        setIsBottomNavVisible(false);
-      } else {
-        setIsBottomNavVisible(true);
-      }
+    if (diff > 18 && currentScrollTop > 48) {
+      if (!isBottomNavCompact) setIsBottomNavCompact(true);
+      scrollTopRef.current = currentScrollTop;
+    } else if (diff < -14) {
+      if (isBottomNavCompact) setIsBottomNavCompact(false);
       scrollTopRef.current = currentScrollTop;
     }
-
-    if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
-    scrollTimeoutRef.current = setTimeout(() => {
-      setIsBottomNavVisible(true);
-    }, 750);
   };
 
   useEffect(() => {
@@ -626,51 +606,55 @@ export default function App() {
       </div>
 
       {/* Silky Soft Bottom Fade Scrim Under Floating Navigation */}
-      {showBottomNav && isBottomNavVisible && (
-        <div className="bottom-nav-fade-scrim" aria-hidden="true" />
+      {showBottomNav && (
+        <div
+          className={`bottom-nav-fade-scrim${isBottomNavCompact ? ' is-compact' : ''}`}
+          aria-hidden="true"
+        />
       )}
 
-      {/* Floating Glass Pill Bottom Navigation (Beranda | [Tasbih Orb] | Dzikir) */}
+      {/* Floating Glass Pill Bottom Navigation (Beranda | [Tasbih Orb <-> Inline] | Dzikir) */}
       {showBottomNav && (
         <nav
           id="floating-bottom-nav"
           aria-label="Navigasi Utama"
-          className="fixed left-1/2 w-[78%] max-w-[300px] md:max-w-[340px] glass-nav rounded-[30px] px-7 py-2 flex items-center justify-between z-40"
+          className={`fixed left-1/2 glass-nav flex items-center justify-between z-40 floating-nav-morph${
+            isBottomNavCompact ? ' is-compact' : ''
+          }`}
           style={{
-            bottom: 'calc(env(safe-area-inset-bottom, 0px) + 8px)',
-            transform: isBottomNavVisible
-              ? 'translate3d(-50%, 0, 0)'
-              : 'translate3d(-50%, calc(140% + 40px), 0)',
-            opacity: isBottomNavVisible ? 1 : 0,
-            pointerEvents: isBottomNavVisible ? 'auto' : 'none',
-            transition: 'transform 200ms ease, opacity 200ms ease',
-            willChange: 'transform, opacity',
+            bottom: isBottomNavCompact
+              ? 'calc(env(safe-area-inset-bottom, 0px) + 6px)'
+              : 'calc(env(safe-area-inset-bottom, 0px) + 8px)',
+            transform: 'translate3d(-50%, 0, 0)',
           }}
         >
           <NavItem
             tab="beranda"
             activeTab={activeTab}
             setActiveTab={navigateTo}
+            isCompact={isBottomNavCompact}
             label="Beranda"
             icon={(active: boolean) => (
               <Home className="w-[21px] h-[21px]" strokeWidth={active ? 2.2 : 1.85} />
             )}
           />
 
-          {/* Center Elevated Glowing Tasbih Button */}
+          {/* Center Elevated Glowing Tasbih Button — morphs smoothly into inline icon on scroll down */}
           <NavItem
             tab="tasbih"
             activeTab={activeTab}
             setActiveTab={navigateTo}
             isCenter
+            isCompact={isBottomNavCompact}
             label="Tasbih"
-            icon={() => <TasbihOrbIconSvg className="w-[27px] h-[27px]" />}
+            icon={() => <TasbihOrbIconSvg className="nav-tasbih-svg" />}
           />
 
           <NavItem
             tab="dzikir"
             activeTab={activeTab}
             setActiveTab={navigateTo}
+            isCompact={isBottomNavCompact}
             label="Dzikir"
             icon={(active: boolean) => (
               <BookOpen className="w-[21px] h-[21px]" strokeWidth={active ? 2.2 : 1.85} />
@@ -710,7 +694,7 @@ function TasbihOrbIconSvg({ className }: { className?: string }) {
   );
 }
 
-function NavItem({ tab, activeTab, setActiveTab, icon, label, isCenter = false }: any) {
+function NavItem({ tab, activeTab, setActiveTab, icon, label, isCenter = false, isCompact = false }: any) {
   const isActive = activeTab === tab;
 
   if (isCenter) {
@@ -719,11 +703,30 @@ function NavItem({ tab, activeTab, setActiveTab, icon, label, isCenter = false }
         type="button"
         onClick={() => setActiveTab(tab)}
         aria-label={label}
-        className="nav-tasbih-center-btn flex items-center justify-center cursor-pointer -mt-6 shrink-0 px-1 group"
+        className={`nav-tasbih-center-btn flex flex-col items-center justify-center cursor-pointer shrink-0 group${
+          isCompact ? ' is-compact' : ''
+        }`}
+        style={{
+          color: isCompact
+            ? isActive
+              ? 'var(--text-accent)'
+              : 'var(--text-secondary)'
+            : '#ffffff',
+        }}
       >
-        <div className="nav-tasbih-orb w-[56px] h-[56px] rounded-full flex items-center justify-center transition-transform duration-150 group-active:scale-95 group-hover:scale-105">
-          {icon(isActive)}
+        <div className="nav-tasbih-orb-shell relative flex items-center justify-center">
+          <span className="nav-tasbih-orb nav-tasbih-orb-bg absolute inset-0 rounded-full pointer-events-none" aria-hidden="true" />
+          <div className="nav-tasbih-icon-wrap relative z-10 flex items-center justify-center">
+            {icon(isActive)}
+          </div>
         </div>
+        <span
+          className={`nav-tasbih-label text-[10px] leading-none tracking-tight ${
+            isActive ? 'font-bold' : 'font-medium'
+          }`}
+        >
+          {label}
+        </span>
       </button>
     );
   }
@@ -732,15 +735,17 @@ function NavItem({ tab, activeTab, setActiveTab, icon, label, isCenter = false }
     <button
       type="button"
       onClick={() => setActiveTab(tab)}
-      className="relative flex flex-col items-center justify-center gap-1 py-1 px-2.5 min-w-[54px] cursor-pointer active:scale-95 transition-all"
+      className={`nav-side-btn relative flex flex-col items-center justify-center cursor-pointer active:scale-95${
+        isCompact ? ' is-compact' : ''
+      }`}
       style={{
         color: isActive ? 'var(--text-accent)' : 'var(--text-secondary)',
       }}
     >
-      <div className={isActive ? 'drop-shadow-[0_0_8px_var(--primary-glow)]' : ''}>
+      <div className={`nav-side-icon ${isActive ? 'drop-shadow-[0_0_8px_var(--primary-glow)]' : ''}`}>
         {icon(isActive)}
       </div>
-      <span className={`text-[10px] leading-none tracking-tight ${isActive ? 'font-bold' : 'font-medium'}`}>
+      <span className={`nav-side-label text-[10px] leading-none tracking-tight ${isActive ? 'font-bold' : 'font-medium'}`}>
         {label}
       </span>
     </button>

@@ -14,6 +14,16 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.108',
+    date: '20 Desember 2026',
+    title: 'Animasi Halus Navigasi Bawah Saat Scroll',
+    category: 'Pembaruan',
+    changes: [
+      'Menambahkan transisi halus pada bilah navigasi bawah saat pengguna menggulir ke bawah: tombol Tasbih tengah otomatis menyatu sejajar seperti ikon Beranda dan Dzikir sementara bilah melayang menyempit dan merapat',
+      'Saat pengguna menggulir ke atas atau kembali ke bagian atas halaman, bilah navigasi dan tombol Tasbih bercahaya di tengah kembali melebar seperti semula secara lembut'
+    ]
+  },
+  {
     version: '3.107',
     date: '20 Desember 2026',
     title: 'Tasbih Mode Tanpa Teks & Target Fleksibel',
