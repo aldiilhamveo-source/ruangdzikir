@@ -248,7 +248,7 @@ export default function ProfilView({
     >
       {onBack && <AppDetailHeader title="Profil" subtitle="Pengaturan & Akun" onBack={onBack} />}
       <div
-        className={`flex flex-col relative px-5 gap-5 overflow-x-hidden w-full max-w-md mx-auto ${onBack ? 'pt-3' : 'pt-10'}`}
+        className={`flex flex-col relative px-5 md:px-8 gap-5 overflow-x-hidden w-full max-w-3xl mx-auto ${onBack ? 'pt-3' : 'pt-10'}`}
         style={{ paddingBottom: 'calc(64px + env(safe-area-inset-bottom))' }}
       >
       {/* Install / Add to Home Screen Guide */}

@@ -198,14 +198,15 @@ export default function KiblatView({
       />
 
       <div
-        className="flex-1 overflow-y-auto scrollbar-none px-5 pt-4 flex flex-col items-center gap-5"
+        className="flex-1 overflow-y-auto scrollbar-none px-5 md:px-8 pt-4 flex items-start [@media(orientation:landscape)]:items-center md:items-center justify-center"
         style={{ paddingBottom: 'calc(64px + env(safe-area-inset-bottom))' }}
       >
-        {/* Location Pill */}
+        <div className="w-full max-w-4xl mx-auto flex flex-col [@media(orientation:landscape)]:flex-row md:flex-row items-center justify-center gap-5 md:gap-10">
+        {/* Location Pill (Mobile Portrait Only) */}
         <button
           type="button"
           onClick={requestGps}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card text-xs font-bold cursor-pointer active:scale-95 transition-transform"
+          className="inline-flex [@media(orientation:landscape)]:hidden md:hidden items-center gap-2 px-4 py-2 rounded-full glass-card text-xs font-bold cursor-pointer active:scale-95 transition-transform"
           style={{ color: 'var(--text-primary)' }}
         >
           <MapPin className="w-3.5 h-3.5 shrink-0" style={{ color: accentHex }} strokeWidth={2.2} />
@@ -218,7 +219,7 @@ export default function KiblatView({
         </button>
 
         {/* Glassmorphic Precision Compass */}
-        <div className="relative flex flex-col items-center justify-center w-full max-w-[290px] aspect-square">
+        <div className="relative flex flex-col items-center justify-center w-full max-w-[290px] [@media(orientation:landscape)_and_(max-height:500px)]:max-w-[215px] aspect-square shrink-0">
           {/* Outer Soft Glow */}
           <div
             className="absolute inset-4 rounded-full pointer-events-none transition-all duration-300"
@@ -323,6 +324,24 @@ export default function KiblatView({
           </svg>
         </div>
 
+        {/* Right Info Column (Landscape) / Stacked Below (Portrait) */}
+        <div className="w-full max-w-md flex-1 flex flex-col items-center [@media(orientation:landscape)]:items-stretch md:items-stretch gap-3.5">
+        {/* Location Pill (Landscape / Desktop) */}
+        <button
+          type="button"
+          onClick={requestGps}
+          className="hidden [@media(orientation:landscape)]:inline-flex md:inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full glass-card text-xs font-bold cursor-pointer active:scale-95 transition-transform w-fit"
+          style={{ color: 'var(--text-primary)' }}
+        >
+          <MapPin className="w-3.5 h-3.5 shrink-0" style={{ color: accentHex }} strokeWidth={2.2} />
+          <span className="truncate max-w-[220px]">
+            {activeCoords.city.split(',')[0].trim()}
+          </span>
+          <span className="text-[10.5px] font-semibold" style={{ color: 'var(--text-muted)' }}>
+            · {distanceKm.toLocaleString('id-ID')} km ke Makkah
+          </span>
+        </button>
+
         {/* Status Readout */}
         <GlassCard elevated className="w-full p-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -376,9 +395,11 @@ export default function KiblatView({
           </GlassCard>
         )}
 
-        <p className="text-[11px] text-center leading-relaxed max-w-[300px]" style={{ color: 'var(--text-muted)' }}>
+        <p className="text-[11px] text-center [@media(orientation:landscape)]:text-left md:text-left leading-relaxed max-w-[300px] [@media(orientation:landscape)]:max-w-none md:max-w-none" style={{ color: 'var(--text-muted)' }}>
           Jauhkan ponsel dari benda logam atau magnet saat kalibrasi, lalu gerakkan membentuk angka 8 bila arah terasa kurang stabil.
         </p>
+        </div>
+        </div>
       </div>
     </motion.div>
   );

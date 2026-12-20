@@ -150,7 +150,7 @@ export const RuangPribadiView: React.FC<RuangPribadiViewProps> = ({ onOpenEditor
 
   return (
     <div
-      className="w-full max-w-xl mx-auto px-5 pt-7"
+      className="w-full max-w-4xl mx-auto px-5 md:px-8 pt-7"
       style={{ paddingBottom: 'calc(120px + env(safe-area-inset-bottom))' }}
     >
       {/* Header */}
@@ -304,7 +304,7 @@ export const RuangPribadiView: React.FC<RuangPribadiViewProps> = ({ onOpenEditor
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5">
           {displayedNotes.map((note) => (
             <GlassCard
               key={note.id}

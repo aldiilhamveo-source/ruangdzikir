@@ -255,8 +255,8 @@ export const AmalanMalamView: React.FC<AmalanMalamViewProps> = ({
         }
       />
 
-      <div className="flex-1 overflow-y-auto overscroll-y-contain px-5 py-4 scrollbar-none">
-        <div className="w-full max-w-md mx-auto flex flex-col gap-5 pb-32 text-left">
+      <div className="flex-1 overflow-y-auto overscroll-y-contain px-5 md:px-8 py-4 scrollbar-none">
+        <div className="w-full max-w-3xl mx-auto flex flex-col gap-5 pb-32 text-left">
           {/* Progress Card */}
           <GlassCard radius="24px" className="p-5 flex flex-col gap-3.5">
             <div className="flex items-center justify-between gap-3">

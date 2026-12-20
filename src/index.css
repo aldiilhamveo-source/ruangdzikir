@@ -1377,3 +1377,51 @@ button, select, a, div {
 .reading-content {
   padding-bottom: calc(140px + env(safe-area-inset-bottom)) !important;
 }
+
+/* ============================================================================
+   LANDSCAPE VIEWPORT REFINEMENTS (Compact Short-Height Rotated Phones & Wide)
+   ============================================================================ */
+@media (orientation: landscape) and (max-height: 540px) {
+  .app-detail-header {
+    padding-top: calc(env(safe-area-inset-top) + 2px) !important;
+  }
+
+  .app-detail-header-inner {
+    height: 48px !important;
+  }
+
+  #floating-bottom-nav {
+    padding-top: 5px !important;
+    padding-bottom: 5px !important;
+    padding-left: 22px !important;
+    padding-right: 22px !important;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 6px) !important;
+  }
+
+  .nav-tasbih-center-btn {
+    margin-top: -14px !important;
+  }
+
+  .nav-tasbih-orb {
+    width: 46px !important;
+    height: 46px !important;
+  }
+
+  .bottom-nav-fade-scrim {
+    height: 84px !important;
+  }
+
+  .reading-finish-wrapper {
+    bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .reading-finish-button {
+    height: 48px;
+    max-width: 420px;
+  }
+
+  .reading-content {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important;
+  }
+}
+

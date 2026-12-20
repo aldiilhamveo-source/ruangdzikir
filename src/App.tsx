@@ -617,6 +617,10 @@ export default function App() {
       <div
         onScroll={handleScroll}
         className={`flex-1 ${isScrollLocked ? 'overflow-hidden flex flex-col' : 'overflow-y-auto overscroll-y-contain'}`}
+        style={{
+          paddingLeft: 'env(safe-area-inset-left, 0px)',
+          paddingRight: 'env(safe-area-inset-right, 0px)',
+        }}
       >
         {renderView()}
       </div>
@@ -631,7 +635,7 @@ export default function App() {
         <nav
           id="floating-bottom-nav"
           aria-label="Navigasi Utama"
-          className="fixed left-1/2 w-[78%] max-w-[300px] glass-nav rounded-[30px] px-7 py-2 flex items-center justify-between z-40"
+          className="fixed left-1/2 w-[78%] max-w-[300px] md:max-w-[340px] glass-nav rounded-[30px] px-7 py-2 flex items-center justify-between z-40"
           style={{
             bottom: 'calc(env(safe-area-inset-bottom, 0px) + 8px)',
             transform: isBottomNavVisible
@@ -715,7 +719,7 @@ function NavItem({ tab, activeTab, setActiveTab, icon, label, isCenter = false }
         type="button"
         onClick={() => setActiveTab(tab)}
         aria-label={label}
-        className="flex items-center justify-center cursor-pointer -mt-6 shrink-0 px-1 group"
+        className="nav-tasbih-center-btn flex items-center justify-center cursor-pointer -mt-6 shrink-0 px-1 group"
       >
         <div className="nav-tasbih-orb w-[56px] h-[56px] rounded-full flex items-center justify-center transition-transform duration-150 group-active:scale-95 group-hover:scale-105">
           {icon(isActive)}

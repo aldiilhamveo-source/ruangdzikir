@@ -95,13 +95,14 @@ export default function SuratWaqiahView({ onBack }: { onBack: () => void }) {
       <div className="flex-1 overflow-y-auto scrollbar-none">
         {/* Reader Mode & Font Size Controls */}
         <div
-          className="px-5 py-4 border-b flex flex-col gap-3"
+          className="px-5 md:px-8 py-4 border-b"
           style={{
             background: 'var(--glass-bg-subtle)',
             borderColor: 'var(--divider-color)',
           }}
         >
-          <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="w-full max-w-3xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div className="flex items-center justify-between md:justify-start gap-2.5 flex-wrap">
             <span className="text-[10px] font-bold uppercase tracking-[0.12em]" style={{ color: 'var(--text-muted)' }}>
               Tampilkan
             </span>
@@ -154,7 +155,7 @@ export default function SuratWaqiahView({ onBack }: { onBack: () => void }) {
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2.5 pt-1 flex-wrap">
+          <div className="flex items-center justify-between md:justify-end gap-2.5 pt-1 md:pt-0 flex-wrap">
             <div className="flex items-center gap-2.5">
               <span className="text-[10px] font-bold uppercase tracking-[0.12em]" style={{ color: 'var(--text-muted)' }}>
                 Huruf
@@ -179,10 +180,11 @@ export default function SuratWaqiahView({ onBack }: { onBack: () => void }) {
               onToggle={wakeLock.toggle}
             />
           </div>
+          </div>
         </div>
 
         {/* Verses List */}
-        <div className="px-5 py-5 flex flex-col gap-4 reading-content">
+        <div className="w-full max-w-3xl mx-auto px-5 md:px-8 py-5 flex flex-col gap-4 reading-content">
           {/* Bismillah Banner */}
           <GlassCard radius="24px" className="p-6 text-center flex flex-col items-center gap-1.5">
             <span

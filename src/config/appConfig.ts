@@ -14,6 +14,48 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.107',
+    date: '20 Desember 2026',
+    title: 'Tasbih Mode Tanpa Teks & Target Fleksibel',
+    category: 'Fitur Baru',
+    changes: [
+      'Menambahkan pilihan mode Tanpa Teks pada halaman Tasbih agar pengguna bebas membaca dzikir pilihan sendiri tanpa teks bawaan',
+      'Menambahkan pengaturan target hitungan fleksibel pada mode Tanpa Teks: Tanpa Target (∞), 33, 99, 100, serta input angka target kustom sesuai kebutuhan',
+      'Memperbaiki jarak spasi pada tampilan jumlah Pengguna Aktif di Beranda agar terbaca rapi'
+    ]
+  },
+  {
+    version: '3.106',
+    date: '20 Desember 2026',
+    title: 'Penyempurnaan Tampilan Mode Landscape',
+    category: 'Pembaruan',
+    changes: [
+      'Menata ulang Beranda menjadi grid dua kolom yang seimbang di layar landscape dan tablet beserta skala atmosfer langit dan kubah masjid yang lebih proporsional',
+      'Menghadirkan tata letak dua sisi (kiri-kanan) untuk halaman Tasbih dan Kompas Kiblat agar nyaman digunakan di ponsel miring maupun layar lebar',
+      'Mengubah daftar Dzikir, Asmaul Husna, Sholat Sunnah, Ruang Hajat, dan Catatan Pribadi menjadi grid multi-kolom serta memusatkan lebar bacaan pada halaman Doa, Surah Yasin, Surah Al-Waqiah, Dzikir Setelah Sholat, dan Profil',
+      'Membuat bilah navigasi bawah dan header lebih ringkas serta mendukung area aman horizontal pada ponsel dalam posisi landscape'
+    ]
+  },
+  {
+    version: '3.105',
+    date: '20 Desember 2026',
+    title: 'Penyempurnaan Label Pengguna Aktif & Wudhu',
+    category: 'Pembaruan',
+    changes: [
+      'Menghapus ikon pada label Pengguna Aktif di Beranda sehingga tampil lebih bersih hanya berupa teks',
+      'Mengubah bentuk label Wajib dan Sunnah pada panduan Wudhu menjadi bulat penuh (full rounded)'
+    ]
+  },
+  {
+    version: '3.104',
+    date: '20 Desember 2026',
+    title: 'Penyederhanaan Tampilan Beranda',
+    category: 'Pembaruan',
+    changes: [
+      'Menghapus kartu Konsistensi Dzikir Hari Ini dari halaman Beranda agar tampilan lebih ringkas'
+    ]
+  },
+  {
     version: '3.103',
     date: '20 Desember 2026',
     title: 'Bulan Sabit di Langit Malam',

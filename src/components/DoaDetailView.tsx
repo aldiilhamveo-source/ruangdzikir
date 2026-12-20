@@ -142,9 +142,10 @@ export default function DoaDetailView({ doa, onBack }: { doa: DoaItem; onBack: (
       />
 
       <div
-        className="flex-1 overflow-y-auto scrollbar-none px-5 pt-5 relative z-10"
+        className="flex-1 overflow-y-auto scrollbar-none px-5 md:px-8 pt-5 relative z-10"
         style={{ paddingBottom: 'calc(130px + env(safe-area-inset-bottom))' }}
       >
+        <div className="w-full max-w-3xl mx-auto">
         <div className="mb-5 flex flex-col gap-2.5 w-full text-left">
           <div className="flex items-center justify-between w-full gap-2 flex-wrap">
             <span
@@ -351,6 +352,7 @@ export default function DoaDetailView({ doa, onBack }: { doa: DoaItem; onBack: (
               </span>
             </div>
           )}
+        </div>
         </div>
       </div>
 

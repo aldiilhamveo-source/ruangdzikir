@@ -48,7 +48,7 @@ export const SkyAtmosphere: React.FC<SkyAtmosphereProps> = React.memo(({
     >
       {/* Top-Right Atmospheric Radial Bloom */}
       <div
-        className="absolute -top-12 -right-20 w-[360px] h-[340px] rounded-full pointer-events-none"
+        className="absolute -top-12 -right-20 w-[360px] h-[340px] md:w-[540px] md:h-[420px] rounded-full pointer-events-none"
         style={{
           background: topRightBloom,
           ...(isAndroid ? {} : { filter: 'blur(40px)', transition: 'background 700ms ease' }),
@@ -57,7 +57,7 @@ export const SkyAtmosphere: React.FC<SkyAtmosphereProps> = React.memo(({
 
       {/* Ambient Top-Left Mist Glow */}
       <div
-        className="absolute -top-4 -left-20 w-[260px] h-[220px] rounded-full pointer-events-none opacity-50 dark:opacity-28"
+        className="absolute -top-4 -left-20 w-[260px] h-[220px] md:w-[420px] md:h-[300px] rounded-full pointer-events-none opacity-50 dark:opacity-28"
         style={{
           background: isPink
             ? 'radial-gradient(circle, rgba(251, 207, 232, 0.42) 0%, transparent 70%)'
@@ -68,7 +68,7 @@ export const SkyAtmosphere: React.FC<SkyAtmosphereProps> = React.memo(({
 
       {/* Dynamic Time-of-Day Mosque Sky Artwork */}
       {!hideArtwork && (
-        <div className="absolute top-3 right-0 w-[356px] sm:w-[416px] h-[264px] pointer-events-none">
+        <div className="absolute top-3 right-0 w-[356px] sm:w-[416px] md:w-[480px] lg:w-[540px] h-[264px] md:h-[296px] pointer-events-none">
           <HeroMosqueSkySvg isPink={isPink} timeOfDay={activePeriod} />
         </div>
       )}

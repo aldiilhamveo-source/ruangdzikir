@@ -127,9 +127,10 @@ export default function RuangHajatView({ onBack, openDoaDetail, initialCategory 
       />
 
       <div
-        className="flex-1 overflow-y-auto scrollbar-none px-5 pt-5 flex flex-col gap-5"
+        className="flex-1 overflow-y-auto scrollbar-none px-5 md:px-8 pt-5"
         style={{ paddingBottom: 'calc(110px + env(safe-area-inset-bottom))' }}
       >
+        <div className="w-full max-w-5xl mx-auto flex flex-col gap-5">
         {/* Search Bar */}
         <div className="w-full relative">
           <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
@@ -162,6 +163,7 @@ export default function RuangHajatView({ onBack, openDoaDetail, initialCategory 
               <h3 className="text-[12px] font-semibold px-1 text-left" style={{ color: 'var(--text-secondary)' }}>
                 Hasil pencarian untuk “{search}” ({searchResults.length})
               </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {searchResults.map((doa, index) => {
                 const bookmarked = bookmarks.includes(doa.id);
                 return (
@@ -169,7 +171,7 @@ export default function RuangHajatView({ onBack, openDoaDetail, initialCategory 
                     key={doa.id}
                     index={index}
                     onClick={() => openDoaDetail(doa.id)}
-                    className="ruang-hajat-card p-4.5 rounded-[22px] cursor-pointer transition-all active:scale-[0.98] flex flex-col gap-3 glass-card text-left"
+                    className="ruang-hajat-card p-4.5 rounded-[22px] cursor-pointer transition-all active:scale-[0.98] flex flex-col justify-between gap-3 glass-card text-left"
                   >
                     <div className="flex justify-between items-start gap-3">
                       <div className="flex-1 min-w-0">
@@ -204,10 +206,11 @@ export default function RuangHajatView({ onBack, openDoaDetail, initialCategory 
                 );
               })}
               {searchResults.length === 0 && (
-                <div className="text-center py-16 text-[13px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                <div className="col-span-full text-center py-16 text-[13px] font-medium" style={{ color: 'var(--text-muted)' }}>
                   Doa tidak ditemukan. Coba gunakan kata kunci lain.
                 </div>
               )}
+              </div>
             </div>
           ) : selectedCategory ? (
             <div className="flex flex-col gap-3.5">
@@ -225,7 +228,7 @@ export default function RuangHajatView({ onBack, openDoaDetail, initialCategory 
                 </button>
               </div>
 
-              <div className="flex flex-col gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {categoryDoas.map((doa, index) => {
                   const bookmarked = bookmarks.includes(doa.id);
                   return (
@@ -299,7 +302,7 @@ export default function RuangHajatView({ onBack, openDoaDetail, initialCategory 
                 <p className="text-[12.5px] font-medium px-1 text-left" style={{ color: 'var(--text-secondary)' }}>
                   Pilih berdasarkan niat atau kebutuhanmu saat ini:
                 </p>
-                <div className="grid grid-cols-2 gap-3.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
                   {categoriesWithCount.map((cat, idx) => (
                     <AnimatedCard
                       key={cat.name}
@@ -329,6 +332,7 @@ export default function RuangHajatView({ onBack, openDoaDetail, initialCategory 
               </div>
             </div>
           )}
+        </div>
         </div>
       </div>
     </div>

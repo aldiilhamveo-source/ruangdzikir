@@ -29,7 +29,6 @@ import { useUserHabits } from '../hooks/useUserHabits';
 import { ActiveUsersBadge } from './ActiveUsersBadge';
 import PrayerScheduleWidget from './PrayerScheduleWidget';
 import { SkyAtmosphere } from './SkyAtmosphere';
-import { DailyStreakCard } from './DailyStreakCard';
 import KebiasaanmuCard from './KebiasaanmuCard';
 import { GlassIconBadge } from './ui/GlassUI';
 import { RubElHizbIcon, TasbihBeadsIcon, getTimeOfDay } from './ui/IslamicAtmosphereArtwork';
@@ -830,7 +829,7 @@ export default function HomeView({
     const safeActiveSlide = activeBannerSlide >= slidesList.length ? 0 : activeBannerSlide;
 
     return (
-      <div className="px-5 mt-3.5 relative">
+      <div className="relative w-full">
         <div
           className="relative overflow-hidden rounded-[24px] glass-card select-none h-[120px] w-full cursor-grab active:cursor-grabbing"
           onTouchStart={handleTouchStart}
@@ -980,500 +979,500 @@ export default function HomeView({
       {/* 1. Atmospheric Sky & Mosque Silhouette Horizon */}
       <SkyAtmosphere themeColor={themeColor} timeOfDay={period} />
 
-      {/* 2. Hero Greeting Section */}
-      <motion.div
-        variants={cardVariants}
-        className="px-5 pb-3 relative z-10 w-full flex justify-between items-start select-none"
-        style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 26px)' }}
-      >
-        <div className="flex-1 text-left relative z-10 pr-4">
-          <span
-            className="text-[10.5px] font-extrabold tracking-[0.16em] uppercase block mb-1.5"
-            style={{ color: 'var(--text-accent)' }}
-          >
-            Halo, {userName}
-          </span>
-
-          <h1
-            className="text-[30px] sm:text-[32px] font-extrabold font-sans tracking-tight leading-[1.08] mb-2"
-            style={{ color: 'var(--text-primary)' }}
-          >
-            {period === 'pagi' && 'Selamat Pagi.'}
-            {period === 'siang' && 'Selamat Siang.'}
-            {period === 'sore' && 'Selamat Sore.'}
-            {period === 'malam' && 'Selamat Malam.'}
-          </h1>
-
-          <p
-            className="text-[12px] font-medium leading-relaxed font-sans max-w-[230px]"
-            style={{ color: 'var(--text-secondary)' }}
-          >
-            {period === 'pagi' && 'Awali hari dengan dzikir dan doa terbaik.'}
-            {period === 'siang' && 'Luangkan sebentar untuk mengingat Allah.'}
-            {period === 'sore' && 'Waktunya menenangkan hati setelah aktivitas.'}
-            {period === 'malam' && 'Tetaplah beribadah dan jaga hati dengan dzikir.'}
-          </p>
-
-          <ActiveUsersBadge />
-        </div>
-
-        <div className="relative z-10 flex items-center justify-end shrink-0 min-h-[40px]">
-          <AnimatePresence mode="wait" initial={false}>
-            {showHeaderActions ? (
-              <motion.div
-                key="expanded-actions"
-                initial={{ opacity: 0, x: 18 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 18 }}
-                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                onPointerDown={() => setHeaderActionTick((t) => t + 1)}
-                className="flex items-center gap-2"
-              >
-                <button
-                  type="button"
-                  onClick={() => navigateTo('ruang-pribadi')}
-                  aria-label="Buka Catatan Pribadi"
-                  title="Catatan Pribadi"
-                  className="w-10 h-10 rounded-full glass-subtle flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-95 hover:opacity-90"
-                  style={{
-                    color: 'var(--text-primary)',
-                    boxShadow: '0 6px 18px var(--primary-shadow)',
-                  }}
-                >
-                  <PenLine className="w-[18px] h-[18px]" strokeWidth={2.05} />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => navigateTo('profil')}
-                  aria-label="Buka Profil"
-                  title="Profil & Pengaturan"
-                  className="w-10 h-10 rounded-full glass-subtle flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-95 hover:opacity-90"
-                  style={{
-                    color: 'var(--text-primary)',
-                    boxShadow: '0 6px 18px var(--primary-shadow)',
-                  }}
-                >
-                  <User className="w-[19px] h-[19px]" strokeWidth={2.05} />
-                </button>
-              </motion.div>
-            ) : (
-              <motion.button
-                key="collapsed-trigger"
-                type="button"
-                initial={{ opacity: 0, x: 16 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 16 }}
-                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                onClick={() => {
-                  setShowHeaderActions(true);
-                  setHeaderActionTick((t) => t + 1);
-                }}
-                aria-label="Tampilkan Catatan Pribadi dan Profil"
-                title="Catatan Pribadi & Profil"
-                className="-mr-5 pl-2.5 pr-1.5 h-10 rounded-l-[16px] rounded-r-none glass-subtle flex items-center justify-center shrink-0 cursor-pointer active:opacity-80 transition-opacity"
-                style={{
-                  color: 'var(--text-primary)',
-                  borderRightWidth: 0,
-                  boxShadow: '-4px 6px 18px -6px var(--primary-shadow)',
-                }}
-              >
-                <ChevronLeft className="w-[18px] h-[18px]" strokeWidth={2.2} />
-              </motion.button>
-            )}
-          </AnimatePresence>
-        </div>
-      </motion.div>
-
-      {/* 2b. Top Post-Prayer Prompt Card (stays above Jadwal Sholat until progress is finished) */}
-      <AnimatePresence initial={false}>
-        {activeAfterPrayerBanner && (() => {
-          const isInProgress =
-            afterPrayerStepIndex > 0 && afterPrayerStepIndex < totalAfterPrayerSteps;
-          const progressPct = Math.min((afterPrayerStepIndex / totalAfterPrayerSteps) * 100, 100);
-
-          return (
-            <motion.div
-              key={`top-after-prayer-${activeAfterPrayerBanner.key}`}
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
-              className="px-5 mt-1.5 mb-2 relative z-10"
+      {/* Centered Responsive Content Canvas (100% portrait mobile, airy 2-column dashboard on landscape/desktop) */}
+      <div className="w-full max-w-[1060px] mx-auto px-5 md:px-8 relative z-10 flex flex-col">
+        {/* 2. Hero Greeting Section */}
+        <motion.div
+          variants={cardVariants}
+          className="pb-3 md:pb-5 relative z-10 w-full flex justify-between items-start select-none"
+          style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 26px)' }}
+        >
+          <div className="flex-1 text-left relative z-10 pr-4">
+            <span
+              className="text-[10.5px] font-extrabold tracking-[0.16em] uppercase block mb-1.5"
+              style={{ color: 'var(--text-accent)' }}
             >
-              <div
-                onClick={() => {
-                  sessionStorage.setItem('selectedDzikirPrayer', activeAfterPrayerBanner.displayName);
-                  navigateTo('setelah-sholat');
-                }}
-                className="relative overflow-hidden w-full glass-card rounded-[24px] px-4.5 py-4 flex flex-col gap-3 text-left cursor-pointer active:scale-[0.985] transition-transform"
-              >
-                {/* Delicate top specular edge matching Jadwal Sholat */}
-                <div
-                  className="pointer-events-none absolute inset-x-7 top-0 h-px opacity-65"
-                  style={{
-                    background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.75) 50%, transparent 100%)',
+              Halo, {userName}
+            </span>
+
+            <h1
+              className="text-[30px] sm:text-[32px] md:text-[36px] font-extrabold font-sans tracking-tight leading-[1.08] mb-2"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              {period === 'pagi' && 'Selamat Pagi.'}
+              {period === 'siang' && 'Selamat Siang.'}
+              {period === 'sore' && 'Selamat Sore.'}
+              {period === 'malam' && 'Selamat Malam.'}
+            </h1>
+
+            <p
+              className="text-[12px] md:text-[13px] font-medium leading-relaxed font-sans max-w-[230px] md:max-w-[380px]"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              {period === 'pagi' && 'Awali hari dengan dzikir dan doa terbaik.'}
+              {period === 'siang' && 'Luangkan sebentar untuk mengingat Allah.'}
+              {period === 'sore' && 'Waktunya menenangkan hati setelah aktivitas.'}
+              {period === 'malam' && 'Tetaplah beribadah dan jaga hati dengan dzikir.'}
+            </p>
+
+            <ActiveUsersBadge />
+          </div>
+
+          <div className="relative z-10 flex items-center justify-end shrink-0 min-h-[40px]">
+            <AnimatePresence mode="wait" initial={false}>
+              {showHeaderActions ? (
+                <motion.div
+                  key="expanded-actions"
+                  initial={{ opacity: 0, x: 18 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 18 }}
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  onPointerDown={() => setHeaderActionTick((t) => t + 1)}
+                  className="flex items-center gap-2"
+                >
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('ruang-pribadi')}
+                    aria-label="Buka Catatan Pribadi"
+                    title="Catatan Pribadi"
+                    className="w-10 h-10 rounded-full glass-subtle flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-95 hover:opacity-90"
+                    style={{
+                      color: 'var(--text-primary)',
+                      boxShadow: '0 6px 18px var(--primary-shadow)',
+                    }}
+                  >
+                    <PenLine className="w-[18px] h-[18px]" strokeWidth={2.05} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('profil')}
+                    aria-label="Buka Profil"
+                    title="Profil & Pengaturan"
+                    className="w-10 h-10 rounded-full glass-subtle flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-95 hover:opacity-90"
+                    style={{
+                      color: 'var(--text-primary)',
+                      boxShadow: '0 6px 18px var(--primary-shadow)',
+                    }}
+                  >
+                    <User className="w-[19px] h-[19px]" strokeWidth={2.05} />
+                  </button>
+                </motion.div>
+              ) : (
+                <motion.button
+                  key="collapsed-trigger"
+                  type="button"
+                  initial={{ opacity: 0, x: 16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 16 }}
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  onClick={() => {
+                    setShowHeaderActions(true);
+                    setHeaderActionTick((t) => t + 1);
                   }}
+                  aria-label="Tampilkan Catatan Pribadi dan Profil"
+                  title="Catatan Pribadi & Profil"
+                  className="-mr-5 md:mr-0 pl-2.5 pr-1.5 md:px-0 md:w-10 h-10 rounded-l-[16px] rounded-r-none md:rounded-full glass-subtle flex items-center justify-center shrink-0 cursor-pointer active:opacity-80 transition-opacity border-r-0 md:border-r"
+                  style={{
+                    color: 'var(--text-primary)',
+                    boxShadow: '-4px 6px 18px -6px var(--primary-shadow)',
+                  }}
+                >
+                  <ChevronLeft className="w-[18px] h-[18px]" strokeWidth={2.2} />
+                </motion.button>
+              )}
+            </AnimatePresence>
+          </div>
+        </motion.div>
+
+        {/* Main Adaptive Grid: 1-column on portrait, balanced 2-column split on landscape/tablet/desktop */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 md:gap-5 items-start mt-1.5">
+          {/* LEFT / PRIMARY COLUMN: Post-Prayer Prompt, Jadwal Sholat, Hijri Date, Habits & Dynamic Banner */}
+          <div className="md:col-span-7 flex flex-col gap-3.5">
+            {/* 2b. Top Post-Prayer Prompt Card */}
+            <AnimatePresence initial={false}>
+              {activeAfterPrayerBanner && (() => {
+                const isInProgress =
+                  afterPrayerStepIndex > 0 && afterPrayerStepIndex < totalAfterPrayerSteps;
+                const progressPct = Math.min((afterPrayerStepIndex / totalAfterPrayerSteps) * 100, 100);
+
+                return (
+                  <motion.div
+                    key={`top-after-prayer-${activeAfterPrayerBanner.key}`}
+                    initial={{ opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.2, ease: 'easeOut' }}
+                    className="relative z-10"
+                  >
+                    <div
+                      onClick={() => {
+                        sessionStorage.setItem('selectedDzikirPrayer', activeAfterPrayerBanner.displayName);
+                        navigateTo('setelah-sholat');
+                      }}
+                      className="relative overflow-hidden w-full glass-card rounded-[24px] px-4.5 py-4 flex flex-col gap-3 text-left cursor-pointer active:scale-[0.985] transition-transform"
+                    >
+                      <div
+                        className="pointer-events-none absolute inset-x-7 top-0 h-px opacity-65"
+                        style={{
+                          background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.75) 50%, transparent 100%)',
+                        }}
+                      />
+
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex flex-col min-w-0 flex-1">
+                          <span
+                            className="text-[14.5px] font-extrabold leading-snug tracking-tight"
+                            style={{ color: 'var(--text-primary)' }}
+                          >
+                            {isInProgress
+                              ? `Lanjutkan dzikir ${activeAfterPrayerBanner.displayName}`
+                              : `Baru selesai sholat ${activeAfterPrayerBanner.displayName}?`}
+                          </span>
+                          <span
+                            className="text-[11.5px] font-medium mt-0.5 leading-snug"
+                            style={{ color: 'var(--text-secondary)' }}
+                          >
+                            {isInProgress
+                              ? `${totalAfterPrayerSteps - afterPrayerStepIndex} bacaan lagi untuk menyelesaikan.`
+                              : 'Luangkan sebentar untuk dzikir setelah sholat.'}
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            sessionStorage.setItem('selectedDzikirPrayer', activeAfterPrayerBanner.displayName);
+                            navigateTo('setelah-sholat');
+                          }}
+                          className="shrink-0 h-9 px-4 rounded-full bg-gradient-blue-active text-white text-[11.5px] font-bold tracking-wide shadow-glow-blue cursor-pointer active:scale-95 transition-transform"
+                        >
+                          {isInProgress ? 'Lanjut' : 'Mulai'}
+                        </button>
+                      </div>
+
+                      {isInProgress && (
+                        <div
+                          className="w-full h-1.5 rounded-full overflow-hidden"
+                          style={{ background: 'var(--primary-soft)' }}
+                        >
+                          <div
+                            className="h-full bg-gradient-blue-active rounded-full transition-all duration-300"
+                            style={{ width: `${progressPct}%` }}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </motion.div>
+                );
+              })()}
+            </AnimatePresence>
+
+            {/* 3. Unified Glassmorphism Prayer Schedule Widget */}
+            <motion.div variants={cardVariants} className="relative z-10">
+              <PrayerScheduleWidget
+                computedPrayers={computedPrayers}
+                userCoords={userCoords}
+                locationStatus={locationStatus}
+                requestUserLocation={requestUserLocation}
+                requestingLocation={requestingLocation}
+                themeColor={themeColor}
+              />
+            </motion.div>
+
+            {/* 4. Compact Glass Hijri Calendar Strip */}
+            <motion.div variants={cardVariants} className="relative z-10">
+              <div className="w-full glass-card rounded-[22px] p-3.5 px-4 flex items-center gap-3.5 text-left">
+                <GlassIconBadge size="md">
+                  <CalendarDays className="w-5 h-5" strokeWidth={1.9} />
+                </GlassIconBadge>
+                <div className="flex flex-col min-w-0">
+                  <span
+                    className="text-[11px] font-semibold truncate"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    {getGregorianDateString()}
+                  </span>
+                  <span
+                    className="text-[14.5px] sm:text-[15.5px] font-extrabold tracking-tight truncate mt-0.5"
+                    style={{ color: 'var(--text-accent)' }}
+                  >
+                    {getHijriDateString()}
+                  </span>
+                </div>
+              </div>
+            </motion.div>
+
+            {/* 5. Personalized Habits Card */}
+            {selectedHabits.length > 0 && (
+              <motion.div variants={cardVariants} className="relative z-10">
+                <KebiasaanmuCard
+                  selectedHabits={selectedHabits}
+                  checkedToday={checkedToday}
+                  onToggleCheck={toggleHabitCheck}
+                  onOpenSettings={() => navigateTo('profil')}
+                  navigateTo={navigateTo}
+                  computedPrayers={computedPrayers}
+                  nowTime={nowTime}
                 />
+              </motion.div>
+            )}
 
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex flex-col min-w-0 flex-1">
-                    <span
-                      className="text-[14.5px] font-extrabold leading-snug tracking-tight"
-                      style={{ color: 'var(--text-primary)' }}
-                    >
-                      {isInProgress
-                        ? `Lanjutkan dzikir ${activeAfterPrayerBanner.displayName}`
-                        : `Baru selesai sholat ${activeAfterPrayerBanner.displayName}?`}
-                    </span>
-                    <span
-                      className="text-[11.5px] font-medium mt-0.5 leading-snug"
-                      style={{ color: 'var(--text-secondary)' }}
-                    >
-                      {isInProgress
-                        ? `${totalAfterPrayerSteps - afterPrayerStepIndex} bacaan lagi untuk menyelesaikan.`
-                        : 'Luangkan sebentar untuk dzikir setelah sholat.'}
-                    </span>
+            {/* 6. Dynamic Time-Context Carousel */}
+            <motion.div variants={cardVariants} className="relative z-10">
+              {renderDynamicCard()}
+            </motion.div>
+          </div>
+
+          {/* RIGHT / SECONDARY COLUMN: Yasin Resume, Shortcuts & Quick Menu */}
+          <div className="md:col-span-5 flex flex-col gap-3.5">
+            {/* 6b. Yasin Lanjutkan Bacaan Card */}
+            {lastYasinVerse && (
+              <motion.div variants={cardVariants} className="z-10">
+                <div
+                  onClick={() => navigateTo('yasin')}
+                  className="p-3.5 rounded-[22px] glass-card cursor-pointer transition-transform active:scale-[0.985] flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 text-left min-w-0">
+                    <GlassIconBadge size="sm" accent>
+                      <span className="font-extrabold text-xs">{lastYasinVerse}</span>
+                    </GlassIconBadge>
+                    <div className="flex flex-col min-w-0">
+                      <span className="font-bold text-xs truncate" style={{ color: 'var(--text-primary)' }}>
+                        Lanjutkan Bacaan Yasin
+                      </span>
+                      <p
+                        className="text-[10.5px] font-medium mt-0.5 leading-none truncate"
+                        style={{ color: 'var(--text-secondary)' }}
+                      >
+                        Ayat terakhir ditandai: Ayat {lastYasinVerse}
+                      </p>
+                    </div>
                   </div>
-
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      sessionStorage.setItem('selectedDzikirPrayer', activeAfterPrayerBanner.displayName);
-                      navigateTo('setelah-sholat');
+                      navigateTo('yasin');
                     }}
-                    className="shrink-0 h-9 px-4 rounded-full bg-gradient-blue-active text-white text-[11.5px] font-bold tracking-wide shadow-glow-blue cursor-pointer active:scale-95 transition-transform"
+                    className="bg-gradient-blue-active text-white font-extrabold text-[10.5px] py-1.5 px-3.5 rounded-full active:scale-95 transition-transform shadow-glow-blue cursor-pointer shrink-0"
                   >
-                    {isInProgress ? 'Lanjut' : 'Mulai'}
+                    Baca
                   </button>
                 </div>
+              </motion.div>
+            )}
 
-                {isInProgress && (
-                  <div
-                    className="w-full h-1.5 rounded-full overflow-hidden"
-                    style={{ background: 'var(--primary-soft)' }}
-                  >
-                    <div
-                      className="h-full bg-gradient-blue-active rounded-full transition-all duration-300"
-                      style={{ width: `${progressPct}%` }}
-                    />
+            {/* 7. Highlighted Glass Shortcuts */}
+            <motion.div variants={cardVariants} className="z-10 flex flex-col gap-3 md:order-2">
+              {/* Arah Kiblat */}
+              <div
+                onClick={() => navigateTo('kiblat')}
+                className="p-3.5 rounded-[22px] glass-card cursor-pointer transition-transform active:scale-[0.985] flex items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3 text-left min-w-0">
+                  <GlassIconBadge size="sm" accent>
+                    <Compass className="w-[18px] h-[18px]" strokeWidth={1.9} />
+                  </GlassIconBadge>
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-bold text-xs truncate" style={{ color: 'var(--text-primary)' }}>
+                      Arah Kiblat
+                    </span>
+                    <p
+                      className="text-[10.5px] font-medium mt-0.5 leading-none truncate"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      Kompas Ka&apos;bah presisi sesuai lokasi GPS
+                    </p>
                   </div>
-                )}
+                </div>
+                <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--text-muted)' }} strokeWidth={2.2} />
+              </div>
+
+              {/* Amalan Malam */}
+              <div
+                onClick={() => navigateTo('amalan-malam')}
+                className="p-3.5 rounded-[22px] glass-card cursor-pointer transition-transform active:scale-[0.985] flex items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3 text-left min-w-0">
+                  <GlassIconBadge size="sm">
+                    <MoonStar className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                  </GlassIconBadge>
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-bold text-xs truncate" style={{ color: 'var(--text-primary)' }}>
+                      Amalan Malam
+                    </span>
+                    <p
+                      className="text-[10.5px] font-medium mt-0.5 leading-none truncate"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      Rutinitas dari sebelum tidur hingga Subuh
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--text-muted)' }} strokeWidth={2.2} />
+              </div>
+
+              {/* Catatan Pribadi */}
+              <div
+                onClick={() => navigateTo('ruang-pribadi')}
+                className="p-3.5 rounded-[22px] glass-card cursor-pointer transition-transform active:scale-[0.985] flex items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3 text-left min-w-0">
+                  <GlassIconBadge size="sm">
+                    <PenLine className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                  </GlassIconBadge>
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-bold text-xs truncate" style={{ color: 'var(--text-primary)' }}>
+                      Catatan Pribadi
+                    </span>
+                    <p
+                      className="text-[10.5px] font-medium mt-0.5 leading-none truncate"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      Simpan refleksi doa & kutipan pribadi
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--text-muted)' }} strokeWidth={2.2} />
+              </div>
+
+              {/* Surah Al-Fatihah */}
+              <div
+                onClick={() => openDoaDetail('surah-fatihah')}
+                className="p-3.5 rounded-[22px] glass-card cursor-pointer transition-transform active:scale-[0.985] flex items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3 text-left min-w-0">
+                  <GlassIconBadge size="sm">
+                    <BookOpen className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                  </GlassIconBadge>
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-bold text-xs truncate" style={{ color: 'var(--text-primary)' }}>
+                      Surah Al-Fatihah
+                    </span>
+                    <p
+                      className="text-[10.5px] font-medium mt-0.5 leading-none truncate"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      Shortcut Bacaan Pembuka
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--text-muted)' }} strokeWidth={2.2} />
               </div>
             </motion.div>
-          );
-        })()}
-      </AnimatePresence>
 
-      {/* 3. Unified Glassmorphism Prayer Schedule Widget */}
-      <motion.div variants={cardVariants} className="px-5 mt-2 relative z-10">
-        <PrayerScheduleWidget
-          computedPrayers={computedPrayers}
-          userCoords={userCoords}
-          locationStatus={locationStatus}
-          requestUserLocation={requestUserLocation}
-          requestingLocation={requestingLocation}
-          themeColor={themeColor}
-        />
-      </motion.div>
+            {/* 8. Quick Menu 2x2 Grid (sits cleanly at top of right column in landscape alongside Jadwal Sholat) */}
+            <motion.div variants={cardVariants} className="z-10 md:order-1">
+              <div className="grid grid-cols-2 gap-3.5">
+                <div
+                  onClick={card1.onClick}
+                  className="p-4 glass-card rounded-[22px] flex flex-col gap-3 transition-transform active:scale-95 cursor-pointer text-left"
+                >
+                  <GlassIconBadge size="sm">{card1.icon}</GlassIconBadge>
+                  <div className="flex flex-col">
+                    <span className="font-bold text-xs" style={{ color: 'var(--text-primary)' }}>
+                      {card1.title}
+                    </span>
+                    <span className="text-[10.5px] font-medium mt-1 leading-none" style={{ color: 'var(--text-secondary)' }}>
+                      {card1.subtitle}
+                    </span>
+                  </div>
+                </div>
 
-      {/* 4. Compact Glass Hijri Calendar Strip */}
-      <motion.div variants={cardVariants} className="px-5 mt-3.5 relative z-10">
-        <div className="w-full glass-card rounded-[22px] p-3.5 px-4 flex items-center gap-3.5 text-left">
-          <GlassIconBadge size="md">
-            <CalendarDays className="w-5 h-5" strokeWidth={1.9} />
-          </GlassIconBadge>
-          <div className="flex flex-col min-w-0">
-            <span
-              className="text-[11px] font-semibold truncate"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              {getGregorianDateString()}
-            </span>
-            <span
-              className="text-[14.5px] sm:text-[15.5px] font-extrabold tracking-tight truncate mt-0.5"
-              style={{ color: 'var(--text-accent)' }}
-            >
-              {getHijriDateString()}
-            </span>
+                <div
+                  onClick={() => navigateTo('yasin')}
+                  className="p-4 glass-card rounded-[22px] flex flex-col gap-3 transition-transform active:scale-95 cursor-pointer text-left"
+                >
+                  <GlassIconBadge size="sm">
+                    <BookMarked className="w-[19px] h-[19px]" strokeWidth={1.85} />
+                  </GlassIconBadge>
+                  <div className="flex flex-col">
+                    <span className="font-bold text-xs" style={{ color: 'var(--text-primary)' }}>
+                      Surat Yasin
+                    </span>
+                    <span className="text-[10.5px] font-medium mt-1 leading-none" style={{ color: 'var(--text-secondary)' }}>
+                      Bacaan lengkap
+                    </span>
+                  </div>
+                </div>
+
+                <div
+                  onClick={() => navigateTo('setelah-sholat')}
+                  className="p-4 glass-card rounded-[22px] flex flex-col gap-3 transition-transform active:scale-95 cursor-pointer text-left"
+                >
+                  <GlassIconBadge size="sm">
+                    <ListChecks className="w-[19px] h-[19px]" strokeWidth={1.85} />
+                  </GlassIconBadge>
+                  <div className="flex flex-col">
+                    <span className="font-bold text-xs" style={{ color: 'var(--text-primary)' }}>
+                      Setelah Sholat
+                    </span>
+                    <span className="text-[10.5px] font-medium mt-1 leading-none" style={{ color: 'var(--text-secondary)' }}>
+                      Panduan dzikir
+                    </span>
+                  </div>
+                </div>
+
+                <div
+                  onClick={() => navigateTo('dzikir', 'pilihan')}
+                  className="p-4 glass-card rounded-[22px] flex flex-col gap-3 transition-transform active:scale-95 cursor-pointer text-left"
+                >
+                  <GlassIconBadge size="sm">
+                    <RubElHizbIcon className="w-[19px] h-[19px]" />
+                  </GlassIconBadge>
+                  <div className="flex flex-col">
+                    <span className="font-bold text-xs leading-tight" style={{ color: 'var(--text-primary)' }}>
+                      Asmaul Husna
+                    </span>
+                    <span className="text-[10.5px] font-medium mt-1 leading-none" style={{ color: 'var(--text-secondary)' }}>
+                      99 nama indah Allah
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
           </div>
         </div>
-      </motion.div>
 
-      {/* 5. Daily Dzikir Consistency Streak Card */}
-      <motion.div variants={cardVariants} className="px-5 mt-3.5 relative z-10">
-        <DailyStreakCard
-          onOpenSlot={(slot) => {
-            if (slot === 'malam') navigateTo('amalan-malam');
-            else navigateTo('dzikir', slot);
-          }}
-        />
-      </motion.div>
-
-      {/* 5b. Personalized Habits Card (shown when user picks habits in onboarding/settings) */}
-      {selectedHabits.length > 0 && (
-        <motion.div variants={cardVariants} className="px-5 mt-3.5 relative z-10">
-          <KebiasaanmuCard
-            selectedHabits={selectedHabits}
-            checkedToday={checkedToday}
-            onToggleCheck={toggleHabitCheck}
-            onOpenSettings={() => navigateTo('profil')}
-            navigateTo={navigateTo}
-            computedPrayers={computedPrayers}
-            nowTime={nowTime}
-          />
-        </motion.div>
-      )}
-
-      {/* 6. Dynamic Time-Context Carousel */}
-      <motion.div variants={cardVariants} className="relative z-10">
-        {renderDynamicCard()}
-      </motion.div>
-
-      {/* 6. Yasin Lanjutkan Bacaan Card */}
-      {lastYasinVerse && (
-        <motion.div variants={cardVariants} className="px-5 mt-3.5 z-10">
-          <div
-            onClick={() => navigateTo('yasin')}
-            className="p-3.5 rounded-[22px] glass-card cursor-pointer transition-transform active:scale-[0.985] flex items-center justify-between gap-3"
-          >
-            <div className="flex items-center gap-3 text-left min-w-0">
-              <GlassIconBadge size="sm" accent>
-                <span className="font-extrabold text-xs">{lastYasinVerse}</span>
-              </GlassIconBadge>
-              <div className="flex flex-col min-w-0">
-                <span className="font-bold text-xs truncate" style={{ color: 'var(--text-primary)' }}>
-                  Lanjutkan Bacaan Yasin
-                </span>
-                <p
-                  className="text-[10.5px] font-medium mt-0.5 leading-none truncate"
-                  style={{ color: 'var(--text-secondary)' }}
-                >
-                  Ayat terakhir ditandai: Ayat {lastYasinVerse}
-                </p>
-              </div>
-            </div>
+        {/* 9. Ruang Hajat Grid (2-col on portrait, symmetrical 4-col on landscape/desktop) */}
+        <motion.div variants={cardVariants} className="mt-5 md:mt-6 relative z-10">
+          <div className="flex items-center justify-between mb-3 px-0.5">
+            <h3 className="font-extrabold text-sm tracking-tight" style={{ color: 'var(--text-primary)' }}>
+              Ruang Hajat
+            </h3>
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                navigateTo('yasin');
-              }}
-              className="bg-gradient-blue-active text-white font-extrabold text-[10.5px] py-1.5 px-3.5 rounded-full active:scale-95 transition-transform shadow-glow-blue cursor-pointer shrink-0"
+              onClick={() => navigateTo('ruang-hajat')}
+              className="text-[11px] font-bold cursor-pointer"
+              style={{ color: 'var(--text-accent)' }}
             >
-              Baca
+              Lihat Semua
             </button>
           </div>
-        </motion.div>
-      )}
 
-      {/* 7. Highlighted Glass Shortcuts */}
-      <motion.div variants={cardVariants} className="px-5 mt-3.5 z-10 flex flex-col gap-3">
-        {/* Arah Kiblat */}
-        <div
-          onClick={() => navigateTo('kiblat')}
-          className="p-3.5 rounded-[22px] glass-card cursor-pointer transition-transform active:scale-[0.985] flex items-center justify-between gap-3"
-        >
-          <div className="flex items-center gap-3 text-left min-w-0">
-            <GlassIconBadge size="sm" accent>
-              <Compass className="w-[18px] h-[18px]" strokeWidth={1.9} />
-            </GlassIconBadge>
-            <div className="flex flex-col min-w-0">
-              <span className="font-bold text-xs truncate" style={{ color: 'var(--text-primary)' }}>
-                Arah Kiblat
-              </span>
-              <p
-                className="text-[10.5px] font-medium mt-0.5 leading-none truncate"
-                style={{ color: 'var(--text-secondary)' }}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+            {hajatItems.map((item, idx) => (
+              <div
+                key={idx}
+                onClick={() => navigateTo('ruang-hajat', item.categoryName)}
+                className="p-4 rounded-[22px] glass-card cursor-pointer transition-transform active:scale-95 flex flex-col gap-2.5 text-left"
               >
-                Kompas Ka&apos;bah presisi sesuai lokasi GPS
-              </p>
-            </div>
-          </div>
-          <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--text-muted)' }} strokeWidth={2.2} />
-        </div>
-
-        {/* Amalan Malam */}
-        <div
-          onClick={() => navigateTo('amalan-malam')}
-          className="p-3.5 rounded-[22px] glass-card cursor-pointer transition-transform active:scale-[0.985] flex items-center justify-between gap-3"
-        >
-          <div className="flex items-center gap-3 text-left min-w-0">
-            <GlassIconBadge size="sm">
-              <MoonStar className="w-[18px] h-[18px]" strokeWidth={1.85} />
-            </GlassIconBadge>
-            <div className="flex flex-col min-w-0">
-              <span className="font-bold text-xs truncate" style={{ color: 'var(--text-primary)' }}>
-                Amalan Malam
-              </span>
-              <p
-                className="text-[10.5px] font-medium mt-0.5 leading-none truncate"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                Rutinitas dari sebelum tidur hingga Subuh
-              </p>
-            </div>
-          </div>
-          <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--text-muted)' }} strokeWidth={2.2} />
-        </div>
-
-        {/* Catatan Pribadi */}
-        <div
-          onClick={() => navigateTo('ruang-pribadi')}
-          className="p-3.5 rounded-[22px] glass-card cursor-pointer transition-transform active:scale-[0.985] flex items-center justify-between gap-3"
-        >
-          <div className="flex items-center gap-3 text-left min-w-0">
-            <GlassIconBadge size="sm">
-              <PenLine className="w-[18px] h-[18px]" strokeWidth={1.85} />
-            </GlassIconBadge>
-            <div className="flex flex-col min-w-0">
-              <span className="font-bold text-xs truncate" style={{ color: 'var(--text-primary)' }}>
-                Catatan Pribadi
-              </span>
-              <p
-                className="text-[10.5px] font-medium mt-0.5 leading-none truncate"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                Simpan refleksi doa & kutipan pribadi
-              </p>
-            </div>
-          </div>
-          <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--text-muted)' }} strokeWidth={2.2} />
-        </div>
-
-        {/* Surah Al-Fatihah */}
-        <div
-          onClick={() => openDoaDetail('surah-fatihah')}
-          className="p-3.5 rounded-[22px] glass-card cursor-pointer transition-transform active:scale-[0.985] flex items-center justify-between gap-3"
-        >
-          <div className="flex items-center gap-3 text-left min-w-0">
-            <GlassIconBadge size="sm">
-              <BookOpen className="w-[18px] h-[18px]" strokeWidth={1.85} />
-            </GlassIconBadge>
-            <div className="flex flex-col min-w-0">
-              <span className="font-bold text-xs truncate" style={{ color: 'var(--text-primary)' }}>
-                Surah Al-Fatihah
-              </span>
-              <p
-                className="text-[10.5px] font-medium mt-0.5 leading-none truncate"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                Shortcut Bacaan Pembuka
-              </p>
-            </div>
-          </div>
-          <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--text-muted)' }} strokeWidth={2.2} />
-        </div>
-      </motion.div>
-
-      {/* 8. Quick Menu 2x2 Grid */}
-      <motion.div variants={cardVariants} className="px-5 z-10 mt-3.5">
-        <div className="grid grid-cols-2 gap-3.5">
-          <div
-            onClick={card1.onClick}
-            className="p-4 glass-card rounded-[22px] flex flex-col gap-3 transition-transform active:scale-95 cursor-pointer text-left"
-          >
-            <GlassIconBadge size="sm">{card1.icon}</GlassIconBadge>
-            <div className="flex flex-col">
-              <span className="font-bold text-xs" style={{ color: 'var(--text-primary)' }}>
-                {card1.title}
-              </span>
-              <span className="text-[10.5px] font-medium mt-1 leading-none" style={{ color: 'var(--text-secondary)' }}>
-                {card1.subtitle}
-              </span>
-            </div>
-          </div>
-
-          <div
-            onClick={() => navigateTo('yasin')}
-            className="p-4 glass-card rounded-[22px] flex flex-col gap-3 transition-transform active:scale-95 cursor-pointer text-left"
-          >
-            <GlassIconBadge size="sm">
-              <BookMarked className="w-[19px] h-[19px]" strokeWidth={1.85} />
-            </GlassIconBadge>
-            <div className="flex flex-col">
-              <span className="font-bold text-xs" style={{ color: 'var(--text-primary)' }}>
-                Surat Yasin
-              </span>
-              <span className="text-[10.5px] font-medium mt-1 leading-none" style={{ color: 'var(--text-secondary)' }}>
-                Bacaan lengkap
-              </span>
-            </div>
-          </div>
-
-          <div
-            onClick={() => navigateTo('setelah-sholat')}
-            className="p-4 glass-card rounded-[22px] flex flex-col gap-3 transition-transform active:scale-95 cursor-pointer text-left"
-          >
-            <GlassIconBadge size="sm">
-              <ListChecks className="w-[19px] h-[19px]" strokeWidth={1.85} />
-            </GlassIconBadge>
-            <div className="flex flex-col">
-              <span className="font-bold text-xs" style={{ color: 'var(--text-primary)' }}>
-                Setelah Sholat
-              </span>
-              <span className="text-[10.5px] font-medium mt-1 leading-none" style={{ color: 'var(--text-secondary)' }}>
-                Panduan dzikir
-              </span>
-            </div>
-          </div>
-
-          <div
-            onClick={() => navigateTo('dzikir', 'pilihan')}
-            className="p-4 glass-card rounded-[22px] flex flex-col gap-3 transition-transform active:scale-95 cursor-pointer text-left"
-          >
-            <GlassIconBadge size="sm">
-              <RubElHizbIcon className="w-[19px] h-[19px]" />
-            </GlassIconBadge>
-            <div className="flex flex-col">
-              <span className="font-bold text-xs leading-tight" style={{ color: 'var(--text-primary)' }}>
-                Asmaul Husna
-              </span>
-              <span className="text-[10.5px] font-medium mt-1 leading-none" style={{ color: 'var(--text-secondary)' }}>
-                99 nama indah Allah
-              </span>
-            </div>
-          </div>
-        </div>
-      </motion.div>
-
-      {/* 9. Ruang Hajat 2-Column Grid */}
-      <motion.div variants={cardVariants} className="px-5 mt-5 relative z-10">
-        <div className="flex items-center justify-between mb-3 px-0.5">
-          <h3 className="font-extrabold text-sm tracking-tight" style={{ color: 'var(--text-primary)' }}>
-            Ruang Hajat
-          </h3>
-          <button
-            type="button"
-            onClick={() => navigateTo('ruang-hajat')}
-            className="text-[11px] font-bold cursor-pointer"
-            style={{ color: 'var(--text-accent)' }}
-          >
-            Lihat Semua
-          </button>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3.5">
-          {hajatItems.map((item, idx) => (
-            <div
-              key={idx}
-              onClick={() => navigateTo('ruang-hajat', item.categoryName)}
-              className="p-4 rounded-[22px] glass-card cursor-pointer transition-transform active:scale-95 flex flex-col gap-2.5 text-left"
-            >
-              <GlassIconBadge size="sm">{item.icon}</GlassIconBadge>
-              <div>
-                <h4 className="font-bold text-xs leading-tight" style={{ color: 'var(--text-primary)' }}>
-                  {item.title}
-                </h4>
-                <p className="text-[10.5px] mt-1 leading-snug" style={{ color: 'var(--text-secondary)' }}>
-                  {item.desc}
-                </p>
+                <GlassIconBadge size="sm">{item.icon}</GlassIconBadge>
+                <div>
+                  <h4 className="font-bold text-xs leading-tight" style={{ color: 'var(--text-primary)' }}>
+                    {item.title}
+                  </h4>
+                  <p className="text-[10.5px] mt-1 leading-snug" style={{ color: 'var(--text-secondary)' }}>
+                    {item.desc}
+                  </p>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
-      </motion.div>
+            ))}
+          </div>
+        </motion.div>
+      </div>
     </motion.div>
   );
 }

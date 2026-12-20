@@ -266,6 +266,7 @@ export default function DzikirView({
           className="flex-1 overflow-y-auto overflow-x-hidden px-5 py-5 flex flex-col gap-5 select-none w-full max-w-full box-border sholat-sunnah-detail-content"
           style={{ paddingBottom: 'calc(60px + env(safe-area-inset-bottom))' }}
         >
+          <div className="w-full max-w-3xl mx-auto flex flex-col gap-5">
           <div className="flex flex-col items-center text-center px-5 py-5 glass-panel rounded-[26px] w-full max-w-full box-border sholat-sunnah-hero">
             <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight font-sans break-words w-full sholat-sunnah-title" style={{ color: 'var(--text-primary)' }}>
               {selectedSholat.title}
@@ -335,7 +336,7 @@ export default function DzikirView({
             <h3 className="text-xs font-extrabold uppercase tracking-widest pl-1" style={{ color: 'var(--text-secondary)' }}>
               Informasi Pelaksanaan & Keutamaan
             </h3>
-            <div className="grid grid-cols-1 gap-3 w-full">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
               {[
                 { label: 'Waktu Pelaksanaan', text: selectedSholat.time },
                 { label: 'Jumlah Rakaat', text: selectedSholat.rakah },
@@ -347,6 +348,7 @@ export default function DzikirView({
                 </div>
               ))}
             </div>
+          </div>
           </div>
         </div>
       </motion.div>
@@ -371,7 +373,7 @@ export default function DzikirView({
           }}
         />
 
-        <div className="px-5 pt-5 pb-24 flex flex-col gap-5 text-left">
+        <div className="w-full max-w-3xl mx-auto px-5 md:px-8 pt-5 pb-24 flex flex-col gap-5 text-left">
           <div className="flex flex-col gap-1.5 px-1">
             <h1 className="text-xl font-extrabold tracking-tight leading-snug" style={{ color: 'var(--text-primary)' }}>
               {selectedSection.title}
@@ -399,7 +401,7 @@ export default function DzikirView({
                       </h3>
                       {pt.badge && (
                         <span
-                          className="shrink-0 text-[10px] font-extrabold uppercase tracking-[0.06em] px-2 py-0.5 rounded-md border"
+                          className="shrink-0 text-[10px] font-extrabold uppercase tracking-[0.06em] px-2.5 py-0.5 rounded-full border"
                           style={
                             pt.badge === 'Wajib'
                               ? {
@@ -522,11 +524,12 @@ export default function DzikirView({
       `}</style>
 
       <div
-        className="sticky-fade-header px-5 pb-4 flex flex-col gap-3.5"
+        className="sticky-fade-header px-5 md:px-8 pb-4 flex flex-col gap-3.5"
         style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 20px)' }}
       >
-        <div className="flex flex-col gap-3">
-          <div className="tabs-wrapper no-scrollbar scroll-edge-fade-x flex glass-subtle rounded-full p-1 pr-6">
+        <div className="w-full max-w-5xl mx-auto flex flex-col gap-3.5">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div className="tabs-wrapper no-scrollbar scroll-edge-fade-x flex glass-subtle rounded-full p-1 pr-6 md:pr-1">
             {[
               { id: 'doa' as const, label: 'Doa & Dzikir' },
               { id: 'sholat' as const, label: 'Niat Sholat Sunnah' },
@@ -553,7 +556,7 @@ export default function DzikirView({
             })}
           </div>
 
-          <div className="relative rounded-[20px]">
+          <div className="relative rounded-[20px] md:w-72 lg:w-80 md:shrink-0">
             <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none" style={{ color: 'var(--text-accent)' }}>
               <svg className="w-4.5 h-4.5 opacity-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.35" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -577,7 +580,7 @@ export default function DzikirView({
         </div>
 
         {activeMainTab === 'doa' && (
-          <div className="flex gap-2 bg-transparent overflow-x-auto pb-0.5 no-scrollbar scroll-edge-fade-x -mx-5 pl-5 pr-8">
+          <div className="flex gap-2 bg-transparent overflow-x-auto pb-0.5 no-scrollbar scroll-edge-fade-x -mx-5 pl-5 pr-8 md:mx-0 md:px-0">
             {[
               { id: null, label: 'Semua' },
               { id: 'pagi', label: 'Dzikir Pagi' },
@@ -603,10 +606,11 @@ export default function DzikirView({
             })}
           </div>
         )}
+        </div>
       </div>
 
       <div
-        className="flex flex-col gap-3.5 px-5 pt-7"
+        className="w-full max-w-5xl mx-auto flex flex-col gap-3.5 px-5 md:px-8 pt-7"
         style={{ paddingBottom: 'calc(130px + env(safe-area-inset-bottom))' }}
       >
         {activeMainTab === 'doa' && (
@@ -631,7 +635,7 @@ export default function DzikirView({
             )}
 
             {activeCategory === 'pilihan' ? (
-              <div className="flex flex-col gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {displayedAsmaulHusna.map((item) => (
                   <div key={item.id} className="p-4 glass-card rounded-[22px] flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3.5 min-w-0 flex-1">
@@ -655,13 +659,13 @@ export default function DzikirView({
                   </div>
                 ))}
                 {displayedAsmaulHusna.length === 0 && (
-                  <div className="text-center py-12 text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+                  <div className="col-span-full text-center py-12 text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
                     Nama indah Allah tidak ditemukan.
                   </div>
                 )}
               </div>
             ) : (
-              <>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {displayedDoas.map((doa) => (
                   <div
                     key={doa.id}
@@ -684,11 +688,11 @@ export default function DzikirView({
                   </div>
                 ))}
                 {displayedDoas.length === 0 && (
-                  <div className="text-center py-12 text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+                  <div className="col-span-full text-center py-12 text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
                     Tidak ada doa yang ditemukan.
                   </div>
                 )}
-              </>
+              </div>
             )}
           </>
         )}
@@ -728,7 +732,7 @@ export default function DzikirView({
               <span className="text-[11px] font-bold" style={{ color: 'var(--text-muted)' }}>Total: {displayedSholat.length}</span>
             </div>
 
-            <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {displayedSholat.map((sholat, index) => {
                 const bookmarked = sunnahBookmarks.includes(sholat.id);
                 const meta = getShortMetadata(sholat.id);
@@ -775,7 +779,7 @@ export default function DzikirView({
               <h3 className="text-xs font-extrabold uppercase tracking-widest" style={{ color: 'var(--text-secondary)' }}>Daftar Pembahasan Sholat</h3>
               <span className="text-[11px] font-bold" style={{ color: 'var(--text-muted)' }}>{memahamiSholatData.length} Topik</span>
             </div>
-            <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {memahamiSholatData
                 .filter((item) => {
                   if (search.trim() === '') return true;

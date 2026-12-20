@@ -18,13 +18,15 @@ export interface RippleEvent {
 
 interface TasbihZenRippleProps {
   currentCount: number;
-  target?: number;
+  target?: number | null;
   stageCounts: [number, number, number];
   displayStageIndex: 0 | 1 | 2;
   isAllComplete: boolean;
   isDarkMode: boolean;
   isPink: boolean;
   ripples: RippleEvent[];
+  isFreeMode?: boolean;
+  completionLabel?: string;
 }
 
 const STAGE_LABELS = ['Subhanallah', 'Alhamdulillah', 'Allahu Akbar'] as const;
@@ -56,9 +58,33 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
   isDarkMode,
   isPink,
   ripples,
+  isFreeMode = false,
+  completionLabel,
 }) => {
-  const safeCount = Math.min(target, Math.max(0, currentCount));
-  const progress = isAllComplete ? 1 : safeCount / target;
+  const isUnlimited = target === null || target <= 0;
+  const safeCount = isUnlimited
+    ? Math.max(0, currentCount)
+    : Math.min(target, Math.max(0, currentCount));
+
+  // Unlimited mode uses a serene 33-count cyclical progress arc so every 33 taps completes a full halo loop
+  const progress = isAllComplete
+    ? 1
+    : isUnlimited
+    ? safeCount === 0
+      ? 0
+      : safeCount % 33 === 0
+      ? 1
+      : (safeCount % 33) / 33
+    : safeCount / target;
+
+  const countFontClass =
+    safeCount >= 10000
+      ? 'text-[38px] sm:text-[42px] [@media(orientation:landscape)_and_(max-height:500px)]:text-[30px]'
+      : safeCount >= 1000
+      ? 'text-[46px] sm:text-[52px] [@media(orientation:landscape)_and_(max-height:500px)]:text-[36px]'
+      : safeCount >= 100
+      ? 'text-[54px] sm:text-[62px] [@media(orientation:landscape)_and_(max-height:500px)]:text-[42px]'
+      : 'text-[64px] sm:text-[72px] [@media(orientation:landscape)_and_(max-height:500px)]:text-[48px]';
 
   // Single spring drives arc strokeDashoffset, soft glow stroke, orb rotation, and orb opacity together.
   const targetProgress = useMotionValue(progress);
@@ -162,9 +188,9 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
   const staticOrbRotation = Math.min(1, Math.max(0, progress)) * 360;
 
   return (
-    <div className="w-full flex-1 min-h-0 flex flex-col items-center justify-center gap-7 px-4 select-none pointer-events-none">
+    <div className="w-full [@media(orientation:landscape)]:w-auto md:w-auto flex-1 [@media(orientation:landscape)]:flex-none md:flex-none min-h-0 flex flex-col items-center justify-center gap-7 px-4 select-none pointer-events-none">
       {/* Main Concentric Glass Ripple Stage */}
-      <div className="relative flex items-center justify-center w-[280px] h-[280px] sm:w-[308px] sm:h-[308px]">
+      <div className="relative flex items-center justify-center w-[280px] h-[280px] sm:w-[308px] sm:h-[308px] [@media(orientation:landscape)_and_(max-height:500px)]:w-[216px] [@media(orientation:landscape)_and_(max-height:500px)]:h-[216px]">
         {/* Ambient radial halo (static on Android — no infinite blur animation) */}
         {isAndroid ? (
           <div
@@ -196,7 +222,7 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
         {/* Static architectural glass guide rings */}
         <div
           aria-hidden="true"
-          className="absolute w-[258px] h-[258px] sm:w-[282px] sm:h-[282px] rounded-full border"
+          className="absolute w-[258px] h-[258px] sm:w-[282px] sm:h-[282px] [@media(orientation:landscape)_and_(max-height:500px)]:w-[198px] [@media(orientation:landscape)_and_(max-height:500px)]:h-[198px] rounded-full border"
           style={{
             borderColor: colors.outerRing,
             opacity: 0.45,
@@ -204,7 +230,7 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
         />
         <div
           aria-hidden="true"
-          className="absolute w-[232px] h-[232px] sm:w-[254px] sm:h-[254px] rounded-full border"
+          className="absolute w-[232px] h-[232px] sm:w-[254px] sm:h-[254px] [@media(orientation:landscape)_and_(max-height:500px)]:w-[178px] [@media(orientation:landscape)_and_(max-height:500px)]:h-[178px] rounded-full border"
           style={{
             borderColor: colors.outerRing,
             opacity: 0.65,
@@ -368,7 +394,7 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
         {/* Tranquil Center Disc (semi-solid on Android, frosted glass on iOS/desktop) */}
         <motion.div
           animate={discControls}
-          className="relative z-10 w-[166px] h-[166px] sm:w-[182px] sm:h-[182px] rounded-full flex flex-col items-center justify-center border will-change-transform"
+          className="relative z-10 w-[166px] h-[166px] sm:w-[182px] sm:h-[182px] [@media(orientation:landscape)_and_(max-height:500px)]:w-[130px] [@media(orientation:landscape)_and_(max-height:500px)]:h-[130px] rounded-full flex flex-col items-center justify-center border will-change-transform"
           style={{
             background: colors.discBg,
             borderColor: colors.discBorder,
@@ -402,46 +428,57 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
                 className="text-[13px] font-extrabold tabular-nums tracking-wide mt-0.5"
                 style={{ color: 'var(--text-accent)' }}
               >
-                99 / 99
+                {completionLabel || (target ? `${target} / ${target}` : '99 / 99')}
               </span>
             </div>
           ) : (
             <div className="flex flex-col items-center">
               {isAndroid ? (
                 <span
-                  className="text-[64px] sm:text-[72px] font-extrabold leading-none tracking-tight tabular-nums"
+                  className={`${countFontClass} font-extrabold leading-none tracking-tight tabular-nums`}
                   style={{ color: 'var(--text-primary)' }}
                 >
                   {safeCount}
                 </span>
               ) : (
                 <motion.span
-                  key={`num-${displayStageIndex}-${safeCount}`}
+                  key={`num-${isFreeMode ? 'free' : displayStageIndex}-${safeCount}`}
                   initial={{ opacity: 0.65, y: 3, scale: 0.97 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="text-[64px] sm:text-[72px] font-extrabold leading-none tracking-tight tabular-nums"
+                  className={`${countFontClass} font-extrabold leading-none tracking-tight tabular-nums`}
                   style={{ color: 'var(--text-primary)' }}
                 >
                   {safeCount}
                 </motion.span>
               )}
-              <span
-                className="text-[14px] font-bold tabular-nums mt-1.5 tracking-wide"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                / <span style={{ color: 'var(--text-accent)' }}>{target}</span>
-              </span>
+              {isUnlimited ? (
+                <span
+                  className="text-[12.5px] [@media(orientation:landscape)_and_(max-height:500px)]:text-[11px] font-bold mt-1.5 [@media(orientation:landscape)_and_(max-height:500px)]:mt-1 tracking-wide"
+                  style={{ color: 'var(--text-accent)' }}
+                >
+                  ∞ Tanpa Target
+                </span>
+              ) : (
+                <span
+                  className="text-[14px] [@media(orientation:landscape)_and_(max-height:500px)]:text-[12px] font-bold tabular-nums mt-1.5 [@media(orientation:landscape)_and_(max-height:500px)]:mt-1 tracking-wide"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
+                  / <span style={{ color: 'var(--text-accent)' }}>{target}</span>
+                </span>
+              )}
             </div>
           )}
         </motion.div>
       </div>
 
-      {/* Minimal 3-Stage Dots & Quiet Stage Progress Strip */}
-      <div className="flex items-center justify-center gap-3.5 sm:gap-5 px-2">
+      {/* Minimal 3-Stage Dots & Quiet Stage Progress Strip (Portrait only, Guided mode only) */}
+      {!isFreeMode && (
+      <div className="flex [@media(orientation:landscape)]:hidden md:hidden items-center justify-center gap-3.5 sm:gap-5 px-2">
         {STAGE_LABELS.map((label, idx) => {
           const count = stageCounts[idx];
-          const isDone = count >= target;
+          const stageTarget = target || 33;
+          const isDone = count >= stageTarget;
           const isActive = !isAllComplete && displayStageIndex === idx;
           return (
             <div key={label} className="flex flex-col items-center gap-1.5 min-w-[78px]">
@@ -489,12 +526,13 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
                     : 'var(--text-muted)',
                 }}
               >
-                {isDone ? `${count}/${target} ✓` : `${count}/${target}`}
+                {isDone ? `${count}/${stageTarget} ✓` : `${count}/${stageTarget}`}
               </span>
             </div>
           );
         })}
       </div>
+      )}
     </div>
   );
 });

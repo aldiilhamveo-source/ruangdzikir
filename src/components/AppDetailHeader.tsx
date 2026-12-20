@@ -15,7 +15,7 @@ export default function AppDetailHeader({
 }: AppDetailHeaderProps) {
   return (
     <header className="app-detail-header w-full shrink-0 select-none">
-      <div className="app-detail-header-inner w-full flex items-center justify-between px-3.5 h-[56px] relative gap-2">
+      <div className="app-detail-header-inner w-full max-w-5xl mx-auto flex items-center justify-between px-3.5 md:px-6 h-[56px] relative gap-2">
         {/* Left Action (Frosted Glass Back Button) */}
         <div className="flex items-center justify-start shrink-0 min-w-[38px] z-10">
           {onBack ? (

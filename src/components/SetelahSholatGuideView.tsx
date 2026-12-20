@@ -478,9 +478,10 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.22 }}
-            className="flex-1 overflow-y-auto scrollbar-none px-5 pt-5 flex flex-col gap-5 select-none"
+            className="flex-1 overflow-y-auto scrollbar-none px-5 md:px-8 pt-5 select-none"
             style={{ paddingBottom: 'calc(110px + env(safe-area-inset-bottom))' }}
           >
+            <div className="w-full max-w-3xl mx-auto flex flex-col gap-5">
             <div>
               <p className="text-[10px] tracking-[0.14em] text-[var(--text-accent)] font-bold uppercase mb-1">
                 {prayerContext.dzikirName}
@@ -535,7 +536,7 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
             </GlassCard>
 
             {/* Action Cards */}
-            <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <GlassCard
                 radius="22px"
                 interactive
@@ -602,6 +603,7 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
                 <ChevronRight className="w-[18px] h-[18px] text-[var(--text-muted)] shrink-0" strokeWidth={2.2} />
               </GlassCard>
             </div>
+            </div>
           </motion.div>
         )}
 
@@ -618,7 +620,7 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
             }`}
           >
             {/* Clean Progress Header (no competing background band) */}
-            <div className="px-5 pt-2 pb-2.5 flex flex-col gap-2 shrink-0 select-none">
+            <div className="w-full max-w-2xl mx-auto px-5 pt-2 pb-2.5 flex flex-col gap-2 shrink-0 select-none">
               <div className="flex items-center justify-between text-[11px] font-bold tracking-[0.06em]">
                 <span className="text-[var(--text-accent)] uppercase">
                   Langkah {currentStepIndex + 1} dari {totalSteps}
@@ -638,9 +640,9 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
             </div>
 
             {/* Scrollable Body (generous bottom space clears the sculpted dome smoothly) */}
-            <div className="flex-1 min-h-0 overflow-y-auto scrollbar-none px-5 pt-2 pb-32 flex flex-col gap-5">
+            <div className="flex-1 min-h-0 overflow-y-auto scrollbar-none px-5 pt-2 pb-32 flex flex-col items-center gap-5">
               {/* Single Unified Reading Card */}
-              <GlassCard radius="24px" className="p-5 flex flex-col gap-4 shrink-0">
+              <GlassCard radius="24px" className="w-full max-w-2xl p-5 md:p-6 flex flex-col gap-4 shrink-0">
                 <div className="flex flex-col gap-1.5 text-left">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-bold text-[var(--text-accent)] uppercase tracking-[0.12em]">
@@ -738,7 +740,7 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
                     }}
                   />
 
-                  <div className="relative z-10 px-4 flex items-end justify-between gap-2">
+                  <div className="relative z-10 w-full max-w-2xl mx-auto px-4 flex items-end justify-between gap-2">
                     {/* Left Floating Circular Previous ('<') Button */}
                     <button
                       type="button"
@@ -945,7 +947,7 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
                   WebkitBackdropFilter: 'blur(20px)',
                 }}
               >
-                <div className="px-4 pt-3 flex items-center gap-2.5">
+                <div className="w-full max-w-2xl mx-auto px-4 pt-3 flex items-center gap-2.5">
                   <button
                     type="button"
                     onClick={handlePrevStep}
@@ -983,9 +985,10 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 16 }}
             transition={{ duration: 0.22 }}
-            className="flex-1 overflow-y-auto scrollbar-none px-5 pt-5 flex flex-col gap-4 select-none"
+            className="flex-1 overflow-y-auto scrollbar-none px-5 md:px-8 pt-5 select-none"
             style={{ paddingBottom: 'calc(110px + env(safe-area-inset-bottom))' }}
           >
+            <div className="w-full max-w-4xl mx-auto flex flex-col gap-4">
             <div>
               <h2 className="text-[19px] font-bold text-[var(--text-primary)] tracking-tight">
                 Daftar Lengkap Dzikir
@@ -995,7 +998,7 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
               </p>
             </div>
 
-            <div className="flex flex-col gap-2.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {afterPrayerGuide.map((step, index) => {
                 const stepCountVal = counters[step.id] || 0;
                 const isStepFinished =
@@ -1039,10 +1042,11 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
             <button
               type="button"
               onClick={() => setViewMode('dashboard')}
-              className="mt-2 w-full h-11 px-6 glass-subtle text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors font-bold text-[12.5px] rounded-full shrink-0 cursor-pointer active:scale-[0.98]"
+              className="mt-2 w-full md:w-auto md:self-center h-11 px-8 glass-subtle text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors font-bold text-[12.5px] rounded-full shrink-0 cursor-pointer active:scale-[0.98]"
             >
               Kembali ke Menu Dzikir
             </button>
+            </div>
           </motion.div>
         )}
 
