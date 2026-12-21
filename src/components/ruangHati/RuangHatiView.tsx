@@ -47,8 +47,11 @@ import {
   stopProgressiveAmbient,
   disposeProcessingAudio,
 } from '../../utils/ruangHatiProcessingAudio';
+import { EmotionId } from '../../data/ruangHatiContextEngine';
 import { RuangHatiAurora, AuroraPhase } from './RuangHatiAurora';
 import { RuangHatiQuestionStage } from './RuangHatiQuestionStage';
+import { RuangHatiMoodSliderStage } from './RuangHatiMoodSliderStage';
+import { DEFAULT_MOOD_SLIDER_INDEX, MOOD_SLIDER_SPECS } from './RuangHatiMoodBlob';
 import { RuangHatiLiquidTransition } from './RuangHatiLiquidTransition';
 
 type ScreenPhase = 'questions' | 'generating' | 'result' | 'guided' | 'complete';
@@ -110,6 +113,9 @@ export default function RuangHatiView({
   );
   const [direction, setDirection] = useState<1 | -1>(1);
   const [answers, setAnswers] = useState<RuangHatiAnswers>(EMPTY_ANSWERS);
+  const [previewMood, setPreviewMood] = useState<EmotionId>(
+    () => MOOD_SLIDER_SPECS[DEFAULT_MOOD_SLIDER_INDEX].id
+  );
   const [justSelected, setJustSelected] = useState<{ visitId: number; id: string | number } | null>(
     null
   );
@@ -353,8 +359,12 @@ export default function RuangHatiView({
     processingIntensityRef.current = 0;
     setJustSelected(null);
     if (questionStep > 0) {
+      const prevStep = questionStep - 1;
+      if (prevStep === 0 && answers.emotion) {
+        setPreviewMood(answers.emotion);
+      }
       setDirection(-1);
-      setQuestionStep((prev) => prev - 1);
+      setQuestionStep(prevStep);
       setQuestionVisitId((v) => v + 1);
       playStepBack();
     } else {
@@ -430,7 +440,7 @@ export default function RuangHatiView({
     }
     setIsPaused(false);
     setShowOptionalCounter(false);
-    triggerShapeTransition('guided');
+    setPhase('guided');
   };
 
   const handleRestartQuestions = () => {
@@ -445,6 +455,7 @@ export default function RuangHatiView({
     setQuestionVisitId(nextVisit);
     setInstantRevealVisitId(nextVisit);
     setAnswers(EMPTY_ANSWERS);
+    setPreviewMood(MOOD_SLIDER_SPECS[DEFAULT_MOOD_SLIDER_INDEX].id);
     setIsPaused(false);
     triggerShapeTransition('questions', {
       onCommit: () => {
@@ -546,7 +557,10 @@ export default function RuangHatiView({
       ? 'ambient'
       : 'calm';
 
-  const activeMood = guide?.answers.emotion ?? answers.emotion ?? null;
+  const activeMood =
+    phase === 'questions' && questionStep === 0
+      ? previewMood
+      : guide?.answers.emotion ?? answers.emotion ?? null;
 
   const completion = useMemo(() => {
     if (!guide) return null;
@@ -751,23 +765,37 @@ export default function RuangHatiView({
             {renderTopHeader('questions')}
             <div className="relative z-20 flex-1 min-h-0 w-full flex flex-col overflow-hidden">
               <AnimatePresence initial={false} mode="wait">
-                <RuangHatiQuestionStage
-                  key={`q-${currentQuestion.step}-${questionVisitId}-${currentQuestion.title}`}
-                  question={currentQuestion}
-                  selectedValue={answers[currentQuestion.field]}
-                  justSelectedId={
-                    justSelected && justSelected.visitId === questionVisitId ? justSelected.id : null
-                  }
-                  direction={direction}
-                  isDarkMode={isDarkMode}
-                  questionStep={questionStep}
-                  hasSavedGuide={Boolean(validSavedAnswers)}
-                  isInitialMount={questionVisitId === 0 && questionStep === 0}
-                  instantReveal={instantRevealVisitId === questionVisitId}
-                  onSelectChoice={handleSelectChoice}
-                  onPreviousQuestion={handlePreviousQuestion}
-                  onResumeSavedGuide={handleResumeSavedGuide}
-                />
+                {questionStep === 0 && currentQuestion.field === 'emotion' ? (
+                  <RuangHatiMoodSliderStage
+                    key={`mood-slider-${questionVisitId}`}
+                    question={currentQuestion}
+                    selectedValue={answers.emotion}
+                    direction={direction}
+                    isDarkMode={isDarkMode}
+                    hasSavedGuide={Boolean(validSavedAnswers)}
+                    onPreviewMood={setPreviewMood}
+                    onConfirmMood={(mood) => handleSelectChoice('emotion', mood)}
+                    onResumeSavedGuide={handleResumeSavedGuide}
+                  />
+                ) : (
+                  <RuangHatiQuestionStage
+                    key={`q-${currentQuestion.step}-${questionVisitId}-${currentQuestion.title}`}
+                    question={currentQuestion}
+                    selectedValue={answers[currentQuestion.field]}
+                    justSelectedId={
+                      justSelected && justSelected.visitId === questionVisitId ? justSelected.id : null
+                    }
+                    direction={direction}
+                    isDarkMode={isDarkMode}
+                    questionStep={questionStep}
+                    hasSavedGuide={Boolean(validSavedAnswers)}
+                    isInitialMount={questionVisitId === 0 && questionStep === 0}
+                    instantReveal={instantRevealVisitId === questionVisitId}
+                    onSelectChoice={handleSelectChoice}
+                    onPreviousQuestion={handlePreviousQuestion}
+                    onResumeSavedGuide={handleResumeSavedGuide}
+                  />
+                )}
               </AnimatePresence>
             </div>
           </div>

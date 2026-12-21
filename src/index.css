@@ -1955,10 +1955,25 @@ button, select, a, div {
   opacity: 0.52;
 }
 
+@keyframes rhMoodBlobBreath {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) scale(1, 1);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0) scale(1.028, 0.982);
+  }
+}
+
+.rh-mood-blob-breath {
+  animation: rhMoodBlobBreath 5.2s ease-in-out infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rh-aurora-viewport,
   .rh-aurora-cloud,
   .rh-emblem-pulse,
+  .rh-mood-blob-breath,
   .rh-stage-ready .rh-word-enter,
   .rh-stage-ready .rh-subtitle-enter,
   .rh-stage-ready .rh-chip-slot,

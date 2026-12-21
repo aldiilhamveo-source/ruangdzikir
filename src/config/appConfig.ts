@@ -14,6 +14,26 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.128',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Slider Suasana Hati Horizontal dengan Karakter Blob Blur Morfing',
+    category: 'Fitur Baru',
+    changes: [
+      'Mengubah Pertanyaan 1 Ruang Hati menjadi slider horizontal interaktif dengan karakter blob pastel bertepi lembut/blur organik yang warna, postur, serta ekspresi wajahnya (mata, alis tipis, dan senyum garis putih) bermorfing secara kontinu dan mulus mengikuti seluruh 10 suasana hati',
+      'Mendukung geser langsung di batang slider maupun usap horizontal langsung pada karakter blob dengan respons sentuh halus, efek bernapas lembut, umpan balik taktil ringan, serta sinkronisasi warna aurora latar secara real-time di mode Terang maupun Gelap',
+      'Dibangun sepenuhnya dengan gradien radial Gaussian berlapis tanpa CSS filter: blur() agar tetap mulus 60/120fps dan bebas kedip di iOS maupun Android'
+    ]
+  },
+  {
+    version: '3.127',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Masuk Langsung Tanpa Transisi Shape Saat Klik Mulai Panduan',
+    category: 'Pembaruan',
+    changes: [
+      'Menghilangkan transisi shape saat menekan "Mulai panduan" (maupun saat memilih langsung rangkaian bacaan) sehingga layar bacaan terpandu langsung terbuka cepat dan tenang'
+    ]
+  },
+  {
     version: '3.126',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Transisi Shape Portal UI Langsung & Perbaikan Klik Pertanyaan Pertama',
