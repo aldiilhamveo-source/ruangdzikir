@@ -14,6 +14,20 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.154',
+    date: '21 Desember 2026',
+    title: 'Perombakan Total Mesin Audio Velvet Meditation Ambient (4 Tema Rotasi & Anti-Glitch)',
+    category: 'Rilis Utama',
+    changes: [
+      'Membangun ulang VelvetAudioEngine 100% Web Audio API dengan rantai master empuk & jelas: Low-Shelf +4.5dB (130Hz), Low-Pass lembut (2800Hz), DynamicsCompressor (-14dB, ratio 3), dan Master Gain 0.72',
+      'Menghadirkan Dark Velvety Reverb stereo 4.5 detik (low-pass ~900Hz di dalam IR + low-pass 1000Hz setelah Convolver), pad 5 suara (sine dominan + triangle detune acak -6..+6 cents) lewat dual low-pass (450-650Hz, Q 0.7) dengan LFO 0.08Hz (±120Hz), sub-bass sine hangat (~0.18), dan shimmer chime pentatonik acak tiap 6-11 detik',
+      'Menghadirkan 4 tema ambience default yang berotasi otomatis setiap masuk sesi baru di localStorage (Fajar Tenang, Malam Teduh, Angin Senja, Embun Pagi) tanpa berubah saat geser slider mood maupun saat masuk ke menu Breathe',
+      'Menambahkan audio intro ~2.0 detik (3 dentingan pentatonik lembut berjarak 180ms + shimmer pink noise) yang menyatu mulus dengan fade-in musik utama selama 1.8 detik',
+      'Menyempurnakan lapisan suara hembusan napas khusus menu Breathe (dual-formant Q ~1.2 + low-pass 1800Hz) dengan fade-out dan pemutusan node otomatis dalam 0.5 detik saat selesai/keluar Breathe',
+      'Menjamin siklus hidup bebas glitch & bebas bunyi "tettt": fade-out 1.1 detik saat masuk Doa atau keluar Ruang Hati dilanjutkan stop() + disconnect() seluruh node, pengosongan array referensi, dan ctx.suspend() di 1.2 detik, serta fade halus 0.3 detik untuk tombol Mute/Unmute'
+    ]
+  },
+  {
     version: '3.153',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Hapus Ikon Panah pada Tombol Mulai Panduan',

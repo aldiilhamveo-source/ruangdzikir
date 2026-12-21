@@ -193,8 +193,8 @@ export default function RuangHatiView({
     return () => {
       isClosingRef.current = true;
       clearTimers();
-      // Controlled click-free 0.7s fade-out on unmount (never hard-cut audible nodes)
-      stopProgressiveAmbient(0.7, { includeSfx: true, includeResolving: true });
+      // Controlled click-free 1.1s fade-out & full teardown on unmount (never hard-cut audible nodes)
+      stopProgressiveAmbient(1.1, { includeSfx: true, includeResolving: true });
     };
   }, [clearTimers]);
 
@@ -203,16 +203,15 @@ export default function RuangHatiView({
     setPhase(nextPhase);
   }, []);
 
-  // Unified VelvetAudioEngine orchestration across EVERY screen:
-  // - Default Cmaj9 on Ruang Hati entry (breath muted, 1.2s fade-in on first user gesture)
-  // - Mood-matched chord + audible dual-formant breath synthesis inside Breathe mode
-  // - Prayer / Dzikir screens ('result', 'guided', 'complete') are STRICTLY SILENT:
-  //   automatic 1.15s fade-out to 0.0001 -> ctx.suspend() after 1300ms
+  // Unified VelvetAudioEngine orchestration:
+  // - Single rotating session theme locked from Ruang Hati entry through Breathe (mood slider NEVER changes music)
+  // - Entering Breathe only activates the looping dual-formant Pink Noise breath layer
+  // - Prayer / Dzikir ('result', 'guided', 'complete') is strictly silent (1.1s fade-out -> 1.2s full stop/disconnect/suspend)
   useEffect(() => {
     if (isExiting || isClosingRef.current) return;
 
     if (!soundEnabled) {
-      stopProgressiveAmbient(0.7, { includeSfx: true, includeResolving: true });
+      velvetAudioEngine.muteSmooth();
       return;
     }
 
@@ -222,14 +221,13 @@ export default function RuangHatiView({
     }
 
     if (phase === 'breathing') {
-      const selectedMood = guide?.answers.emotion ?? answers.emotion ?? previewMood;
-      velvetAudioEngine.transitionToThemeClean(selectedMood, { mode: 'breathe' });
+      velvetAudioEngine.setMode('breathe');
       return;
     }
 
     const velvetMode: VelvetMode = phase === 'generating' ? 'generating' : 'ambient';
-    velvetAudioEngine.transitionToThemeClean('default', { mode: velvetMode });
-  }, [phase, questionStep, soundEnabled, isExiting, guide, answers.emotion, previewMood]);
+    velvetAudioEngine.setMode(velvetMode);
+  }, [phase, soundEnabled, isExiting]);
 
   // Automatically keep device screen awake (no dimming/sleeping) throughout breathing preparation
   useEffect(() => {
@@ -249,21 +247,14 @@ export default function RuangHatiView({
     setSoundEnabled(next);
     setRuangHatiSoundEnabled(next);
     if (!next) {
-      stopProgressiveAmbient(0.7, { includeSfx: true, includeResolving: true });
+      // Smooth 0.3s fade-out on Mute (no instant cut)
+      velvetAudioEngine.muteSmooth();
     } else if (phase === 'result' || phase === 'guided' || phase === 'complete') {
       // Prayer / Dzikir stays strictly silent even when audio preference is toggled on
       velvetAudioEngine.fadeOutForPrayer();
     } else {
-      if (phase === 'breathing') {
-        const selectedMood = guide?.answers.emotion ?? answers.emotion ?? previewMood;
-        velvetAudioEngine.transitionToThemeClean(selectedMood, { mode: 'breathe' });
-      } else {
-        const targetMode: VelvetMode = phase === 'generating' ? 'generating' : 'ambient';
-        velvetAudioEngine.start({ mode: targetMode, theme: 'default' });
-      }
-      if (phase === 'generating') {
-        updateGenerationSound(processingIntensityRef.current);
-      }
+      // Smooth 0.3s fade-in on Unmute preserving the locked session theme
+      velvetAudioEngine.unmuteSmooth();
     }
   };
 
@@ -368,25 +359,13 @@ export default function RuangHatiView({
     // Ensure screen stays awake immediately inside user tap gesture (iOS Safari safe)
     void acquireBreathingWakeLock({ silent: true });
     if (soundEnabled) {
-      const selectedMood = guide?.answers.emotion ?? answers.emotion ?? previewMood;
-      // Clean Fade-Out (0.7s) -> Swap Preset -> Fade-In (1.1s) on entering Breathe
-      velvetAudioEngine.transitionToThemeClean(selectedMood, {
-        mode: 'breathe',
-        breathPhase: 'countdown',
-      });
+      // Keep the locked session ambience unchanged; only activate the Breath noise layer
+      velvetAudioEngine.setMode('breathe');
     }
     playStepForward();
     clearTimers();
     goToPhase('breathing', 1);
-  }, [
-    acquireBreathingWakeLock,
-    soundEnabled,
-    guide,
-    answers.emotion,
-    previewMood,
-    clearTimers,
-    goToPhase,
-  ]);
+  }, [acquireBreathingWakeLock, soundEnabled, clearTimers, goToPhase]);
 
   const handleProceedFromBreathing = useCallback(() => {
     unlockRuangHatiAudio();
@@ -414,7 +393,7 @@ export default function RuangHatiView({
       playStepBack();
     } else {
       isClosingRef.current = true;
-      stopProgressiveAmbient(0.7, { includeSfx: true, includeResolving: true });
+      stopProgressiveAmbient(1.1, { includeSfx: true, includeResolving: true });
       onClose(activeMood);
     }
   };
@@ -856,11 +835,7 @@ export default function RuangHatiView({
                     onPreviewMood={(mood) => {
                       hasTouchedMoodSliderRef.current = true;
                       setPreviewMood(mood);
-                      // Keep relaxing default ambience stable while sliding mood in Ruang Hati
-                      if (soundEnabled) {
-                        unlockRuangHatiAudio();
-                        velvetAudioEngine.start({ mode: 'ambient', theme: 'default' });
-                      }
+                      // Music strictly does NOT change when sliding mood
                     }}
                     onConfirmMood={(mood) => handleSelectChoice('emotion', mood)}
                     onResumeSavedGuide={handleResumeSavedGuide}

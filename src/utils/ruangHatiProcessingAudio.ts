@@ -1,9 +1,9 @@
 /**
  * Ruang Hati — Ambient & Processing Audio Facade
- * Delegates seamlessly to the centralized VelvetAudioEngine singleton:
- *   - Ruang Hati & Mood selection: warm default ambient pad (1.2s fade-in, breath muted)
- *   - Breathe mode: mood-matched chord + audible dual-formant natural breath synthesis
- *   - Prayer / Dzikir section: mandatory silent section (auto 1.15s fade-out -> ctx.suspend)
+ * Delegates cleanly to the centralized VelvetAudioEngine singleton:
+ *   - Session entry: 4 rotating themes (Fajar Tenang, Malam Teduh, Angin Senja, Embun Pagi)
+ *     locked across mood slider & Breathe with 2.0s intro chimes + 1.8s fade-in.
+ *   - Prayer / Dzikir & Exit: 1.1s smooth fade-out -> 1.2s full node stop/disconnect & ctx.suspend().
  */
 
 import { fadeOutRuangHatiSfx } from './ruangHatiAudio';
@@ -30,14 +30,14 @@ export function updateGenerationSound(rawProgress: number): void {
 
 /**
  * Entering Prayer / Dzikir section: Prayer MUST be silent (no music).
- * Runs mandatory 1.15s auto fade-out to 0.0001 and suspends AudioContext after 1300ms.
+ * Runs 1.1s smooth fade-out to 0.0001 and stops/disconnects all nodes + suspends at 1.2s.
  */
 export function resolveProgressiveAmbient(): void {
   velvetAudioEngine.fadeOutForPrayer();
 }
 
 export function stopProgressiveAmbient(
-  fadeOutSec = 0.7,
+  fadeOutSec = 1.1,
   options?: { includeSfx?: boolean; includeResolving?: boolean }
 ): void {
   if (options?.includeSfx) {
@@ -47,14 +47,14 @@ export function stopProgressiveAmbient(
 }
 
 export function disposeProcessingAudio(): void {
-  stopProgressiveAmbient(0.7, { includeSfx: true, includeResolving: true });
+  stopProgressiveAmbient(1.1, { includeSfx: true, includeResolving: true });
 }
 
 export function startMoodAmbient(): void {
   startProgressiveAmbient('q1');
 }
 
-export function stopMoodAmbient(fadeOutSec = 0.7): void {
+export function stopMoodAmbient(fadeOutSec = 1.1): void {
   stopProgressiveAmbient(fadeOutSec);
 }
 
@@ -66,6 +66,6 @@ export function stopPrayerGenerationSound(mode: 'resolve' | 'abort' = 'resolve')
   if (mode === 'resolve') {
     resolveProgressiveAmbient();
   } else {
-    stopProgressiveAmbient(0.7);
+    stopProgressiveAmbient(1.1);
   }
 }

@@ -456,10 +456,11 @@ export default function App() {
         // Ignore history restrictions in sandboxed environments
       }
     }
-    // Start centralized VelvetAudioEngine on neutral-warm default Cmaj9 with silky 1.2s fade-in
+    // Rotate to next session theme (Fajar Tenang -> Malam Teduh -> Angin Senja -> Embun Pagi)
+    // with 2.0s intro chimes + 1.8s fade-in, locked until Prayer / Exit.
     if (getRuangHatiSoundEnabled()) {
       unlockRuangHatiAudio();
-      velvetAudioEngine.start({ theme: 'default', mode: 'ambient' });
+      velvetAudioEngine.enterRuangHatiSession();
     }
 
     // Pre-mount RuangHatiView underneath while keeping the current view visible,
@@ -473,7 +474,7 @@ export default function App() {
 
   const handleCloseRuangHati = (exitingMood?: EmotionId | null) => {
     if (ruangHatiStageRef.current === 'exiting' || ruangHatiStageRef.current === 'closed') return;
-    stopProgressiveAmbient(0.7, { includeSfx: true, includeResolving: true });
+    stopProgressiveAmbient(1.1, { includeSfx: true, includeResolving: true });
     if (navStackRef.current.length > 0) {
       const prev = navStackRef.current.pop()!;
       try {
@@ -497,7 +498,7 @@ export default function App() {
       return;
     }
     if (ruangHatiStageRef.current !== 'closed') {
-      stopProgressiveAmbient(0.7, { includeSfx: true, includeResolving: true });
+      stopProgressiveAmbient(1.1, { includeSfx: true, includeResolving: true });
     }
     if (pushHistory) {
       pushCurrentToStack();

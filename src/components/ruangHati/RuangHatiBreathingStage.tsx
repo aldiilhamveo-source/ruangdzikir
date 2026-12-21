@@ -740,7 +740,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
   // Full engine fade-out to silence when entering Prayer / Dzikir is owned by parent RuangHatiView.
   useEffect(() => {
     if (!isActive || !soundEnabled) {
-      stopBreathingNoiseOnly(0.6);
+      stopBreathingNoiseOnly(0.5);
       return;
     }
 
@@ -748,7 +748,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
     startBreathingGuideAudio(currentAudioPhase);
 
     return () => {
-      stopBreathingNoiseOnly(0.6);
+      stopBreathingNoiseOnly(0.5);
     };
   }, [isActive, soundEnabled]);
 
