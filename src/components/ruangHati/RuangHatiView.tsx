@@ -45,7 +45,6 @@ import {
   updateGenerationSound,
   resolveProgressiveAmbient,
   stopProgressiveAmbient,
-  disposeProcessingAudio,
 } from '../../utils/ruangHatiProcessingAudio';
 import { EmotionId } from '../../data/ruangHatiContextEngine';
 import { RuangHatiAurora, AuroraPhase } from './RuangHatiAurora';
@@ -166,7 +165,8 @@ export default function RuangHatiView({
   useEffect(() => {
     return () => {
       clearTimers();
-      disposeProcessingAudio();
+      // Preserve smooth fade-out even after RuangHatiView unmounts (never hard-cut with dispose)
+      stopProgressiveAmbient(1.1);
     };
   }, [clearTimers]);
 
@@ -186,12 +186,12 @@ export default function RuangHatiView({
   }, [pendingPhase, liquidTransitionActive]);
 
   // Unified Progressive AI Ambient Soundscape:
-  // - Starts smoothly on Question 1 and evolves continuously across Q1 -> Q2 -> Q3 -> Q4 -> Generating
+  // - Starts with a silky perceptual fade-in on Question 1 and evolves continuously across Q1 -> Q2 -> Q3 -> Q4 -> Generating
   // - Never restarts or cuts between steps; smoothly dials back if navigating to an earlier question
   // - Fades out gently if leaving personalization directly (or lets Stage 6 resolve finish cleanly)
   useEffect(() => {
     if (!soundEnabled) {
-      stopProgressiveAmbient(0.18);
+      stopProgressiveAmbient(0.75);
       return;
     }
 
@@ -201,7 +201,7 @@ export default function RuangHatiView({
       setProgressiveAudioStage('generating');
     } else {
       // Safe no-op if Stage 6 resolveProgressiveAmbient() is already fading out gracefully
-      stopProgressiveAmbient(0.65);
+      stopProgressiveAmbient(1.25);
     }
   }, [phase, questionStep, soundEnabled]);
 
@@ -211,11 +211,11 @@ export default function RuangHatiView({
     setSoundEnabled(next);
     setRuangHatiSoundEnabled(next);
     if (!next) {
-      stopProgressiveAmbient(0.18);
+      stopProgressiveAmbient(0.75);
     } else if (phase === 'questions') {
-      startProgressiveAmbient(getQuestionAudioStage(questionStep));
+      startProgressiveAmbient(getQuestionAudioStage(questionStep), 1.5);
     } else if (phase === 'generating') {
-      startProgressiveAmbient('generating');
+      startProgressiveAmbient('generating', 1.35);
       updateGenerationSound(processingIntensityRef.current);
     } else {
       playChoiceSelect();
@@ -368,7 +368,7 @@ export default function RuangHatiView({
       setQuestionVisitId((v) => v + 1);
       playStepBack();
     } else {
-      stopProgressiveAmbient(0.22);
+      stopProgressiveAmbient(1.1);
       onClose();
     }
   };
@@ -427,7 +427,7 @@ export default function RuangHatiView({
     setPracticeCounts(savedSession.practiceCounts || {});
     setIsPaused(false);
     triggerShapeTransition('result', {
-      onClimax: () => stopProgressiveAmbient(0.65),
+      onClimax: () => stopProgressiveAmbient(1.25),
     });
   };
 
@@ -710,7 +710,7 @@ export default function RuangHatiView({
             type="button"
             onClick={() => {
               clearTimers();
-              stopProgressiveAmbient(0.2);
+              stopProgressiveAmbient(1.1);
               onClose();
             }}
             aria-label="Keluar dari Ruang Hati"

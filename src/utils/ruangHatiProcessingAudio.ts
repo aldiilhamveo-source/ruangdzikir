@@ -130,6 +130,8 @@ const STAGE_PRESETS: Record<ProgressiveAudioStage, StageAudioPreset> = {
 interface ProgressiveAudioGraph {
   id: number;
   ctx: AudioContext;
+  /** Dedicated perceptual fade-in / fade-out master envelope (0.0001 -> 1.0), never overwritten by stage transitions */
+  envelopeGain: GainNode;
   masterGain: GainNode;
   subGain: GainNode;
   bodyGain: GainNode;
@@ -159,6 +161,85 @@ let graphSeqId = 0;
 
 let gentleWarmthCurveCache: Float32Array<ArrayBuffer> | null = null;
 let softPinkNoiseCache: AudioBuffer | null = null;
+
+const DEFAULT_FADE_IN_SEC = 2.0;
+const DEFAULT_FADE_OUT_SEC = 1.15;
+
+/**
+ * Perceptual fade-in curve (power-blended smoothstep) so ambient music swells gently
+ * out of silence with zero abrupt initial jump on logarithmic human hearing.
+ */
+function buildFadeInCurve(startVal: number, endVal = 1.0, steps = 96): Float32Array<ArrayBuffer> {
+  const buf = new ArrayBuffer(steps * 4);
+  const curve = new Float32Array(buf);
+  const clampedStart = Math.max(0.0001, Math.min(1, startVal));
+  for (let i = 0; i < steps; i++) {
+    const t = i / (steps - 1);
+    const smooth = t * t * (3 - 2 * t);
+    const perceptual = Math.pow(smooth, 1.45);
+    curve[i] = clampedStart + (endVal - clampedStart) * perceptual;
+  }
+  return curve;
+}
+
+/**
+ * Perceptual fade-out curve (gentle exponential tail) so ambient music dissolves
+ * smoothly into complete silence with zero sudden drop or teardown click.
+ */
+function buildFadeOutCurve(startVal: number, steps = 96): Float32Array<ArrayBuffer> {
+  const buf = new ArrayBuffer(steps * 4);
+  const curve = new Float32Array(buf);
+  const clampedStart = Math.max(0.0001, Math.min(1, startVal));
+  for (let i = 0; i < steps; i++) {
+    const t = i / (steps - 1);
+    const ease = Math.pow(1 - t, 2.25);
+    curve[i] = Math.max(0.0001, clampedStart * ease);
+  }
+  curve[steps - 1] = 0.0001;
+  return curve;
+}
+
+function scheduleEnvelopeFadeIn(
+  graph: ProgressiveAudioGraph,
+  fadeInSec = DEFAULT_FADE_IN_SEC
+): void {
+  const now = graph.ctx.currentTime;
+  const duration = Math.max(0.25, fadeInSec);
+  const currentEnv = Math.max(0.0001, Math.min(1, graph.envelopeGain.gain.value));
+
+  try {
+    graph.envelopeGain.gain.cancelScheduledValues(now);
+    graph.envelopeGain.gain.setValueAtTime(currentEnv, now);
+    graph.envelopeGain.gain.setValueCurveAtTime(
+      buildFadeInCurve(currentEnv, 1.0),
+      now,
+      duration
+    );
+  } catch {
+    graph.envelopeGain.gain.setTargetAtTime(1.0, now, duration * 0.35);
+  }
+}
+
+function scheduleEnvelopeFadeOut(
+  graph: ProgressiveAudioGraph,
+  fadeOutSec = DEFAULT_FADE_OUT_SEC
+): void {
+  const now = graph.ctx.currentTime;
+  const duration = Math.max(0.2, fadeOutSec);
+  const currentEnv = Math.max(0.0001, Math.min(1, graph.envelopeGain.gain.value));
+
+  try {
+    graph.envelopeGain.gain.cancelScheduledValues(now);
+    graph.envelopeGain.gain.setValueAtTime(currentEnv, now);
+    graph.envelopeGain.gain.setValueCurveAtTime(
+      buildFadeOutCurve(currentEnv),
+      now,
+      duration
+    );
+  } catch {
+    graph.envelopeGain.gain.setTargetAtTime(0.0001, now, duration * 0.3);
+  }
+}
 
 /**
  * Ultra-gentle analog warmth curve (drive = 1.18 -> virtually pure linear at low levels,
@@ -272,10 +353,26 @@ function applyPresetSmoothly(
   }
 }
 
-function buildAndStartGraph(ctx: AudioContext, initialStage: ProgressiveAudioStage): void {
-  // Never recreate if already running cleanly — smoothly transition stage instead
+function buildAndStartGraph(
+  ctx: AudioContext,
+  initialStage: ProgressiveAudioStage,
+  fadeInSec = DEFAULT_FADE_IN_SEC
+): void {
+  // If already running cleanly, just transition stage smoothly without restarting
   if (activeGraph && !activeGraph.stopping) {
     applyPresetSmoothly(activeGraph, STAGE_PRESETS[initialStage], 0.5);
+    return;
+  }
+
+  // If currently fading out and user re-entered/unmuted, gracefully reverse fade-out back to fade-in
+  if (activeGraph && activeGraph.stopping) {
+    if (activeGraph.cleanupTimer !== null) {
+      window.clearTimeout(activeGraph.cleanupTimer);
+      activeGraph.cleanupTimer = null;
+    }
+    activeGraph.stopping = false;
+    applyPresetSmoothly(activeGraph, STAGE_PRESETS[initialStage], 0.55);
+    scheduleEnvelopeFadeIn(activeGraph, Math.max(0.9, fadeInSec * 0.75));
     return;
   }
 
@@ -308,11 +405,24 @@ function buildAndStartGraph(ctx: AudioContext, initialStage: ProgressiveAudioSta
   compressor.release.setValueAtTime(0.30, now);
   compressor.connect(ctx.destination);
 
-  // Master envelope with silky slow attack (1.15s fade-in, zero clicks)
+  // Dedicated perceptual Fade-In / Fade-Out envelope (never interrupted by stage changes)
+  const envelopeGain = trackNode(ctx.createGain());
+  envelopeGain.gain.setValueAtTime(0.0001, now);
+  try {
+    envelopeGain.gain.setValueCurveAtTime(
+      buildFadeInCurve(0.0001, 1.0),
+      now,
+      Math.max(0.4, fadeInSec)
+    );
+  } catch {
+    envelopeGain.gain.exponentialRampToValueAtTime(1.0, now + Math.max(0.4, fadeInSec));
+  }
+  envelopeGain.connect(compressor);
+
+  // Stage-level master bus (glides smoothly across Q1 -> Q2 -> Q3 -> Q4 -> Generating)
   const masterGain = trackNode(ctx.createGain());
-  masterGain.gain.setValueAtTime(0.0001, now);
-  masterGain.gain.linearRampToValueAtTime(preset.masterGain, now + 1.15);
-  masterGain.connect(compressor);
+  masterGain.gain.setValueAtTime(preset.masterGain, now);
+  masterGain.connect(envelopeGain);
 
   // Gentle stereo spaciousness (graceful mono fallback if unsupported)
   let spatialDest: AudioNode = masterGain;
@@ -571,6 +681,7 @@ function buildAndStartGraph(ctx: AudioContext, initialStage: ProgressiveAudioSta
   activeGraph = {
     id,
     ctx,
+    envelopeGain,
     masterGain,
     subGain,
     bodyGain,
@@ -595,15 +706,30 @@ function buildAndStartGraph(ctx: AudioContext, initialStage: ProgressiveAudioSta
 }
 
 /**
- * Starts (or seamlessly continues) the single persistent Progressive AI Ambient Soundscape.
- * Safe to call repeatedly — never duplicates or restarts the audio.
+ * Starts (or seamlessly continues) the single persistent Progressive AI Ambient Soundscape
+ * with a silky perceptual fade-in. Safe to call repeatedly — never duplicates or restarts.
  */
-export function startProgressiveAmbient(stage: ProgressiveAudioStage = 'q1'): void {
+export function startProgressiveAmbient(
+  stage: ProgressiveAudioStage = 'q1',
+  fadeInSec = DEFAULT_FADE_IN_SEC
+): void {
   desiredStage = stage;
   if (!getRuangHatiSoundEnabled()) return;
 
   if (activeGraph && !activeGraph.stopping) {
     applyPresetSmoothly(activeGraph, STAGE_PRESETS[stage], 0.52);
+    return;
+  }
+
+  // Smoothly reverse an in-progress fade-out if user re-enters or unmutes
+  if (activeGraph && activeGraph.stopping) {
+    if (activeGraph.cleanupTimer !== null) {
+      window.clearTimeout(activeGraph.cleanupTimer);
+      activeGraph.cleanupTimer = null;
+    }
+    activeGraph.stopping = false;
+    applyPresetSmoothly(activeGraph, STAGE_PRESETS[stage], 0.52);
+    scheduleEnvelopeFadeIn(activeGraph, Math.max(0.85, fadeInSec * 0.75));
     return;
   }
 
@@ -619,7 +745,7 @@ export function startProgressiveAmbient(stage: ProgressiveAudioStage = 'q1'): vo
         .then(() => {
           if (pendingStart && getRuangHatiSoundEnabled()) {
             pendingStart = false;
-            buildAndStartGraph(ctx, desiredStage);
+            buildAndStartGraph(ctx, desiredStage, fadeInSec);
           }
         })
         .catch(() => {
@@ -629,7 +755,7 @@ export function startProgressiveAmbient(stage: ProgressiveAudioStage = 'q1'): vo
     }
 
     pendingStart = false;
-    buildAndStartGraph(ctx, desiredStage);
+    buildAndStartGraph(ctx, desiredStage, fadeInSec);
   } catch {
     // Graceful silent fallback
   }
@@ -749,15 +875,12 @@ export function resolveProgressiveAmbient(): void {
       graph.nodes.push(g);
     });
 
-    // 3. Smoothly fade out the continuous ambient bed to silence (zero sudden drop)
-    graph.masterGain.gain.cancelScheduledValues(now);
-    const currentMaster = Math.max(0.001, graph.masterGain.gain.value);
-    graph.masterGain.gain.setValueAtTime(currentMaster, now);
-    graph.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + resolveDuration);
+    // 3. Smooth perceptual fade-out of the continuous ambient bed to silence (zero sudden drop)
+    scheduleEnvelopeFadeOut(graph, resolveDuration);
 
     graph.cleanupTimer = window.setTimeout(() => {
       teardownGraph(graph);
-    }, Math.ceil((resolveDuration + 0.14) * 1000));
+    }, Math.ceil((resolveDuration + 0.16) * 1000));
   } catch {
     teardownGraph(graph);
   }
@@ -765,8 +888,9 @@ export function resolveProgressiveAmbient(): void {
 
 /**
  * Smoothly fades out and stops the progressive ambient soundscape (for mute / exit / skip).
+ * Uses a perceptual fade-out curve + gentle low-pass warmth roll-off so it melts cleanly to silence.
  */
-export function stopProgressiveAmbient(fadeOutSec = 0.55): void {
+export function stopProgressiveAmbient(fadeOutSec = DEFAULT_FADE_OUT_SEC): void {
   pendingStart = false;
   const graph = activeGraph;
   if (!graph || graph.stopping) return;
@@ -774,17 +898,18 @@ export function stopProgressiveAmbient(fadeOutSec = 0.55): void {
   graph.stopping = true;
   const { ctx } = graph;
   const now = ctx.currentTime;
-  const duration = Math.max(0.14, fadeOutSec);
+  const duration = Math.max(0.25, fadeOutSec);
 
   try {
-    graph.masterGain.gain.cancelScheduledValues(now);
-    const currentMaster = Math.max(0.0008, graph.masterGain.gain.value);
-    graph.masterGain.gain.setValueAtTime(currentMaster, now);
-    graph.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    // Gently soften filter brightness as volume melts away for a warm, organic fade-out
+    graph.lowFilter.frequency.setTargetAtTime(175, now, duration * 0.42);
+    graph.midFilter.frequency.setTargetAtTime(240, now, duration * 0.38);
+
+    scheduleEnvelopeFadeOut(graph, duration);
 
     graph.cleanupTimer = window.setTimeout(() => {
       teardownGraph(graph);
-    }, Math.ceil((duration + 0.08) * 1000));
+    }, Math.ceil((duration + 0.12) * 1000));
   } catch {
     teardownGraph(graph);
   }

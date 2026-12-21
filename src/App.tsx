@@ -35,6 +35,8 @@ import BaqarahNightReminderModal from './components/BaqarahNightReminderModal';
 import { getDailyReminderData, isRizqReminderEnabled, isNightReminderEnabled } from './utils/dailyReminder';
 import { shouldTriggerBaqarahReminder } from './utils/baqarahNightReminder';
 import { allDoaData } from './data/doaData';
+import { getRuangHatiSoundEnabled, unlockRuangHatiAudio } from './utils/ruangHatiAudio';
+import { startProgressiveAmbient } from './utils/ruangHatiProcessingAudio';
 
 export default function App() {
   const { isStandalone } = usePWAInstall();
@@ -430,6 +432,12 @@ export default function App() {
         // Ignore history restrictions in sandboxed environments
       }
     }
+    // Start ambient music with a silky perceptual fade-in right on the user's tap gesture
+    if (getRuangHatiSoundEnabled()) {
+      unlockRuangHatiAudio();
+      startProgressiveAmbient('q1', 2.0);
+    }
+
     // Pre-mount RuangHatiView underneath while keeping the current view visible,
     // and trigger the persistent Shape Transition immediately on Frame 0.
     setRuangHatiStage('entering');

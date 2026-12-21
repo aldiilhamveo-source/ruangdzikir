@@ -14,6 +14,16 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.132',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Fade-In & Fade-Out Halus pada Musik Ambience',
+    category: 'Pembaruan',
+    changes: [
+      'Menambahkan jalur envelope fade-in & fade-out perseptual tersendiri (kurva S-curve halus ~2 detik saat mulai dan kurva eksponensial lembut ~1,1 detik disertai pelembutan filter saat berhenti) agar musik ambience selalu naik dan menghilang secara alami tanpa potongan tiba-tiba',
+      'Memulai fade-in musik ambience langsung sejak tombol Ruang Hati ditekan agar menyatu dengan transisi portal pembuka, serta memastikan fade-out tetap tuntas dengan mulus saat keluar dari Ruang Hati, saat mute/unmute, maupun saat beralih ke panduan doa'
+    ]
+  },
+  {
     version: '3.131',
     date: '21 Desember 2026',
     title: 'Navigasi Bawah 5 Menu: Ruang Hati, Tasbih, Dzikir & Profil di Bar Bawah',
