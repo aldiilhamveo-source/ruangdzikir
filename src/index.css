@@ -569,8 +569,6 @@ html.is-android[data-theme='pink'][data-mode='dark'] {
   will-change: auto !important;
 }
 
-.is-android .sky-bird-glide,
-.is-android .sky-bird-wing,
 .is-android .sky-cloud-drift,
 .is-android .sky-leaf-fall,
 .is-android .sky-star-twinkle,
@@ -998,31 +996,52 @@ button, select, a, div {
 /* Smooth GPU-composited Time-of-Day Sky Animations */
 @keyframes skyBirdGlide {
   0% {
-    transform: translate3d(-44px, 14px, 0) scale(var(--bird-scale, 1));
+    transform: translate3d(-56px, 18px, 0) rotate(-3deg);
     opacity: 0;
   }
   12% {
-    opacity: var(--bird-opacity, 0.85);
+    opacity: var(--bird-opacity, 0.72);
   }
-  50% {
-    transform: translate3d(110px, -10px, 0) scale(var(--bird-scale, 1));
-    opacity: var(--bird-opacity, 0.85);
+  30% {
+    transform: translate3d(32px, 0px, 0) rotate(-1deg);
+  }
+  52% {
+    transform: translate3d(108px, -11px, 0) rotate(2deg);
+    opacity: var(--bird-opacity, 0.72);
+  }
+  74% {
+    transform: translate3d(182px, -6px, 0) rotate(-2deg);
   }
   88% {
-    opacity: var(--bird-opacity, 0.78);
+    opacity: var(--bird-opacity, 0.66);
   }
   100% {
-    transform: translate3d(265px, -28px, 0) scale(var(--bird-scale, 1));
+    transform: translate3d(262px, -24px, 0) rotate(-4deg);
     opacity: 0;
   }
 }
 
-@keyframes skyBirdFlap {
+@keyframes skyBirdFlapLeft {
   0%, 100% {
-    transform: scaleY(1);
+    transform: rotate(-19deg);
   }
-  50% {
-    transform: scaleY(-0.55);
+  42% {
+    transform: rotate(15deg);
+  }
+  62% {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes skyBirdFlapRight {
+  0%, 100% {
+    transform: rotate(19deg);
+  }
+  42% {
+    transform: rotate(-15deg);
+  }
+  62% {
+    transform: rotate(-10deg);
   }
 }
 
@@ -1088,10 +1107,19 @@ button, select, a, div {
   will-change: transform, opacity;
 }
 
-.sky-bird-wing {
+.sky-bird-wing-left {
   transform-box: fill-box;
-  transform-origin: center;
-  animation-name: skyBirdFlap;
+  transform-origin: 100% 68%;
+  animation-name: skyBirdFlapLeft;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.sky-bird-wing-right {
+  transform-box: fill-box;
+  transform-origin: 0% 68%;
+  animation-name: skyBirdFlapRight;
   animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
   will-change: transform;

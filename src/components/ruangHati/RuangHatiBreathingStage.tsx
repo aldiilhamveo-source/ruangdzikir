@@ -50,15 +50,94 @@ const TOTAL_TIMELINE_MS = COUNTDOWN_TOTAL_MS + ACTIVE_BREATHING_MS;
 
 const PHASE_COPY: Record<
   Exclude<BreathPhase, 'countdown'>,
-  { title: string; duration: string }
+  { title: string; durationSec: number }
 > = {
-  inhale: { title: 'Tarik napas perlahan', duration: '4 detik' },
-  pause: { title: 'Tahan sebentar', duration: '2 detik' },
-  exhale: { title: 'Hembuskan perlahan', duration: '6 detik' },
+  inhale: { title: 'Tarik napas perlahan', durationSec: Math.round(INHALE_MS / 1000) },
+  pause: { title: 'Tahan sebentar', durationSec: Math.round(PAUSE_MS / 1000) },
+  exhale: { title: 'Hembuskan perlahan', durationSec: Math.round(EXHALE_MS / 1000) },
 };
 
 const CALM_EASE: [number, number, number, number] = [0.4, 0, 0.2, 1];
 const SETTLE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+interface StaggeredCueWordsProps {
+  text: string;
+  color: string;
+  className?: string;
+  wordDelayStep?: number;
+  initialDelay?: number;
+  reducedMotion?: boolean;
+}
+
+const StaggeredCueWords: React.FC<StaggeredCueWordsProps> = ({
+  text,
+  color,
+  className = '',
+  wordDelayStep = 0.095,
+  initialDelay = 0.02,
+  reducedMotion = false,
+}) => {
+  const words = useMemo(() => text.split(' '), [text]);
+  return (
+    <h1 className={className} style={{ color }}>
+      {words.map((word, idx) => (
+        <span key={`${word}-${idx}`} className="inline-block overflow-visible mr-[0.26em] last:mr-0">
+          <motion.span
+            className="inline-block"
+            initial={{ opacity: 0, y: reducedMotion ? 0 : 9 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              duration: reducedMotion ? 0.14 : 0.48,
+              delay: reducedMotion ? 0 : initialDelay + idx * wordDelayStep,
+              ease: SETTLE_EASE,
+            }}
+          >
+            {word}
+          </motion.span>
+        </span>
+      ))}
+    </h1>
+  );
+};
+
+interface CalmCountdownNumberProps {
+  value: number;
+  color: string;
+  suffix?: string;
+  reducedMotion?: boolean;
+}
+
+const CalmCountdownNumber: React.FC<CalmCountdownNumberProps> = ({
+  value,
+  color,
+  suffix = 'detik',
+  reducedMotion = false,
+}) => (
+  <div
+    className="flex items-baseline justify-center gap-1.5 text-[16px] sm:text-[17px] font-semibold tracking-wide tabular-nums"
+    style={{ color }}
+  >
+    <span className="relative inline-flex items-center justify-center min-w-[1.05em] h-[1.4em] overflow-hidden">
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={value}
+          initial={{ opacity: 0, y: reducedMotion ? 0 : 9 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: reducedMotion ? 0 : -9 }}
+          transition={{ duration: reducedMotion ? 0.1 : 0.36, ease: SETTLE_EASE }}
+          className="inline-block leading-none"
+        >
+          {value}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+    {suffix && (
+      <span className="text-[13.5px] sm:text-[14px] font-medium opacity-80 leading-none">
+        {suffix}
+      </span>
+    )}
+  </div>
+);
 
 function rgbaCss(rgb: RGB, alpha: number): string {
   return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha.toFixed(3)})`;
@@ -609,6 +688,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
 
   const [breathPhase, setBreathPhase] = useState<BreathPhase>('countdown');
   const [countdownNum, setCountdownNum] = useState<number>(3);
+  const [phaseSecond, setPhaseSecond] = useState<number>(4);
   const [cycleNumber, setCycleNumber] = useState<number>(1);
   const [isReady, setIsReady] = useState<boolean>(false);
 
@@ -628,6 +708,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
 
   const phaseRef = useRef<BreathPhase>('countdown');
   const countdownRef = useRef<number>(3);
+  const phaseSecondRef = useRef<number>(4);
   const cycleRef = useRef<number>(1);
   const readyRef = useRef<boolean>(false);
   const readyStartRef = useRef<number | null>(null);
@@ -850,11 +931,13 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
   useEffect(() => {
     phaseRef.current = 'countdown';
     countdownRef.current = 3;
+    phaseSecondRef.current = Math.round(INHALE_MS / 1000);
     cycleRef.current = 1;
     readyRef.current = false;
     readyStartRef.current = null;
     setBreathPhase('countdown');
     setCountdownNum(3);
+    setPhaseSecond(Math.round(INHALE_MS / 1000));
     setCycleNumber(1);
     setIsReady(false);
 
@@ -889,10 +972,21 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
         const offset = activeElapsed % CYCLE_MS;
         const nextPhase: BreathPhase =
           offset < INHALE_MS ? 'inhale' : offset < INHALE_MS + PAUSE_MS ? 'pause' : 'exhale';
+        const remainingMs =
+          nextPhase === 'inhale'
+            ? INHALE_MS - offset
+            : nextPhase === 'pause'
+              ? INHALE_MS + PAUSE_MS - offset
+              : CYCLE_MS - offset;
+        const nextSecond = Math.max(1, Math.ceil(remainingMs / 1000));
 
         if (nextCycle !== cycleRef.current) {
           cycleRef.current = nextCycle;
           setCycleNumber(nextCycle);
+        }
+        if (nextSecond !== phaseSecondRef.current) {
+          phaseSecondRef.current = nextSecond;
+          setPhaseSecond(nextSecond);
         }
         if (nextPhase !== phaseRef.current) {
           phaseRef.current = nextPhase;
@@ -934,28 +1028,37 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
         let nextPhase: Exclude<BreathPhase, 'countdown'>;
         let phaseProgress: number;
         let breathLevel: number;
+        let remainingMs: number;
         let holdShimmer = 0;
 
         if (offset < INHALE_MS) {
           nextPhase = 'inhale';
           phaseProgress = offset / INHALE_MS;
+          remainingMs = INHALE_MS - offset;
           breathLevel = 0.5 * (1 - Math.cos(Math.PI * phaseProgress));
         } else if (offset < INHALE_MS + PAUSE_MS) {
           nextPhase = 'pause';
           phaseProgress = (offset - INHALE_MS) / PAUSE_MS;
+          remainingMs = INHALE_MS + PAUSE_MS - offset;
           breathLevel = 1;
           holdShimmer = Math.sin(phaseProgress * Math.PI);
         } else {
           nextPhase = 'exhale';
           phaseProgress = (offset - INHALE_MS - PAUSE_MS) / EXHALE_MS;
+          remainingMs = CYCLE_MS - offset;
           breathLevel = 0.5 * (1 + Math.cos(Math.PI * phaseProgress));
         }
 
+        const nextSecond = Math.max(1, Math.ceil(remainingMs / 1000));
         applyBreathVisuals(breathLevel, nextPhase, phaseProgress, holdShimmer, 0);
 
         if (nextCycle !== cycleRef.current) {
           cycleRef.current = nextCycle;
           setCycleNumber(nextCycle);
+        }
+        if (nextSecond !== phaseSecondRef.current) {
+          phaseSecondRef.current = nextSecond;
+          setPhaseSecond(nextSecond);
         }
         if (nextPhase !== phaseRef.current) {
           phaseRef.current = nextPhase;
@@ -997,78 +1100,113 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
           paddingBottom: 'calc(24px + env(safe-area-inset-bottom, 0px))',
         }}
       >
-        {/* 1. Serene Top Cue (bold phase title + duration subtitle, transitioning to cheerful "Sudah siap?") */}
-        <div className="w-full max-w-md text-center min-h-[104px] flex flex-col items-center justify-center shrink-0">
+        {/* 1. Serene Top Cue (word-by-word entrance + staggered calm live countdown) */}
+        <div className="w-full max-w-md text-center min-h-[112px] flex flex-col items-center justify-center shrink-0">
           <AnimatePresence mode="wait" initial={false}>
             {isReady ? (
               <motion.div
                 key="breathing-ready"
-                initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 10 }}
-                animate={{ opacity: 1, y: 0 }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: prefersReducedMotion ? 0.14 : 0.56, ease: SETTLE_EASE }}
+                transition={{ duration: prefersReducedMotion ? 0.14 : 0.34, ease: SETTLE_EASE }}
                 className="flex flex-col items-center"
               >
-                <h1
+                <StaggeredCueWords
+                  text="Sudah siap?"
+                  color={sky.textPrimary}
                   className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.025em] leading-[1.18] text-balance"
-                  style={{ color: sky.textPrimary }}
-                >
-                  Sudah siap?
-                </h1>
-                <p
+                  wordDelayStep={0.12}
+                  initialDelay={0.04}
+                  reducedMotion={!!prefersReducedMotion}
+                />
+                <motion.p
+                  initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 7 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: prefersReducedMotion ? 0.14 : 0.5,
+                    delay: prefersReducedMotion ? 0 : 0.36,
+                    ease: SETTLE_EASE,
+                  }}
                   className="text-[14px] sm:text-[15.5px] font-medium leading-relaxed mt-3 max-w-sm"
                   style={{ color: sky.textSecondary }}
                 >
                   Luangkan hati dan pikiranmu sejenak. Mari mulai rangkaian doa.
-                </p>
+                </motion.p>
               </motion.div>
             ) : breathPhase === 'countdown' ? (
               <motion.div
-                key={`cue-${countdownNum}`}
-                initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 6 }}
-                animate={{ opacity: 1, y: 0 }}
+                key="breathing-countdown"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
                 exit={{ opacity: 0, y: prefersReducedMotion ? 0 : -6 }}
-                transition={{ duration: prefersReducedMotion ? 0.1 : 0.34, ease: CALM_EASE }}
+                transition={{ duration: prefersReducedMotion ? 0.1 : 0.36, ease: CALM_EASE }}
                 className="flex flex-col items-center"
                 role="status"
                 aria-live="polite"
               >
-                <h1
-                  className="text-[30px] sm:text-[36px] font-extrabold tracking-[-0.025em] leading-[1.14] tabular-nums"
-                  style={{ color: sky.textPrimary }}
+                <StaggeredCueWords
+                  text="Bersiap perlahan"
+                  color={sky.textPrimary}
+                  className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.025em] leading-[1.16]"
+                  wordDelayStep={0.12}
+                  initialDelay={0.03}
+                  reducedMotion={!!prefersReducedMotion}
+                />
+                <motion.div
+                  initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: prefersReducedMotion ? 0.12 : 0.42,
+                    delay: prefersReducedMotion ? 0 : 0.28,
+                    ease: SETTLE_EASE,
+                  }}
+                  className="mt-2.5 flex items-center justify-center"
                 >
-                  Bersiap... {countdownNum}
-                </h1>
-                <p
-                  className="text-[14.5px] sm:text-[15.5px] font-medium leading-relaxed mt-2"
-                  style={{ color: sky.textSecondary }}
-                >
-                  Tenangkan dirimu sejenak
-                </p>
+                  <CalmCountdownNumber
+                    value={countdownNum}
+                    color={sky.textSecondary}
+                    suffix=""
+                    reducedMotion={!!prefersReducedMotion}
+                  />
+                </motion.div>
               </motion.div>
             ) : (
               <motion.div
                 key={breathPhase}
-                initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 7 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: prefersReducedMotion ? 0 : -7 }}
-                transition={{ duration: prefersReducedMotion ? 0.12 : 0.48, ease: CALM_EASE }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0, y: prefersReducedMotion ? 0 : -6 }}
+                transition={{ duration: prefersReducedMotion ? 0.12 : 0.34, ease: CALM_EASE }}
                 className="flex flex-col items-center"
                 role="status"
                 aria-live="polite"
               >
-                <h1
+                <StaggeredCueWords
+                  text={PHASE_COPY[breathPhase].title}
+                  color={sky.textPrimary}
                   className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.025em] leading-[1.16] text-balance"
-                  style={{ color: sky.textPrimary }}
+                  wordDelayStep={0.095}
+                  initialDelay={0.02}
+                  reducedMotion={!!prefersReducedMotion}
+                />
+                <motion.div
+                  initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 7 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: prefersReducedMotion ? 0.12 : 0.42,
+                    delay: prefersReducedMotion ? 0 : 0.34,
+                    ease: SETTLE_EASE,
+                  }}
+                  className="mt-2.5"
                 >
-                  {PHASE_COPY[breathPhase].title}
-                </h1>
-                <p
-                  className="text-[15px] sm:text-[16px] font-semibold tracking-wide mt-2 tabular-nums"
-                  style={{ color: sky.textSecondary }}
-                >
-                  {PHASE_COPY[breathPhase].duration}
-                </p>
+                  <CalmCountdownNumber
+                    value={phaseSecond}
+                    color={sky.textSecondary}
+                    suffix="detik"
+                    reducedMotion={!!prefersReducedMotion}
+                  />
+                </motion.div>
               </motion.div>
             )}
           </AnimatePresence>

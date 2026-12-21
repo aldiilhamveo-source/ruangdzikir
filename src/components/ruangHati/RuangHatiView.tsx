@@ -633,14 +633,12 @@ export default function RuangHatiView({
 
   const themeCanvasBg = moodUi.canvasBg;
 
-  const getSwipeMotionProps = (target: ScreenPhase) => ({
-    key: `rh-stage-${target}`,
-    custom: stageDirection,
-    initial: (dir: 1 | -1) => ({
+  const stageSwipeVariants = {
+    enter: (dir: 1 | -1) => ({
       x: dir > 0 ? '100%' : '-28%',
       opacity: dir > 0 ? 0.96 : 0.55,
     }),
-    animate: {
+    center: {
       x: '0%',
       opacity: 1,
     },
@@ -648,6 +646,14 @@ export default function RuangHatiView({
       x: dir > 0 ? '-28%' : '100%',
       opacity: dir > 0 ? 0.4 : 0.92,
     }),
+  };
+
+  const getSwipeMotionProps = () => ({
+    custom: stageDirection,
+    variants: stageSwipeVariants,
+    initial: 'enter' as const,
+    animate: 'center' as const,
+    exit: 'exit' as const,
     transition: {
       duration: 0.44,
       ease: [0.22, 1, 0.36, 1] as const,
@@ -829,7 +835,7 @@ export default function RuangHatiView({
             STAGE 1: STEP-BY-STEP PERSONALIZATION WITH STAGGERED ENTRANCE
            ================================================================ */}
         {phase === 'questions' && currentQuestion && (
-          <motion.div {...getSwipeMotionProps('questions')}>
+          <motion.div key="rh-stage-questions" {...getSwipeMotionProps()}>
             <RuangHatiAurora
               phase={getAuroraPhaseFor('questions')}
               isDarkMode={isDarkMode}
@@ -888,7 +894,7 @@ export default function RuangHatiView({
             STAGE 2: SIGNATURE GENERATING TRANSITION
            ================================================================ */}
         {phase === 'generating' && (
-          <motion.div {...getSwipeMotionProps('generating')}>
+          <motion.div key="rh-stage-generating" {...getSwipeMotionProps()}>
             <RuangHatiAurora
               phase={getAuroraPhaseFor('generating')}
               isDarkMode={isDarkMode}
@@ -933,7 +939,7 @@ export default function RuangHatiView({
             STAGE 2.4: BREATHING OPENING CUE (ABA-ABA) -> Swipe Left -> Active Breathing
            ================================================================ */}
         {phase === 'breathing-intro' && guide && (
-          <motion.div {...getSwipeMotionProps('breathing-intro')}>
+          <motion.div key="rh-stage-breathing-intro" {...getSwipeMotionProps()}>
             {renderTopHeader('breathing-intro')}
             <RuangHatiBreathingIntroStage
               mood={activeMood}
@@ -948,7 +954,7 @@ export default function RuangHatiView({
             STAGE 2.5: ACTIVE GUIDED BREATHING (Sky Clouds, Frosted Halo Rings & Calm Cloud Face)
            ================================================================ */}
         {phase === 'breathing' && guide && (
-          <motion.div {...getSwipeMotionProps('breathing')}>
+          <motion.div key="rh-stage-breathing" {...getSwipeMotionProps()}>
             {renderTopHeader('breathing')}
             <RuangHatiBreathingStage
               mood={activeMood}
@@ -965,7 +971,7 @@ export default function RuangHatiView({
             STAGE 3: PERSONALIZED GUIDE RESULT (Swipe Left Entry)
            ================================================================ */}
         {phase === 'result' && guide && (
-          <motion.div {...getSwipeMotionProps('result')}>
+          <motion.div key="rh-stage-result" {...getSwipeMotionProps()}>
             <RuangHatiAurora
               phase={getAuroraPhaseFor('result')}
               isDarkMode={isDarkMode}
@@ -1152,7 +1158,7 @@ export default function RuangHatiView({
             STAGE 4: GUIDED WORSHIP MODE (Swipe Left Entry)
            ================================================================ */}
         {phase === 'guided' && guide && currentPractice && (
-          <motion.div {...getSwipeMotionProps('guided')}>
+          <motion.div key="rh-stage-guided" {...getSwipeMotionProps()}>
             <RuangHatiAurora
               phase={getAuroraPhaseFor('guided')}
               isDarkMode={isDarkMode}
@@ -1503,7 +1509,7 @@ export default function RuangHatiView({
             STAGE 5: DYNAMIC PERSONALIZED COMPLETION & CLOSING EXPERIENCE
            ================================================================ */}
         {phase === 'complete' && completion && (
-          <motion.div {...getSwipeMotionProps('complete')}>
+          <motion.div key="rh-stage-complete" {...getSwipeMotionProps()}>
             <RuangHatiAurora
               phase={getAuroraPhaseFor('complete')}
               isDarkMode={isDarkMode}

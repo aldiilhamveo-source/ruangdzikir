@@ -14,6 +14,36 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.151',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Pil Pilihan Pertanyaan Bersih Tanpa Outline Putih',
+    category: 'Pembaruan',
+    changes: [
+      'Menghapus garis tepi (outline) dan kilau garis dalam berwarna putih pada seluruh pil pilihan pertanyaan Ruang Hati di mode Terang maupun Gelap agar tampilan terasa lebih lembut dan bersih'
+    ]
+  },
+  {
+    version: '3.150',
+    date: '21 Desember 2026',
+    title: 'Animasi Petunjuk Napas Per Kata, Hitung Mundur Tenang & Perbaikan Animasi Burung',
+    category: 'Pembaruan',
+    changes: [
+      'Menghadirkan animasi kemunculan per kata yang halus pada seluruh teks panduan napas ("Bersiap perlahan", "Tarik napas perlahan", "Tahan sebentar", "Hembuskan perlahan", dan "Sudah siap?")',
+      'Memisahkan jeda munculnya angka detikan agar tidak berbarengan dengan judul panduan, serta menambahkan animasi hitung mundur halus dan tenang (6 -> 5 -> 4 -> 3 -> 2 -> 1, 4 -> 3 -> 2 -> 1, 2 -> 1, dan 3 -> 2 -> 1)',
+      'Memperbaiki animasi burung pagi di langit utama dengan memisahkan kedua sayap berengsel alami (tidak lagi terbalik ke bawah), memperhalus jalur terbang melayang, serta mengaktifkan kembali animasi terbang mulus di perangkat Android'
+    ]
+  },
+  {
+    version: '3.149',
+    date: '21 Desember 2026',
+    title: 'Perbaikan Error React Key Spread pada Transisi Swipe Ruang Hati',
+    category: 'Perbaikan',
+    changes: [
+      'Memindahkan prop key langsung ke setiap elemen layar Ruang Hati (tanpa di-spread) untuk menghilangkan peringatan dan error React pada saat berpindah tahap',
+      'Menggunakan variants pada animasi swipe agar arah geser kiri (maju) dan geser kanan (kembali) bekerja lebih halus dan konsisten'
+    ]
+  },
+  {
     version: '3.148',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Transisi Shape Khusus Masuk/Keluar dengan Warna Gradasi Tema & Swipe Internal',

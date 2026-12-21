@@ -70,6 +70,15 @@ const BIRD_WING_PATH =
   'M -12 2.5 C -7.5 -4.2, -2.8 -3.6, 0 0.8 C 2.8 -3.6, 7.5 -4.2, 12 2.5 C 7.2 -0.9, 3.1 -0.6, 0 2.6 C -3.1 -0.6, -7.2 -0.9, -12 2.5 Z';
 
 /**
+ * Dual shoulder-hinged wing silhouettes so each wing flaps naturally around (0, 0)
+ * instead of flipping the entire bird body upside down.
+ */
+const BIRD_LEFT_WING_PATH =
+  'M 0 0.8 C -2.8 -3.8, -7.8 -4.4, -12.6 1.2 C -7.4 -1.1, -3.2 -0.5, 0 2.4 Z';
+const BIRD_RIGHT_WING_PATH =
+  'M 0 0.8 C 2.8 -3.8, 7.8 -4.4, 12.6 1.2 C 7.4 -1.1, 3.2 -0.5, 0 2.4 Z';
+
+/**
  * Smooth sculpted organic leaf path with delicate natural taper.
  */
 const LEAF_PATH =
@@ -117,11 +126,11 @@ export const HeroMosqueSkySvg: React.FC<ThemeSvgProps> = React.memo(({
 
     if (period === 'pagi') {
       const birds = [
-        { y: 54, scale: 1.0, opacity: dark ? 0.72 : 0.62, dur: '13.5s', delay: '-2.2s', flap: '0.92s' },
-        { y: 38, scale: 0.74, opacity: dark ? 0.56 : 0.48, dur: '15.2s', delay: '-7.5s', flap: '0.84s' },
-        { y: 74, scale: 0.86, opacity: dark ? 0.64 : 0.54, dur: '12.6s', delay: '-5.0s', flap: '1.05s' },
-        { y: 46, scale: 0.58, opacity: dark ? 0.44 : 0.36, dur: '17.0s', delay: '-11.4s', flap: '0.78s' },
-        { y: 92, scale: 0.68, opacity: dark ? 0.48 : 0.4, dur: '14.4s', delay: '-9.1s', flap: '0.98s' },
+        { y: 58, scale: 0.96, opacity: dark ? 0.74 : 0.64, dur: '16.5s', delay: '-2.2s', flap: '1.18s' },
+        { y: 39, scale: 0.72, opacity: dark ? 0.58 : 0.5, dur: '19.4s', delay: '-8.5s', flap: '1.04s' },
+        { y: 79, scale: 0.84, opacity: dark ? 0.66 : 0.56, dur: '15.2s', delay: '-5.4s', flap: '1.28s' },
+        { y: 49, scale: 0.56, opacity: dark ? 0.46 : 0.38, dur: '22.0s', delay: '-13.4s', flap: '0.96s' },
+        { y: 94, scale: 0.68, opacity: dark ? 0.5 : 0.42, dur: '18.2s', delay: '-11.0s', flap: '1.12s' },
       ];
 
       return (
@@ -130,27 +139,38 @@ export const HeroMosqueSkySvg: React.FC<ThemeSvgProps> = React.memo(({
           <circle cx="320" cy="64" r="88" fill={`url(#${auraGrad})`} />
           <circle cx="320" cy="64" r="24" fill="#FFFFFF" opacity={dark ? 0.24 : 0.55} />
 
-          {/* Graceful Flying Birds */}
+          {/* Graceful Soaring Birds with Natural Hinged Wing Flaps */}
           {birds.map((bird, idx) => (
-            <g key={idx} transform={`translate(185, ${bird.y})`}>
+            <g key={idx} transform={`translate(190, ${bird.y})`}>
               <g
                 className="sky-bird-glide"
                 style={{
                   animationDuration: bird.dur,
                   animationDelay: bird.delay,
-                  ['--bird-scale' as string]: bird.scale,
                   ['--bird-opacity' as string]: bird.opacity,
                 }}
               >
-                <path
-                  d={BIRD_WING_PATH}
-                  fill={birdColor}
-                  className="sky-bird-wing"
-                  style={{
-                    animationDuration: bird.flap,
-                    animationDelay: `${idx * -0.19}s`,
-                  }}
-                />
+                <g transform={`scale(${bird.scale})`}>
+                  <path
+                    d={BIRD_LEFT_WING_PATH}
+                    fill={birdColor}
+                    className="sky-bird-wing-left"
+                    style={{
+                      animationDuration: bird.flap,
+                      animationDelay: `${idx * -0.27}s`,
+                    }}
+                  />
+                  <path
+                    d={BIRD_RIGHT_WING_PATH}
+                    fill={birdColor}
+                    className="sky-bird-wing-right"
+                    style={{
+                      animationDuration: bird.flap,
+                      animationDelay: `${idx * -0.27}s`,
+                    }}
+                  />
+                  <ellipse cx="0" cy="1.5" rx="1.6" ry="0.95" fill={birdColor} />
+                </g>
               </g>
             </g>
           ))}
