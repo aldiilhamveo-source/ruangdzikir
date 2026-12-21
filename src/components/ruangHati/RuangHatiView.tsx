@@ -1139,7 +1139,7 @@ export default function RuangHatiView({
                 <button
                   type="button"
                   onClick={() => handleStartGuided()}
-                  className="pointer-events-auto w-full max-w-md h-[54px] rounded-full font-extrabold text-[14px] tracking-wide flex items-center justify-center gap-2 transition-transform active:scale-[0.98] cursor-pointer"
+                  className="pointer-events-auto w-full max-w-md h-[54px] rounded-full font-extrabold text-[14px] tracking-wide flex items-center justify-center transition-transform active:scale-[0.98] cursor-pointer"
                   style={{
                     background: moodUi.buttonGradient,
                     color: moodUi.buttonTextColor,
@@ -1147,7 +1147,6 @@ export default function RuangHatiView({
                   }}
                 >
                   <span>{guidedIndex > 0 ? 'Lanjutkan panduan' : 'Mulai panduan'}</span>
-                  <ArrowRight className="w-4 h-4" strokeWidth={2.5} />
                 </button>
               </div>
             </div>

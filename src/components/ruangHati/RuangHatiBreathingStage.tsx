@@ -103,6 +103,8 @@ const StaggeredCueWords: React.FC<StaggeredCueWordsProps> = ({
 interface CalmCountdownNumberProps {
   value: number;
   color: string;
+  pillBg: string;
+  pillShadow: string;
   suffix?: string;
   reducedMotion?: boolean;
 }
@@ -110,14 +112,24 @@ interface CalmCountdownNumberProps {
 const CalmCountdownNumber: React.FC<CalmCountdownNumberProps> = ({
   value,
   color,
+  pillBg,
+  pillShadow,
   suffix = 'detik',
   reducedMotion = false,
 }) => (
   <div
-    className="flex items-baseline justify-center gap-1.5 text-[16px] sm:text-[17px] font-semibold tracking-wide tabular-nums"
-    style={{ color }}
+    className={`inline-flex items-baseline justify-center gap-1.5 rounded-full px-4 py-1.5 text-[15.5px] sm:text-[16.5px] font-semibold tracking-wide tabular-nums ${
+      suffix ? 'min-w-[88px]' : 'min-w-[54px]'
+    }`}
+    style={{
+      color,
+      background: pillBg,
+      boxShadow: pillShadow,
+      backdropFilter: 'blur(14px) saturate(140%)',
+      WebkitBackdropFilter: 'blur(14px) saturate(140%)',
+    }}
   >
-    <span className="relative inline-flex items-center justify-center min-w-[1.05em] h-[1.4em] overflow-hidden">
+    <span className="relative inline-flex items-center justify-center min-w-[1.05em] h-[1.35em] overflow-hidden">
       <AnimatePresence mode="wait" initial={false}>
         <motion.span
           key={value}
@@ -132,7 +144,7 @@ const CalmCountdownNumber: React.FC<CalmCountdownNumberProps> = ({
       </AnimatePresence>
     </span>
     {suffix && (
-      <span className="text-[13.5px] sm:text-[14px] font-medium opacity-80 leading-none">
+      <span className="text-[13px] sm:text-[13.5px] font-medium opacity-80 leading-none">
         {suffix}
       </span>
     )}
@@ -165,6 +177,8 @@ interface SkyOrbTheme {
   textPrimary: string;
   textSecondary: string;
   textMuted: string;
+  countdownPillBg: string;
+  countdownPillShadow: string;
 }
 
 function useBreathingSkyTheme(mood: EmotionId | null, isDarkMode: boolean): SkyOrbTheme {
@@ -286,6 +300,12 @@ function useBreathingSkyTheme(mood: EmotionId | null, isDarkMode: boolean): SkyO
       textPrimary,
       textSecondary,
       textMuted,
+      countdownPillBg: isDarkMode
+        ? `rgba(${crown[0]}, ${crown[1]}, ${crown[2]}, 0.18)`
+        : 'rgba(255, 255, 255, 0.46)',
+      countdownPillShadow: isDarkMode
+        ? '0 6px 20px -8px rgba(0, 0, 0, 0.34)'
+        : `0 6px 18px -6px ${rgbaCss(crown, 0.18)}`,
     };
   }, [mood, isDarkMode]);
 }
@@ -1166,6 +1186,8 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
                   <CalmCountdownNumber
                     value={countdownNum}
                     color={sky.textSecondary}
+                    pillBg={sky.countdownPillBg}
+                    pillShadow={sky.countdownPillShadow}
                     suffix=""
                     reducedMotion={!!prefersReducedMotion}
                   />
@@ -1198,11 +1220,13 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
                     delay: prefersReducedMotion ? 0 : 0.34,
                     ease: SETTLE_EASE,
                   }}
-                  className="mt-2.5"
+                  className="mt-3"
                 >
                   <CalmCountdownNumber
                     value={phaseSecond}
                     color={sky.textSecondary}
+                    pillBg={sky.countdownPillBg}
+                    pillShadow={sky.countdownPillShadow}
                     suffix="detik"
                     reducedMotion={!!prefersReducedMotion}
                   />

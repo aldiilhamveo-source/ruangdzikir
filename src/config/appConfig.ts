@@ -14,6 +14,25 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.153',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Hapus Ikon Panah pada Tombol Mulai Panduan',
+    category: 'Pembaruan',
+    changes: [
+      'Menghapus ikon tanda panah pada tombol "Mulai panduan" / "Lanjutkan panduan" agar tampilan lebih bersih dan serasi dengan tombol lainnya'
+    ]
+  },
+  {
+    version: '3.152',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Pil Angka Detikan Napas & Fade-Out Musik Halus Saat Masuk Doa',
+    category: 'Pembaruan',
+    changes: [
+      'Menambahkan wadah pil transparan lembut tanpa garis tepi putih untuk angka hitung mundur di sesi atur napas agar lebih rapi dan nyaman dibaca di mode Terang maupun Gelap',
+      'Memperhalus transisi fade-out musik saat selesai atur napas dan masuk ke menu doa menggunakan kurva cosinus lembut berdurasi 1.55 detik sehingga alunan masih tersisa tenang sekitar 1 detik di menu doa sebelum menghilang penuh tanpa terputus tiba-tiba'
+    ]
+  },
+  {
     version: '3.151',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Pil Pilihan Pertanyaan Bersih Tanpa Outline Putih',

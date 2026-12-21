@@ -214,6 +214,7 @@ export class VelvetAudioEngine {
   private desiredMode: VelvetMode = 'ambient';
   private desiredBreathPhase: VelvetBreathPhase = 'countdown';
   private isPlaying = false;
+  private prayerFadeActive = false;
   private pendingStartToken = 0;
   private pendingStart = false;
   private suspendTimer: number | null = null;
@@ -723,29 +724,64 @@ export class VelvetAudioEngine {
     }
   }
 
-  private fadeOutAndSuspend(fadeOutSec = 0.7, suspendDelayMs?: number): void {
+  private fadeOutAndSuspend(
+    fadeOutSec = 0.7,
+    suspendDelayMs?: number,
+    options?: { velvetCurve?: boolean; isPrayer?: boolean }
+  ): void {
+    const isPrayer = !!options?.isPrayer;
+    const useVelvetCurve = !!options?.velvetCurve;
+
     this.pendingStart = false;
     this.pendingStartToken++;
     this.isPlaying = false;
+    this.prayerFadeActive = isPrayer;
     this.clearChimeTimer();
     this.clearReadyChimeTimer();
     this.clearThemeSwapTimer();
     this.clearSuspendTimer();
 
     const graph = this.graph;
-    if (!graph || graph.disposed) return;
+    if (!graph || graph.disposed) {
+      this.prayerFadeActive = false;
+      return;
+    }
 
     const { ctx } = graph;
-    if (ctx.state === 'closed') return;
+    if (ctx.state === 'closed' || ctx.state === 'suspended') {
+      this.prayerFadeActive = false;
+      return;
+    }
 
     const now = ctx.currentTime;
     const dur = Math.max(0.12, fadeOutSec);
 
     try {
-      this.fadeBreathChannelsOut(graph, Math.min(0.6, dur * 0.75));
       const mg = graph.masterGain.gain;
-      anchorParam(mg, now, MIN_EXP_GAIN, 1);
-      mg.exponentialRampToValueAtTime(MIN_EXP_GAIN, now + dur);
+      if (useVelvetCurve) {
+        // Gentle cosine fade-out: stays softly audible ~1s inside the prayer screen, then melts to silence
+        const startVal = Math.max(MIN_EXP_GAIN, Math.min(1, Number.isFinite(mg.value) ? mg.value : MASTER_TARGET_GAIN));
+        const samples = 48;
+        const curve = new Float32Array(samples);
+        for (let i = 0; i < samples; i++) {
+          const t = i / (samples - 1);
+          const shaped = Math.pow(Math.cos((t * Math.PI) / 2), 1.35);
+          curve[i] = Math.max(MIN_EXP_GAIN, startVal * shaped);
+        }
+        mg.cancelScheduledValues(now);
+        try {
+          mg.setValueCurveAtTime(curve, now, dur);
+        } catch {
+          mg.setValueAtTime(startVal, now);
+          mg.linearRampToValueAtTime(MIN_EXP_GAIN, now + dur);
+        }
+        // Let any gentle breath tail dissolve slowly along with the master fade
+        this.fadeBreathChannelsOut(graph, Math.min(dur * 0.85, 1.25));
+      } else {
+        this.fadeBreathChannelsOut(graph, Math.min(0.6, dur * 0.75));
+        anchorParam(mg, now, MIN_EXP_GAIN, 1);
+        mg.exponentialRampToValueAtTime(MIN_EXP_GAIN, now + dur);
+      }
     } catch {
       // Ignore
     }
@@ -753,6 +789,7 @@ export class VelvetAudioEngine {
     const delayMs = suspendDelayMs ?? Math.ceil((dur + 0.14) * 1000);
     this.suspendTimer = window.setTimeout(() => {
       this.suspendTimer = null;
+      this.prayerFadeActive = false;
       if (!this.isPlaying && this.graph && this.graph.ctx.state === 'running') {
         void this.graph.ctx.suspend().catch(() => {});
       }
@@ -1153,6 +1190,7 @@ export class VelvetAudioEngine {
 
     if (!getRuangHatiSoundEnabled() || this.isHidden()) return;
 
+    this.prayerFadeActive = false;
     this.clearSuspendTimer();
 
     const ctx = getSharedRuangHatiAudioContext();
@@ -1279,19 +1317,31 @@ export class VelvetAudioEngine {
 
   public stopBreathNoise(fadeSec = 0.6): void {
     this.clearReadyChimeTimer();
+    // Preserve ongoing silky prayer master fade-out instead of cutting breath tail abruptly on unmount
+    if (this.prayerFadeActive) return;
     if (this.graph && !this.graph.disposed) {
       this.fadeBreathChannelsOut(this.graph, fadeSec);
     }
   }
 
   /**
-   * Mandatory Prayer Entry auto fade-out (1.15s fade to 0.0001 -> ctx.suspend after 1300ms).
-   * Cancels all active chimes and breath schedules cleanly with zero click/pop.
+   * Prayer Entry smooth cosine fade-out (1.55s velvet curve -> ctx.suspend after 1720ms)
+   * so ambience lingers softly ~1s inside the prayer screen before gently reaching silence.
+   * Guarded so repeated React effect calls never cut off or restart an ongoing fade-out.
    */
   public fadeOutForPrayer(): void {
     this.desiredMode = 'prayer';
     this.desiredBreathPhase = 'countdown';
-    this.fadeOutAndSuspend(1.15, 1300);
+    if (this.prayerFadeActive) return;
+    if (!this.graph || this.graph.disposed || this.graph.ctx.state !== 'running') {
+      this.isPlaying = false;
+      this.clearChimeTimer();
+      this.clearReadyChimeTimer();
+      this.clearThemeSwapTimer();
+      this.clearSuspendTimer();
+      return;
+    }
+    this.fadeOutAndSuspend(1.55, 1720, { velvetCurve: true, isPrayer: true });
   }
 
   /**
