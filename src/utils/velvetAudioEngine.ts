@@ -37,19 +37,31 @@
  *    Looping stereo Pink Noise -> Dual-Formant Bandpass (F1 450–650Hz, F2 1100–1500Hz, Q ~1.2)
  *    -> Low-Pass 1800 Hz. Inhale 0.14 (sweep up), Hold 0.0001, Exhale 0.18 (sweep down).
  *    Leaving/skipping Breathe fades out in 0.5s and stops/disconnects all breath nodes.
- * 9. Bulletproof iOS PWA Lifecycle & Anti-"TETTTT" Protection:
- *    - `visibilitychange` (hidden) & `pagehide`:
- *      Cancels scheduled automation, instantly cuts masterGain to 0.0001 via
- *      `setTargetAtTime(0.0001, now, 0.015)` (~30ms silence), pauses chord/melody/chime
- *      schedulers, and suspends AudioContext after 50ms.
- *    - `visibilitychange` (visible):
- *      If session is still active (Ruang Hati / Breathe, not Doa, not muted), resumes
- *      AudioContext, restarts chord/melody/chime schedulers, and fades back in over 1.0s.
- *    - Clean stop & disconnect API for React `useEffect` unmount cleanup.
+ * 9. Audio Ducking inside Breathe Menu:
+ *    - `musicBusGain` (Pad, Sub-bass, Melody, Shimmer Chimes) and `breathBusGain`
+ *      (dual-formant Pink Noise breath layer with dedicated IR convolver) are split
+ *      cleanly before the master chain.
+ *    - Entering Breathe fades `musicBusGain` smoothly over 1.2s down to 0.40 (40%),
+ *      while `breathBusGain` stays at full clear volume (1.0).
+ *    - Finishing/exiting Breathe (while still in Ruang Hati) fades breath out in 0.5s
+ *      and restores `musicBusGain` smoothly over 1.2s back to 1.0.
+ * 10. Bulletproof iOS PWA Lifecycle — HARD TEARDOWN & REBUILD (Zero "TETTTT"):
+ *    - `visibilitychange` (hidden), `pagehide`, & `blur`:
+ *      Immediately cancels masterGain automation and sets gain to 0.0001, stops ALL
+ *      schedulers, stops & disconnects EVERY oscillator/buffer source, clears node arrays,
+ *      and calls `ctx.close()` (NOT `ctx.suspend()`), resetting `ctx = null`.
+ *    - `visibilitychange` (visible) / `focus`:
+ *      If still inside Ruang Hati / Breathe (not Doa, not muted), waits 150ms, creates a
+ *      brand new AudioContext with the locked active theme, and fades in over 1.2s (with
+ *      one-time `touchstart`/`click` resume fallback if iOS blocks autoplay).
  */
 
 import { EmotionId } from '../data/ruangHatiContextEngine';
-import { getRuangHatiSoundEnabled, getSharedRuangHatiAudioContext } from './ruangHatiAudio';
+import {
+  getRuangHatiSoundEnabled,
+  getSharedRuangHatiAudioContext,
+  closeAndResetSharedRuangHatiAudioContext,
+} from './ruangHatiAudio';
 
 export type VelvetMoodThemeId = 'default' | 'sedih' | 'cemas' | 'tenang' | 'bahagia';
 export type VelvetRotatingThemeId = 'fajar' | 'malam' | 'senja' | 'embun';
@@ -241,6 +253,10 @@ export function mapEmotionToAudioTheme(_mood: EmotionId | null | undefined): Vel
 
 const MIN_EXP_GAIN = 0.0001;
 const MASTER_TARGET_GAIN = 0.72; // Clear & warm at 50% device volume (0.65 - 0.75 range)
+const MUSIC_BUS_NORMAL_GAIN = 1.0; // Normal music bus level
+const MUSIC_BUS_DUCK_GAIN = 0.40; // Ducked smoothly inside Breathe (35% - 45% range)
+const BREATH_BUS_NORMAL_GAIN = 1.0; // Clear full breath bus level
+const BUS_DUCK_FADE_SEC = 1.2; // Smooth 1.2s duck / restore ramp
 const PAD_SUM_GAIN = 0.44; // Warm cushion sitting gently beneath the piano melody
 const SUB_TARGET_GAIN = 0.14; // Enveloping low warmth without muddying the melody
 const DRY_BUS_GAIN = 0.88;
@@ -252,6 +268,7 @@ const BREATH_EXHALE_GAIN = 0.18;
 const CHORD_DURATION_MS = 6500; // Smooth 4-step chord progression every 6.5s
 const CHORD_GLIDE_SEC = 1.65; // Silky frequency glide time constant/ramp
 const MELODY_STEP_MS = 1000; // Relaxed ~60 BPM beat grid with generous breathing space
+const REBUILD_DELAY_MS = 150; // Brief settle delay before fresh AudioContext rebuild on iOS return
 
 interface ActiveOneShot {
   sources: AudioScheduledSourceNode[];
@@ -282,11 +299,13 @@ interface VelvetGraph {
   theme: VelvetRotatingPreset;
   disposed: boolean;
 
-  // Core bus nodes
+  // Core bus nodes (split strictly into musicBusGain & breathBusGain before master chain)
   masterGain: GainNode;
   compressor: DynamicsCompressorNode;
   masterLowPass: BiquadFilterNode;
   masterLowShelf: BiquadFilterNode;
+  musicBusGain: GainNode;
+  breathBusGain: GainNode;
   dryBus: GainNode;
   reverbSend: GainNode;
   convolver: ConvolverNode;
@@ -488,13 +507,14 @@ export class VelvetAudioEngine {
   private pendingStart = false;
 
   private stopTimer: number | null = null;
-  private suspendTimer: number | null = null;
+  private rebuildTimer: number | null = null;
   private breathStopTimer: number | null = null;
   private chordTimer: number | null = null;
   private melodyTimer: number | null = null;
   private chimeTimer: number | null = null;
   private introTimers: number[] = [];
   private lifecycleBound = false;
+  private unlockListenersCleanup: (() => void) | null = null;
 
   private isHidden(): boolean {
     return typeof document !== 'undefined' && (document.hidden || document.visibilityState === 'hidden');
@@ -507,10 +527,17 @@ export class VelvetAudioEngine {
     }
   }
 
-  private clearSuspendTimer(): void {
-    if (this.suspendTimer !== null) {
-      window.clearTimeout(this.suspendTimer);
-      this.suspendTimer = null;
+  private clearRebuildTimer(): void {
+    if (this.rebuildTimer !== null) {
+      window.clearTimeout(this.rebuildTimer);
+      this.rebuildTimer = null;
+    }
+  }
+
+  private removeUnlockListeners(): void {
+    if (this.unlockListenersCleanup) {
+      this.unlockListenersCleanup();
+      this.unlockListenersCleanup = null;
     }
   }
 
@@ -560,33 +587,26 @@ export class VelvetAudioEngine {
 
   private clearAllTimers(): void {
     this.clearStopTimer();
-    this.clearSuspendTimer();
+    this.clearRebuildTimer();
     this.clearBreathStopTimer();
     this.clearSchedulerTimers();
   }
 
   /**
-   * Immediately cuts output to silence (~30ms) using cancelScheduledValues +
-   * setTargetAtTime(0.0001, now, 0.015), pauses schedulers, and suspends the
-   * AudioContext after 50ms to guarantee zero "tetttt" buffer freeze on iOS PWA.
+   * HARD TEARDOWN for iOS PWA (`visibilitychange` hidden, `pagehide`, `blur`):
+   * 1. Immediately sets masterGain (and bus gains) to 0.0001.
+   * 2. Cancels ALL timers/schedulers (melody, chords, chimes, breath, rebuild).
+   * 3. Stops & disconnects EVERY oscillator & buffer source, clears all node arrays.
+   * 4. Calls ctx.close() (NOT suspend()) and nulls out context & buffer caches so
+   *    iOS hardware audio buffers are completely wiped clean.
    */
   private handleBackgroundInterrupt(): void {
-    this.clearSchedulerTimers();
-    this.clearStopTimer();
-    this.clearSuspendTimer();
+    this.removeUnlockListeners();
+    this.clearAllTimers();
     this.pendingStart = false;
     this.pendingStartToken++;
 
-    const graph = this.graph;
-    if (!graph || graph.disposed) {
-      const ctx = getSharedRuangHatiAudioContext();
-      if (ctx && ctx.state === 'running') {
-        void ctx.suspend().catch(() => {});
-      }
-      return;
-    }
-
-    // Mark paused so returning from background seamlessly resumes Ruang Hati / Breathe
+    // Remember active session so returning to the app rebuilds seamlessly
     if (
       this.sessionActive &&
       !this.isMuted &&
@@ -596,40 +616,88 @@ export class VelvetAudioEngine {
       this.pausedByVisibility = true;
     }
 
-    this.isPlaying = false;
-    const { ctx } = graph;
-    const now = ctx.currentTime;
-
-    try {
-      const mg = graph.masterGain.gain;
-      mg.cancelScheduledValues(now);
-      mg.setTargetAtTime(MIN_EXP_GAIN, now, 0.015);
-
-      if (graph.breath) {
-        const bg = graph.breath.envGain.gain;
-        bg.cancelScheduledValues(now);
-        bg.setTargetAtTime(MIN_EXP_GAIN, now, 0.012);
+    const graph = this.graph;
+    if (graph && !graph.disposed) {
+      const now = graph.ctx.currentTime;
+      try {
+        graph.masterGain.gain.cancelScheduledValues(now);
+        graph.masterGain.gain.setValueAtTime(MIN_EXP_GAIN, now);
+        graph.musicBusGain.gain.cancelScheduledValues(now);
+        graph.musicBusGain.gain.setValueAtTime(MIN_EXP_GAIN, now);
+        graph.breathBusGain.gain.cancelScheduledValues(now);
+        graph.breathBusGain.gain.setValueAtTime(MIN_EXP_GAIN, now);
+        if (graph.breath) {
+          graph.breath.envGain.gain.cancelScheduledValues(now);
+          graph.breath.envGain.gain.setValueAtTime(MIN_EXP_GAIN, now);
+        }
+      } catch {
+        // Ignore
       }
-    } catch {
-      // Ignore
     }
 
-    this.suspendTimer = window.setTimeout(() => {
-      this.suspendTimer = null;
-      if (this.isHidden() || this.pausedByVisibility) {
-        if (ctx.state === 'running') {
-          void ctx.suspend().catch(() => {});
-        }
-      }
-    }, 50);
+    this.hardCloseAndResetContext();
   }
 
   /**
-   * Resumes playback cleanly when returning from background / lock screen ONLY if
-   * the user is still inside Ruang Hati / Breathe (never in Doa, never muted).
+   * Attaches a one-time touchstart/click listener on window so if iOS blocks autoplay
+   * after rebuilding the fresh AudioContext, the very first tap resumes cleanly
+   * with a smooth 1.2s fade-in and zero glitch.
+   */
+  private installOneTimeUnlockResume(ctx: AudioContext, fadeInSec: number): void {
+    this.removeUnlockListeners();
+
+    const triggerUnlock = () => {
+      this.removeUnlockListeners();
+      if (
+        this.isHidden() ||
+        !this.sessionActive ||
+        this.isMuted ||
+        !getRuangHatiSoundEnabled() ||
+        this.desiredMode === 'prayer' ||
+        this.desiredMode === 'complete' ||
+        ctx.state === 'closed'
+      ) {
+        return;
+      }
+
+      if (ctx.state === 'running') {
+        this.ensureRunning(ctx, false, fadeInSec);
+        return;
+      }
+
+      ctx
+        .resume()
+        .then(() => {
+          if (
+            ctx.state === 'running' &&
+            !this.isHidden() &&
+            this.sessionActive &&
+            !this.isMuted &&
+            getRuangHatiSoundEnabled() &&
+            this.desiredMode !== 'prayer' &&
+            this.desiredMode !== 'complete'
+          ) {
+            this.ensureRunning(ctx, false, fadeInSec);
+          }
+        })
+        .catch(() => {});
+    };
+
+    window.addEventListener('touchstart', triggerUnlock, { once: true, passive: true });
+    window.addEventListener('click', triggerUnlock, { once: true, passive: true });
+
+    this.unlockListenersCleanup = () => {
+      window.removeEventListener('touchstart', triggerUnlock);
+      window.removeEventListener('click', triggerUnlock);
+    };
+  }
+
+  /**
+   * Rebuilds a brand new AudioContext after returning to foreground (150ms delay)
+   * ONLY if user is still inside Ruang Hati / Breathe (not Doa, not muted).
    */
   private handleForegroundResume(): void {
-    if (!this.pausedByVisibility) return;
+    if (!this.pausedByVisibility || this.isHidden()) return;
     if (
       !this.sessionActive ||
       this.isMuted ||
@@ -638,58 +706,59 @@ export class VelvetAudioEngine {
       this.desiredMode === 'complete'
     ) {
       this.pausedByVisibility = false;
+      this.removeUnlockListeners();
       return;
     }
 
-    this.pausedByVisibility = false;
-    this.clearSuspendTimer();
+    this.clearRebuildTimer();
     this.clearStopTimer();
 
-    const graph = this.graph;
-    if (!graph || graph.disposed) {
-      this.start({ mode: this.desiredMode, playIntro: false, fadeInSec: 1.0 });
-      return;
-    }
-
-    const { ctx } = graph;
-    const resumeAndFadeIn = () => {
+    this.rebuildTimer = window.setTimeout(() => {
+      this.rebuildTimer = null;
       if (
+        !this.pausedByVisibility ||
         this.isHidden() ||
         !this.sessionActive ||
         this.isMuted ||
         !getRuangHatiSoundEnabled() ||
         this.desiredMode === 'prayer' ||
-        this.desiredMode === 'complete' ||
-        graph.disposed ||
-        this.graph !== graph
+        this.desiredMode === 'complete'
       ) {
         return;
       }
 
-      this.isPlaying = true;
-      this.fadeMasterIn(graph, 1.0);
-      this.applyChordToGraph(graph, this.currentChordIndex, 0.6);
-      this.scheduleNextChord(graph);
-      this.scheduleNextMelodyNote(graph, 450);
-      this.scheduleNextShimmerChime();
-    };
+      this.pausedByVisibility = false;
+      const freshCtx = getSharedRuangHatiAudioContext();
+      if (!freshCtx) return;
 
-    if (ctx.state === 'running') {
-      resumeAndFadeIn();
-      return;
-    }
+      if (freshCtx.state === 'running') {
+        this.ensureRunning(freshCtx, false, 1.2);
+        return;
+      }
 
-    const state = ctx.state as string;
-    if (state === 'suspended' || state === 'interrupted') {
-      ctx
+      // Attempt immediate resume; if iOS blocks autoplay until gesture, bind one-time touch/click
+      freshCtx
         .resume()
         .then(() => {
-          if (ctx.state === 'running') {
-            resumeAndFadeIn();
+          if (
+            freshCtx.state === 'running' &&
+            !this.isHidden() &&
+            this.sessionActive &&
+            !this.isMuted &&
+            getRuangHatiSoundEnabled() &&
+            this.desiredMode !== 'prayer' &&
+            this.desiredMode !== 'complete'
+          ) {
+            this.removeUnlockListeners();
+            this.ensureRunning(freshCtx, false, 1.2);
+          } else {
+            this.installOneTimeUnlockResume(freshCtx, 1.2);
           }
         })
-        .catch(() => {});
-    }
+        .catch(() => {
+          this.installOneTimeUnlockResume(freshCtx, 1.2);
+        });
+    }, REBUILD_DELAY_MS);
   }
 
   private bindLifecycleGuards(): void {
@@ -708,8 +777,18 @@ export class VelvetAudioEngine {
       this.handleBackgroundInterrupt();
     };
 
+    const handleBlur = () => {
+      this.handleBackgroundInterrupt();
+    };
+
+    const handleFocus = () => {
+      this.handleForegroundResume();
+    };
+
     document.addEventListener('visibilitychange', handleVisibility);
     window.addEventListener('pagehide', handlePageHide);
+    window.addEventListener('blur', handleBlur);
+    window.addEventListener('focus', handleFocus);
   }
 
   private getReverbIR(ctx: AudioContext): AudioBuffer {
@@ -804,14 +883,13 @@ export class VelvetAudioEngine {
 
   /**
    * Stops and disconnects EVERY oscillator, LFO, chime, piano note, noise buffer, filter,
-   * and gain node, clears all node reference arrays, and suspends the AudioContext cleanly.
+   * and gain node, and clears all node reference arrays.
    */
-  private hardTeardownImmediate(suspendCtx = true): void {
+  private hardTeardownImmediate(closeCtx = true): void {
     this.clearAllTimers();
     this.pendingStart = false;
     this.pendingStartToken++;
     this.isPlaying = false;
-    this.pausedByVisibility = false;
     this.stopAndClearAllOneShots();
 
     const graph = this.graph;
@@ -844,11 +922,21 @@ export class VelvetAudioEngine {
         }
       }
       graph.nodes.length = 0;
-
-      if (suspendCtx && graph.ctx.state === 'running') {
-        void graph.ctx.suspend().catch(() => {});
-      }
     }
+
+    if (closeCtx) {
+      this.reverbIrCache = null;
+      this.pinkNoiseCache = null;
+      closeAndResetSharedRuangHatiAudioContext();
+    }
+  }
+
+  /**
+   * Complete hardware reset (ctx.close() + null singleton + clear buffer caches)
+   * used on iOS PWA backgrounding / pagehide / blur.
+   */
+  private hardCloseAndResetContext(): void {
+    this.hardTeardownImmediate(true);
   }
 
   /**
@@ -894,10 +982,25 @@ export class VelvetAudioEngine {
     compressor.connect(masterGain);
     masterGain.connect(ctx.destination);
 
-    // === DRY + DARK VELVETY REVERB BUS ===
+    // === SPLIT BUSES BEFORE MASTER CHAIN ===
+    // 1. musicBusGain  (Pad, Sub-bass, Melody, Shimmer Chimes) -> masterLowShelf
+    // 2. breathBusGain (Breathe dual-formant Pink Noise + dedicated dark reverb) -> masterLowShelf
+    const initialDuck =
+      this.desiredMode === 'breathe' && this.desiredBreathPhase !== 'ready'
+        ? MUSIC_BUS_DUCK_GAIN
+        : MUSIC_BUS_NORMAL_GAIN;
+    const musicBusGain = reg(ctx.createGain());
+    musicBusGain.gain.setValueAtTime(initialDuck, ctx.currentTime);
+    musicBusGain.connect(masterLowShelf);
+
+    const breathBusGain = reg(ctx.createGain());
+    breathBusGain.gain.setValueAtTime(BREATH_BUS_NORMAL_GAIN, ctx.currentTime);
+    breathBusGain.connect(masterLowShelf);
+
+    // === MUSIC DRY + DARK VELVETY REVERB BUS ===
     const dryBus = reg(ctx.createGain());
     dryBus.gain.value = DRY_BUS_GAIN;
-    dryBus.connect(masterLowShelf);
+    dryBus.connect(musicBusGain);
 
     const reverbSend = reg(ctx.createGain());
     reverbSend.gain.value = 1.0;
@@ -917,7 +1020,7 @@ export class VelvetAudioEngine {
     reverbSend.connect(convolver);
     convolver.connect(reverbLowPass);
     reverbLowPass.connect(reverbWet);
-    reverbWet.connect(masterLowShelf);
+    reverbWet.connect(musicBusGain);
 
     // === WARM SYNTH PAD CUSHION (Dual Cascaded Low-Pass 450–650 Hz, Q 0.7) ===
     const padFilter1 = reg(ctx.createBiquadFilter());
@@ -1025,6 +1128,8 @@ export class VelvetAudioEngine {
       compressor,
       masterLowPass,
       masterLowShelf,
+      musicBusGain,
+      breathBusGain,
       dryBus,
       reverbSend,
       convolver,
@@ -1217,9 +1322,26 @@ export class VelvetAudioEngine {
   }
 
   /**
+   * Smoothly ramps `musicBusGain` to duck during Breathe (0.40) or restore to 1.0
+   * when exiting/finishing Breathe — keeping `breathBusGain` completely untouched at 1.0.
+   */
+  private rampMusicBusGain(graph: VelvetGraph, targetGain: number, durationSec = BUS_DUCK_FADE_SEC): void {
+    if (graph.disposed || graph.ctx.state !== 'running') return;
+    const now = graph.ctx.currentTime;
+    const dur = Math.max(0.15, durationSec);
+    try {
+      const mg = graph.musicBusGain.gain;
+      anchorParam(mg, now, MIN_EXP_GAIN, 1.5);
+      mg.linearRampToValueAtTime(targetGain, now + dur);
+    } catch {
+      // Ignore
+    }
+  }
+
+  /**
    * Lazily constructs the dedicated Breath synthesis layer strictly inside the Breathe menu.
-   * Looping stereo Pink Noise -> Dual-Formant Bandpass (F1 450–650 Hz, F2 1100–1500 Hz, Q ~1.2)
-   * -> Low-Pass 1800 Hz -> dry + Dark Reverb.
+   * Routes strictly through `breathBusGain` (with its own Convolver reusing the cached IR)
+   * so ducking `musicBusGain` NEVER muffles or attenuates the breath sound or its reverb tail.
    */
   private ensureBreathLayer(graph: VelvetGraph): BreathLayerNodes {
     if (graph.breath) return graph.breath;
@@ -1264,6 +1386,14 @@ export class VelvetAudioEngine {
     const reverbSend = track(ctx.createGain());
     reverbSend.gain.value = 0.62;
 
+    const breathConvolver = track(ctx.createConvolver());
+    breathConvolver.buffer = this.getReverbIR(ctx);
+
+    const breathRevLP = track(ctx.createBiquadFilter());
+    breathRevLP.type = 'lowpass';
+    breathRevLP.frequency.value = 1000;
+    breathRevLP.Q.value = 0.5;
+
     source.connect(f1);
     source.connect(f2);
     f1.connect(f1Gain);
@@ -1273,8 +1403,10 @@ export class VelvetAudioEngine {
     lowpass.connect(envGain);
     envGain.connect(drySend);
     envGain.connect(reverbSend);
-    drySend.connect(graph.dryBus);
-    reverbSend.connect(graph.reverbSend);
+    drySend.connect(graph.breathBusGain);
+    reverbSend.connect(breathConvolver);
+    breathConvolver.connect(breathRevLP);
+    breathRevLP.connect(graph.breathBusGain);
 
     source.start();
 
@@ -1323,9 +1455,14 @@ export class VelvetAudioEngine {
     const now = ctx.currentTime;
 
     if (phase === 'ready') {
+      // Breathe finished ("Sudah siap?"): fade out breath (0.5s) & restore musicBusGain to 1.0 (1.2s)
       this.fadeOutAndDisposeBreathLayer(graph, 0.5);
+      this.rampMusicBusGain(graph, MUSIC_BUS_NORMAL_GAIN, BUS_DUCK_FADE_SEC);
       return;
     }
+
+    // Active Breathe menu: smoothly duck musicBusGain to 0.40 (1.2s) while breathBusGain stays at 1.0
+    this.rampMusicBusGain(graph, MUSIC_BUS_DUCK_GAIN, BUS_DUCK_FADE_SEC);
 
     this.clearBreathStopTimer();
     const breath = this.ensureBreathLayer(graph);
@@ -1513,7 +1650,7 @@ export class VelvetAudioEngine {
 
   private ensureRunning(ctx: AudioContext, playIntroNow: boolean, fadeInSec: number): void {
     this.clearStopTimer();
-    this.clearSuspendTimer();
+    this.clearRebuildTimer();
     this.pausedByVisibility = false;
 
     if (this.graph && !this.graph.disposed && this.graph.ctx === ctx) {
@@ -1532,21 +1669,28 @@ export class VelvetAudioEngine {
         this.applyBreathPhaseToGraph(graph, this.desiredBreathPhase);
       } else {
         this.fadeOutAndDisposeBreathLayer(graph, 0.5);
+        this.rampMusicBusGain(graph, MUSIC_BUS_NORMAL_GAIN, BUS_DUCK_FADE_SEC);
       }
       this.startSchedulers(graph, playIntroNow ? 1150 : 500);
       return;
     }
 
-    // Build brand new locked-theme DSP graph starting at chord 0
-    this.currentChordIndex = 0;
-    this.melodyStepIndex = 0;
-    this.melodyPatternIndex = this.activeThemeIndex % MELODY_PATTERNS.length;
+    // Build brand new locked-theme DSP graph (preserving chord/melody state across rebuilds)
+    if (!this.introPlayedForSession || playIntroNow) {
+      this.currentChordIndex = 0;
+      this.melodyStepIndex = 0;
+      this.melodyPatternIndex = this.activeThemeIndex % MELODY_PATTERNS.length;
+    }
 
     const theme = VELVET_ROTATING_PRESETS[this.activeThemeIndex] ?? VELVET_ROTATING_PRESETS[0];
     const graph = this.buildGraph(ctx, theme);
     this.graph = graph;
     this.isPlaying = true;
     this.isMuted = false;
+
+    if (this.currentChordIndex !== 0) {
+      this.applyChordToGraph(graph, this.currentChordIndex, 0.25);
+    }
 
     if (playIntroNow && !this.introPlayedForSession) {
       this.introPlayedForSession = true;
@@ -1558,24 +1702,25 @@ export class VelvetAudioEngine {
     if (this.desiredMode === 'breathe') {
       this.applyBreathPhaseToGraph(graph, this.desiredBreathPhase);
     }
-    this.startSchedulers(graph, playIntroNow ? 1350 : 600);
+    this.startSchedulers(graph, playIntroNow ? 1350 : 550);
   }
 
   /**
    * Starts smooth 1.1s fade-out to 0.0001, followed by complete oscillator/LFO/noise/node
-   * stop & disconnect and ctx.suspend() after 1.2s (zero stuck tone / zero "tettt").
+   * stop & disconnect and ctx.close() after 1.2s (zero stuck tone / zero "tettt").
    */
   private performFadeOutAndTeardown(
     fadeOutSec = 1.1,
     teardownDelayMs = 1200,
     endSession = false
   ): void {
+    this.removeUnlockListeners();
     this.pendingStart = false;
     this.pendingStartToken++;
     this.clearSchedulerTimers();
     this.clearBreathStopTimer();
     this.clearStopTimer();
-    this.clearSuspendTimer();
+    this.clearRebuildTimer();
 
     if (endSession) {
       this.sessionActive = false;
@@ -1592,7 +1737,7 @@ export class VelvetAudioEngine {
     this.isPlaying = false;
     const { ctx } = graph;
     if (ctx.state === 'closed' || ctx.state === 'suspended') {
-      this.hardTeardownImmediate(true);
+      this.hardCloseAndResetContext();
       return;
     }
 
@@ -1628,7 +1773,7 @@ export class VelvetAudioEngine {
     this.stopTimer = window.setTimeout(() => {
       this.stopTimer = null;
       if (!this.isPlaying && this.graph === graph) {
-        this.hardTeardownImmediate(true);
+        this.hardCloseAndResetContext();
       }
     }, teardownDelayMs);
   }
@@ -1647,6 +1792,7 @@ export class VelvetAudioEngine {
    */
   public enterRuangHatiSession(): void {
     this.bindLifecycleGuards();
+    this.removeUnlockListeners();
 
     if (this.stopTimer !== null || this.graph) {
       this.clearStopTimer();
@@ -1688,7 +1834,7 @@ export class VelvetAudioEngine {
     }
 
     this.clearStopTimer();
-    this.clearSuspendTimer();
+    this.clearRebuildTimer();
 
     const shouldPlayIntro = Boolean(options?.playIntro) || !this.introPlayedForSession;
     const fadeInSec = options?.fadeInSec ?? (shouldPlayIntro ? 1.8 : 0.3);
@@ -1721,9 +1867,12 @@ export class VelvetAudioEngine {
             return;
           }
           this.pendingStart = false;
+          this.removeUnlockListeners();
           this.ensureRunning(ctx, shouldPlayIntro, fadeInSec);
         })
-        .catch(() => {});
+        .catch(() => {
+          this.installOneTimeUnlockResume(ctx, fadeInSec);
+        });
     }
   }
 
@@ -1785,6 +1934,7 @@ export class VelvetAudioEngine {
       this.applyBreathPhaseToGraph(this.graph, this.desiredBreathPhase);
     } else {
       this.fadeOutAndDisposeBreathLayer(this.graph, 0.5);
+      this.rampMusicBusGain(this.graph, MUSIC_BUS_NORMAL_GAIN, BUS_DUCK_FADE_SEC);
     }
   }
 
@@ -1806,6 +1956,7 @@ export class VelvetAudioEngine {
       this.applyBreathPhaseToGraph(this.graph, this.desiredBreathPhase);
     } else {
       this.fadeOutAndDisposeBreathLayer(this.graph, 0.5);
+      this.rampMusicBusGain(this.graph, MUSIC_BUS_NORMAL_GAIN, BUS_DUCK_FADE_SEC);
     }
   }
 
@@ -1828,16 +1979,18 @@ export class VelvetAudioEngine {
   }
 
   /**
-   * Fades out ONLY the breath noise in 0.5s, then stops & disconnects its buffer/filter nodes.
+   * Fades out ONLY the breath noise in 0.5s, stops & disconnects its nodes,
+   * and restores musicBusGain smoothly back to 1.0 over 1.2s.
    */
   public stopBreathNoise(fadeSec = 0.5): void {
     if (!this.graph || this.graph.disposed) return;
     if (this.stopTimer !== null) return;
     this.fadeOutAndDisposeBreathLayer(this.graph, fadeSec);
+    this.rampMusicBusGain(this.graph, MUSIC_BUS_NORMAL_GAIN, BUS_DUCK_FADE_SEC);
   }
 
   /**
-   * Prayer / Dzikir Entry: smooth 1.1s fade-out to 0.0001 -> full node stop/disconnect & ctx.suspend at 1.2s.
+   * Prayer / Dzikir Entry: smooth 1.1s fade-out to 0.0001 -> full node stop/disconnect & ctx.close() at 1.2s.
    */
   public fadeOutForPrayer(): void {
     this.desiredMode = 'prayer';
@@ -1848,7 +2001,7 @@ export class VelvetAudioEngine {
   }
 
   /**
-   * Exit / Close Ruang Hati: smooth 1.1s fade-out -> full teardown & ctx.suspend at 1.2s.
+   * Exit / Close Ruang Hati: smooth 1.1s fade-out -> full teardown & ctx.close() at 1.2s.
    * Custom shorter duration (e.g. 0.3s) is supported for mute toggles.
    */
   public stop(fadeOutSec = 1.1): void {
@@ -1864,14 +2017,14 @@ export class VelvetAudioEngine {
   }
 
   /**
-   * Clean immediate stop & disconnect for React `useEffect` unmount cleanup so no
-   * oscillator, LFO, melody note, or noise node can ever stay stuck alive.
+   * Clean immediate stop, disconnect, and ctx.close() for React `useEffect` unmount cleanup.
    */
   public disposeImmediate(): void {
+    this.removeUnlockListeners();
     this.sessionActive = false;
     this.introPlayedForSession = false;
     this.pausedByVisibility = false;
-    this.hardTeardownImmediate(true);
+    this.hardCloseAndResetContext();
   }
 }
 

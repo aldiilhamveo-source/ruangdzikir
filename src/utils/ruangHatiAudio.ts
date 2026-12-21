@@ -63,6 +63,64 @@ export function getSharedRuangHatiAudioContext(): AudioContext | null {
 }
 
 /**
+ * Hard teardown for iOS PWA lifecycle protection:
+ * Stops active SFX sources, disconnects bus nodes, calls ctx.close() (NOT suspend()),
+ * and resets the singleton reference to null so the next foreground entry builds a
+ * completely fresh AudioContext with zero residual oscillator buffer glitch ("tetttt").
+ */
+export function closeAndResetSharedRuangHatiAudioContext(): void {
+  if (sfxFadeTimer !== null) {
+    window.clearTimeout(sfxFadeTimer);
+    sfxFadeTimer = null;
+  }
+
+  for (const src of activeSfxSources) {
+    try {
+      src.onended = null;
+      src.stop();
+    } catch {
+      // Ignore already stopped source
+    }
+    try {
+      src.disconnect();
+    } catch {
+      // Ignore already disconnected source
+    }
+  }
+  activeSfxSources.clear();
+
+  if (sfxMasterGain) {
+    try {
+      sfxMasterGain.disconnect();
+    } catch {
+      // Ignore
+    }
+  }
+  if (sfxSafetyLimiter) {
+    try {
+      sfxSafetyLimiter.disconnect();
+    } catch {
+      // Ignore
+    }
+  }
+
+  const ctx = rhAudioCtx;
+  rhAudioCtx = null;
+  sfxBusCtx = null;
+  sfxMasterGain = null;
+  sfxSafetyLimiter = null;
+  noiseBufferCache = null;
+
+  if (ctx && ctx.state !== 'closed') {
+    try {
+      void ctx.close().catch(() => {});
+    } catch {
+      // Ignore close errors
+    }
+  }
+}
+
+/**
  * Click-free AudioParam hold helper.
  * Preserves the exact live interpolated parameter value when cancelling active automation.
  */

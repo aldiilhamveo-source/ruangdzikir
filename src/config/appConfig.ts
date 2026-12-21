@@ -14,6 +14,18 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.158',
+    date: '21 Desember 2026',
+    title: 'Audio Ducking Menu Breathe & Hard Teardown/Rebuild AudioContext iOS PWA',
+    category: 'Perbaikan',
+    changes: [
+      'Memisahkan jalur bus volume menjadi musicBusGain (Pad, Sub-bass, Melodi Felt Piano, Shimmer Chimes) dan breathBusGain (suara napas dengan convolver reverb terpisah agar ekor reverb napas tetap jernih)',
+      'Menerapkan audio ducking halus saat masuk menu Breathe: volume musicBusGain turun lembut selama 1.2 detik ke 0.40 (40%) sehingga suara napas terdengar jelas di volume penuh (1.0), lalu otomatis naik kembali ke 1.0 selama 1.2 detik saat sesi Breathe selesai atau keluar',
+      'Merombak total proteksi lifecycle visibilitychange, pagehide, dan blur dengan metode Hard Teardown & Rebuild: memotong gain ke 0.0001 seketika, menghentikan seluruh scheduler, memutus semua oscillator/buffer source, lalu memanggil ctx.close() dan mereset AudioContext ke null',
+      'Menghadirkan rebuild otomatis AudioContext baru setelah jeda 150ms saat kembali ke aplikasi (fade-in halus 1.2 detik dengan tema aktif tetap terjaga) serta fallback one-time touchstart/click jika iOS memblokir autoplay'
+    ]
+  },
+  {
     version: '3.157',
     date: '21 Desember 2026',
     title: 'Perbaikan Tinggi Layar Penuh & Posisi Floating Bottom Navbar di iOS PWA',
