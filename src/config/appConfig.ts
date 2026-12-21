@@ -14,6 +14,17 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.140',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Audit & Perbaikan Menyeluruh Sistem Audio Ambience (Bebas Kresek & Bebas Glitch "TETTT")',
+    category: 'Perbaikan',
+    changes: [
+      'Menyempurnakan gain staging dan headroom audio ambience Ruang Hati dengan filter DC blocker 28Hz, limiter keselamatan transparan, penghapusan WaveShaper oversampling, buffer pink-noise ber-crossfade mulus (bebas klik setiap loop), serta batas modulasi LFO yang stabil agar suara hangat tetap bersih tanpa kresek atau statis',
+      'Menerapkan prosedur shutdown audio 6-tahap terkontrol (fade-out halus 380ms menuju exact 0.0 di belakang limiter -> jadwal berhenti oscillator akurat pada audio thread -> pemutusan node hanya setelah benar-benar senyap) untuk menghilangkan total suara glitch digital "TETTT" saat keluar, berpindah halaman, maupun menutup aplikasi',
+      'Memperkuat manajemen siklus hidup audio: satu AudioContext bersama, bus efek suara (SFX) dengan pelacakan sumber aktif & pembersihan otomatis, perlindungan tombol tutup dari pemicuan ulang saat pointer-down, serta pelacakan retiring graph agar buka-tutup cepat Ruang Hati tidak pernah menciptakan loop ganda atau kebocoran suara'
+    ]
+  },
+  {
     version: '3.139',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Riak Gelombang Halus Penuh Layar, Siluet Awan Proporsional, Layar Tetap Nyala & Perbaikan Audio Keluar',

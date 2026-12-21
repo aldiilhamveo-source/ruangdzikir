@@ -86,8 +86,10 @@ interface RuangHatiViewProps {
   isDarkMode: boolean;
   /** Attached to root full-screen container so App's opening portal directly reveals Ruang Hati */
   portalContainerRef?: React.RefObject<HTMLDivElement | null>;
-  /** True while App's opening portal transition is animating */
+  /** True while App's opening or closing portal transition is animating */
   isPortalEntering?: boolean;
+  /** True while App is actively running the reverse exit portal back to Beranda */
+  isExiting?: boolean;
   /** True when opened via the App-level Shape Transition so Question 1 is pre-rendered ready */
   enteredViaShapeTransition?: boolean;
 }
@@ -112,6 +114,7 @@ export default function RuangHatiView({
   isDarkMode,
   portalContainerRef,
   isPortalEntering = false,
+  isExiting = false,
   enteredViaShapeTransition = false,
 }: RuangHatiViewProps) {
   const [savedSession, setSavedSession] = useLocalStorage<SavedSession | null>(
@@ -158,6 +161,7 @@ export default function RuangHatiView({
     onCommit?: () => void;
   } | null>(null);
 
+  const isClosingRef = useRef<boolean>(false);
   const advanceTimerRef = useRef<number | null>(null);
   const generateTimerRef = useRef<number | null>(null);
   const resolveTimerRef = useRef<number | null>(null);
@@ -183,10 +187,18 @@ export default function RuangHatiView({
   }, []);
 
   useEffect(() => {
-    return () => {
+    if (isExiting) {
+      isClosingRef.current = true;
       clearTimers();
-      // Preserve smooth fade-out even after RuangHatiView unmounts (never hard-cut with dispose)
-      stopProgressiveAmbient(1.1);
+    }
+  }, [isExiting, clearTimers]);
+
+  useEffect(() => {
+    return () => {
+      isClosingRef.current = true;
+      clearTimers();
+      // Controlled click-free fade-out on unmount (never hard-cut audible nodes)
+      stopProgressiveAmbient(0.36, { includeSfx: true, includeResolving: true });
     };
   }, [clearTimers]);
 
@@ -208,10 +220,12 @@ export default function RuangHatiView({
   // Unified Progressive AI Ambient Soundscape:
   // - Starts with a silky perceptual fade-in on Question 1 and evolves continuously across Q1 -> Q2 -> Q3 -> Q4 -> Generating
   // - Never restarts or cuts between steps; smoothly dials back if navigating to an earlier question
-  // - Fades out gently if leaving personalization directly (or lets Stage 6 resolve finish cleanly)
+  // - Never re-triggers once exit/closing has begun (prevents dark/light mode or unmount glitches)
   useEffect(() => {
+    if (isExiting || isClosingRef.current) return;
+
     if (!soundEnabled) {
-      stopProgressiveAmbient(0.75);
+      stopProgressiveAmbient(0.38, { includeSfx: true, includeResolving: true });
       return;
     }
 
@@ -222,10 +236,10 @@ export default function RuangHatiView({
     } else if (phase === 'breathing-intro' || phase === 'breathing') {
       setProgressiveAudioStage('q1');
     } else {
-      // Safe no-op if Stage 6 resolveProgressiveAmbient() is already fading out gracefully
-      stopProgressiveAmbient(1.25);
+      // Safe no-op if Stage 6 resolveProgressiveAmbient() is completing its serene Cmaj9 release
+      stopProgressiveAmbient(0.45);
     }
-  }, [phase, questionStep, soundEnabled]);
+  }, [phase, questionStep, soundEnabled, isExiting]);
 
   // Keep the next likely Shape Transition target pre-mounted invisibly behind the closed portal
   // while idling on breathing-intro or breathing so transitions open with zero blank frame.
@@ -254,12 +268,13 @@ export default function RuangHatiView({
   }, [phase, pendingPhase, acquireBreathingWakeLock, releaseBreathingWakeLock]);
 
   const handleToggleSound = () => {
+    if (isExiting || isClosingRef.current) return;
     unlockRuangHatiAudio();
     const next = !soundEnabled;
     setSoundEnabled(next);
     setRuangHatiSoundEnabled(next);
     if (!next) {
-      stopProgressiveAmbient(0.75);
+      stopProgressiveAmbient(0.38, { includeSfx: true, includeResolving: true });
     } else if (phase === 'questions') {
       startProgressiveAmbient(getQuestionAudioStage(questionStep), 1.5);
     } else if (phase === 'generating') {
@@ -442,12 +457,12 @@ export default function RuangHatiView({
   }, []);
 
   const handlePreviousQuestion = () => {
-    unlockRuangHatiAudio();
     clearTimers();
     cancelShapeTransition();
     processingIntensityRef.current = 0;
     setJustSelected(null);
     if (questionStep > 0) {
+      unlockRuangHatiAudio();
       const prevStep = questionStep - 1;
       if (prevStep === 0 && answers.emotion) {
         setPreviewMood(answers.emotion);
@@ -457,13 +472,17 @@ export default function RuangHatiView({
       setQuestionVisitId((v) => v + 1);
       playStepBack();
     } else {
-      stopProgressiveAmbient(1.1);
+      isClosingRef.current = true;
+      stopProgressiveAmbient(0.38, { includeSfx: true, includeResolving: true });
       onClose(activeMood);
     }
   };
 
   const handleBackControl = () => {
-    unlockRuangHatiAudio();
+    const isClosingFromStart = phase === 'questions' && questionStep === 0;
+    if (!isClosingFromStart) {
+      unlockRuangHatiAudio();
+    }
     clearTimers();
     cancelShapeTransition();
     processingIntensityRef.current = 0;
@@ -713,6 +732,7 @@ export default function RuangHatiView({
       {/* Minimal Back / Close Control */}
       <button
         type="button"
+        data-rh-exit={forPhase === 'questions' && questionStep === 0 ? 'true' : undefined}
         onClick={handleBackControl}
         aria-label={forPhase === 'questions' && questionStep === 0 ? 'Tutup Ruang Hati' : 'Kembali'}
         className="w-10 h-10 rounded-full flex items-center justify-center transition-transform active:scale-90 cursor-pointer shrink-0"
@@ -808,9 +828,11 @@ export default function RuangHatiView({
         {!(forPhase === 'questions' && questionStep === 0) && (
           <button
             type="button"
+            data-rh-exit="true"
             onClick={() => {
+              isClosingRef.current = true;
               clearTimers();
-              stopProgressiveAmbient(1.1);
+              stopProgressiveAmbient(0.38, { includeSfx: true, includeResolving: true });
               onClose(activeMood);
             }}
             aria-label="Keluar dari Ruang Hati"
@@ -831,7 +853,10 @@ export default function RuangHatiView({
   return (
     <div
       ref={portalContainerRef}
-      onPointerDown={() => {
+      onPointerDown={(e) => {
+        if (isExiting || isClosingRef.current) return;
+        const target = e.target as HTMLElement | null;
+        if (target?.closest('[data-rh-exit="true"]')) return;
         if (
           (phase === 'questions' ||
             phase === 'generating' ||
@@ -1702,9 +1727,11 @@ export default function RuangHatiView({
 
                 <button
                   type="button"
+                  data-rh-exit="true"
                   onClick={() => {
+                    isClosingRef.current = true;
                     clearTimers();
-                    stopProgressiveAmbient(1.1);
+                    stopProgressiveAmbient(0.38, { includeSfx: true, includeResolving: true });
                     onClose(activeMood);
                   }}
                   className="mt-5 text-[12.5px] font-semibold transition-opacity hover:opacity-75 cursor-pointer py-1"
