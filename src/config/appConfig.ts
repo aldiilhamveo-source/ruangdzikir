@@ -14,6 +14,18 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.141',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Desain Atur Napas Langit Pastel, Cincin Halo Berlapis & Audio Panduan Serasi',
+    category: 'Pembaruan',
+    changes: [
+      'Memperbarui tampilan atur napas dengan latar langit bergradien lembut yang menyesuaikan tema suasana hati (mode Terang maupun Gelap), awan-awan pastel yang melayang perlahan, serta kilau bintang 4 sudut yang berkelip tenang',
+      'Membungkus karakter awan blur yang tetap berada di posisi tengah dengan dua lapisan cincin halo kaca transparan yang mengembang saat tarik napas, berhenti lembut saat tahan napas, dan mengecil perlahan saat hembuskan napas',
+      'Menyederhanakan tipografi panduan napas menjadi judul fase besar beserta keterangan durasi (4 detik, 2 detik, 6 detik) di bagian atas agar mudah diikuti dengan nyaman',
+      'Menambahkan mesin audio panduan napas offline bergaya lembut dan hangat (embusan napas halus, pad langit hangat bernuansa tengah, serta denting transisi tipis di tiap fase) yang otomatis berpindah mulus dari musik pertanyaan dan padam tanpa bunyi kejut saat dilewati atau keluar'
+    ]
+  },
+  {
     version: '3.140',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Audit & Perbaikan Menyeluruh Sistem Audio Ambience (Bebas Kresek & Bebas Glitch "TETTT")',

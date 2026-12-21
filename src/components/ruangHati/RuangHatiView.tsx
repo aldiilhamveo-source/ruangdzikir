@@ -47,6 +47,10 @@ import {
   resolveProgressiveAmbient,
   stopProgressiveAmbient,
 } from '../../utils/ruangHatiProcessingAudio';
+import {
+  startBreathingGuideAudio,
+  stopBreathingGuideAudio,
+} from '../../utils/ruangHatiBreathingAudio';
 import { EmotionId } from '../../data/ruangHatiContextEngine';
 import { RuangHatiAurora, AuroraPhase } from './RuangHatiAurora';
 import { RuangHatiQuestionStage } from './RuangHatiQuestionStage';
@@ -198,6 +202,7 @@ export default function RuangHatiView({
       isClosingRef.current = true;
       clearTimers();
       // Controlled click-free fade-out on unmount (never hard-cut audible nodes)
+      stopBreathingGuideAudio(0.36);
       stopProgressiveAmbient(0.36, { includeSfx: true, includeResolving: true });
     };
   }, [clearTimers]);
@@ -225,17 +230,25 @@ export default function RuangHatiView({
     if (isExiting || isClosingRef.current) return;
 
     if (!soundEnabled) {
+      stopBreathingGuideAudio(0.38);
       stopProgressiveAmbient(0.38, { includeSfx: true, includeResolving: true });
       return;
     }
 
     if (phase === 'questions') {
+      stopBreathingGuideAudio(0.38);
       setProgressiveAudioStage(getQuestionAudioStage(questionStep));
     } else if (phase === 'generating') {
+      stopBreathingGuideAudio(0.38);
       setProgressiveAudioStage('generating');
-    } else if (phase === 'breathing-intro' || phase === 'breathing') {
+    } else if (phase === 'breathing-intro') {
+      stopBreathingGuideAudio(0.42);
       setProgressiveAudioStage('q1');
+    } else if (phase === 'breathing') {
+      // Crossfade question ambient cleanly so reference-matched breathing audio plays solo
+      stopProgressiveAmbient(0.55);
     } else {
+      stopBreathingGuideAudio(0.42);
       // Safe no-op if Stage 6 resolveProgressiveAmbient() is completing its serene Cmaj9 release
       stopProgressiveAmbient(0.45);
     }
@@ -274,14 +287,17 @@ export default function RuangHatiView({
     setSoundEnabled(next);
     setRuangHatiSoundEnabled(next);
     if (!next) {
+      stopBreathingGuideAudio(0.38);
       stopProgressiveAmbient(0.38, { includeSfx: true, includeResolving: true });
     } else if (phase === 'questions') {
       startProgressiveAmbient(getQuestionAudioStage(questionStep), 1.5);
     } else if (phase === 'generating') {
       startProgressiveAmbient('generating', 1.35);
       updateGenerationSound(processingIntensityRef.current);
-    } else if (phase === 'breathing-intro' || phase === 'breathing') {
+    } else if (phase === 'breathing-intro') {
       startProgressiveAmbient('q1', 1.45);
+    } else if (phase === 'breathing') {
+      startBreathingGuideAudio();
     } else {
       playChoiceSelect();
     }
@@ -473,6 +489,7 @@ export default function RuangHatiView({
       playStepBack();
     } else {
       isClosingRef.current = true;
+      stopBreathingGuideAudio(0.38);
       stopProgressiveAmbient(0.38, { includeSfx: true, includeResolving: true });
       onClose(activeMood);
     }
@@ -832,6 +849,7 @@ export default function RuangHatiView({
             onClick={() => {
               isClosingRef.current = true;
               clearTimers();
+              stopBreathingGuideAudio(0.38);
               stopProgressiveAmbient(0.38, { includeSfx: true, includeResolving: true });
               onClose(activeMood);
             }}
@@ -858,20 +876,20 @@ export default function RuangHatiView({
         const target = e.target as HTMLElement | null;
         if (target?.closest('[data-rh-exit="true"]')) return;
         if (
-          (phase === 'questions' ||
-            phase === 'generating' ||
-            phase === 'breathing-intro' ||
-            phase === 'breathing') &&
+          (phase === 'questions' || phase === 'generating' || phase === 'breathing-intro') &&
           soundEnabled
         ) {
           unlockRuangHatiAudio();
           startProgressiveAmbient(
             phase === 'generating'
               ? 'generating'
-              : phase === 'breathing-intro' || phase === 'breathing'
+              : phase === 'breathing-intro'
               ? 'q1'
               : getQuestionAudioStage(questionStep)
           );
+        } else if (phase === 'breathing' && soundEnabled) {
+          unlockRuangHatiAudio();
+          startBreathingGuideAudio();
         }
       }}
       className={`fixed inset-0 z-[80] w-full h-[100dvh] max-h-[100dvh] overflow-hidden overflow-x-hidden select-none ${
@@ -988,12 +1006,6 @@ export default function RuangHatiView({
            ================================================================ */}
         {isPhaseMounted('breathing-intro') && guide && (
           <div {...getSlotProps('breathing-intro')}>
-            <RuangHatiAurora
-              phase={getAuroraPhaseFor('breathing-intro')}
-              isDarkMode={isDarkMode}
-              themeColor={themeColor}
-              mood={activeMood}
-            />
             {renderTopHeader('breathing-intro')}
             <RuangHatiBreathingIntroStage
               mood={activeMood}
@@ -1005,22 +1017,17 @@ export default function RuangHatiView({
         )}
 
         {/* ================================================================
-            STAGE 2.5: ACTIVE GUIDED BREATHING (Ripples + Calm Cloud Face)
+            STAGE 2.5: ACTIVE GUIDED BREATHING (Sky Clouds, Frosted Halo Rings & Calm Cloud Face)
            ================================================================ */}
         {isPhaseMounted('breathing') && guide && (
           <div {...getSlotProps('breathing')}>
-            <RuangHatiAurora
-              phase={getAuroraPhaseFor('breathing')}
-              isDarkMode={isDarkMode}
-              themeColor={themeColor}
-              mood={activeMood}
-            />
             {renderTopHeader('breathing')}
             <RuangHatiBreathingStage
               mood={activeMood}
               isDarkMode={isDarkMode}
               themeColor={themeColor}
               isActive={phase === 'breathing'}
+              soundEnabled={soundEnabled}
               onProceed={handleProceedFromBreathing}
             />
           </div>
@@ -1731,6 +1738,7 @@ export default function RuangHatiView({
                   onClick={() => {
                     isClosingRef.current = true;
                     clearTimers();
+                    stopBreathingGuideAudio(0.38);
                     stopProgressiveAmbient(0.38, { includeSfx: true, includeResolving: true });
                     onClose(activeMood);
                   }}

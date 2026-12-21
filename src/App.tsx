@@ -37,6 +37,7 @@ import { shouldTriggerBaqarahReminder } from './utils/baqarahNightReminder';
 import { allDoaData } from './data/doaData';
 import { getRuangHatiSoundEnabled, unlockRuangHatiAudio } from './utils/ruangHatiAudio';
 import { startProgressiveAmbient, stopProgressiveAmbient } from './utils/ruangHatiProcessingAudio';
+import { stopBreathingGuideAudio } from './utils/ruangHatiBreathingAudio';
 import { EmotionId } from './data/ruangHatiContextEngine';
 
 export default function App() {
@@ -355,6 +356,7 @@ export default function App() {
         setSelectedCategory(event.state.category || null);
         setSelectedNoteIdForEditor(event.state.noteId || null);
         if (wasOpen) {
+          stopBreathingGuideAudio(0.38);
           stopProgressiveAmbient(0.38, { includeSfx: true, includeResolving: true });
           setRuangHatiStage('exiting');
           setRuangHatiTransitionDirection('reverse');
@@ -371,6 +373,7 @@ export default function App() {
         setSelectedCategory(null);
         setSelectedNoteIdForEditor(null);
         if (wasOpen) {
+          stopBreathingGuideAudio(0.38);
           stopProgressiveAmbient(0.38, { includeSfx: true, includeResolving: true });
           setRuangHatiStage('exiting');
           setRuangHatiTransitionDirection('reverse');
@@ -472,6 +475,7 @@ export default function App() {
 
   const handleCloseRuangHati = (exitingMood?: EmotionId | null) => {
     if (ruangHatiStageRef.current === 'exiting' || ruangHatiStageRef.current === 'closed') return;
+    stopBreathingGuideAudio(0.38);
     stopProgressiveAmbient(0.38, { includeSfx: true, includeResolving: true });
     if (navStackRef.current.length > 0) {
       const prev = navStackRef.current.pop()!;
@@ -496,6 +500,7 @@ export default function App() {
       return;
     }
     if (ruangHatiStageRef.current !== 'closed') {
+      stopBreathingGuideAudio(0.38);
       stopProgressiveAmbient(0.38, { includeSfx: true, includeResolving: true });
     }
     if (pushHistory) {

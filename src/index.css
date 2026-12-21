@@ -2062,6 +2062,50 @@ button, select, a, div {
   will-change: transform, opacity;
 }
 
+@keyframes rhSkyCloudDriftSlow {
+  0%, 100% {
+    transform: translate3d(-8px, 0px, 0);
+  }
+  50% {
+    transform: translate3d(14px, -3px, 0);
+  }
+}
+
+@keyframes rhSkyCloudDriftAlt {
+  0%, 100% {
+    transform: translate3d(10px, 0px, 0);
+  }
+  50% {
+    transform: translate3d(-12px, 3px, 0);
+  }
+}
+
+@keyframes rhStarTwinkle {
+  0%, 100% {
+    opacity: 0.32;
+    transform: translate3d(0, 0, 0) scale(0.76);
+  }
+  50% {
+    opacity: 0.96;
+    transform: translate3d(0, 0, 0) scale(1.08);
+  }
+}
+
+.rh-sky-cloud-slow {
+  animation: rhSkyCloudDriftSlow 11s ease-in-out infinite;
+  will-change: transform;
+}
+
+.rh-sky-cloud-alt {
+  animation: rhSkyCloudDriftAlt 13.5s ease-in-out -3s infinite;
+  will-change: transform;
+}
+
+.rh-star-twinkle {
+  animation: rhStarTwinkle 3.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rh-aurora-viewport,
   .rh-aurora-cloud,
@@ -2072,6 +2116,9 @@ button, select, a, div {
   .rh-cloud-puff-top,
   .rh-breath-intro-ripple,
   .rh-breath-intro-ripple-delayed,
+  .rh-sky-cloud-slow,
+  .rh-sky-cloud-alt,
+  .rh-star-twinkle,
   .rh-stage-ready .rh-word-enter,
   .rh-stage-ready .rh-subtitle-enter,
   .rh-stage-ready .rh-chip-slot,
