@@ -321,6 +321,115 @@ function gaussianCloud(
   )} 68%, ${rgba(rgb, +(peakAlpha * 0.06).toFixed(3))} 85%, ${rgba(rgb, 0)} 100%)`;
 }
 
+interface BlurredCloudBodyProps {
+  crown: RGB;
+  mid: RGB;
+  lower: RGB;
+  isDarkMode: boolean;
+  blobTilt: number;
+  scaleX: number;
+  scaleY: number;
+  lively?: boolean;
+}
+
+/**
+ * Multi-puff feathered blurred cloud silhouette built purely with layered Gaussian radial gradients
+ * (ZERO CSS filter: blur(), 100% GPU compositor smooth & flicker-free on iOS and Android).
+ * Features independent left, right, and upper crown blurred cloud puffs each drifting on its own
+ * asynchronous organic cycle around the central fluffy body.
+ */
+const BlurredCloudBody: React.FC<BlurredCloudBodyProps> = ({
+  crown,
+  mid,
+  lower,
+  isDarkMode,
+  blobTilt,
+  scaleX,
+  scaleY,
+  lively = false,
+}) => {
+  const leftPuffCore = lerpRgb(mid, crown, 0.28);
+  const leftPuffMist = lerpRgb(lower, mid, 0.35);
+  const rightPuffCore = lerpRgb(crown, mid, 0.38);
+  const rightPuffMist = lerpRgb(lower, mid, 0.25);
+
+  const centerCloudBg = [
+    gaussianCloud(crown, isDarkMode ? 0.9 : 0.93, '52%', '36%', '46%', '40%'),
+    gaussianCloud(mid, isDarkMode ? 0.85 : 0.9, '50%', '52%', '50%', '44%'),
+    gaussianCloud(lower, isDarkMode ? 0.7 : 0.86, '50%', '68%', '50%', '34%'),
+  ].join(', ');
+
+  const topPuffBg = [
+    gaussianCloud(crown, isDarkMode ? 0.88 : 0.92, '50%', '46%', '50%', '46%'),
+    gaussianCloud(mid, isDarkMode ? 0.65 : 0.72, '50%', '58%', '48%', '40%'),
+  ].join(', ');
+
+  const leftPuffBg = [
+    gaussianCloud(leftPuffCore, isDarkMode ? 0.84 : 0.88, '50%', '46%', '48%', '46%'),
+    gaussianCloud(leftPuffMist, isDarkMode ? 0.72 : 0.84, '46%', '62%', '48%', '40%'),
+  ].join(', ');
+
+  const rightPuffBg = [
+    gaussianCloud(rightPuffCore, isDarkMode ? 0.86 : 0.9, '50%', '44%', '48%', '46%'),
+    gaussianCloud(rightPuffMist, isDarkMode ? 0.72 : 0.84, '54%', '62%', '48%', '40%'),
+  ].join(', ');
+
+  const livelyCls = lively ? ' is-lively' : '';
+
+  return (
+    <div
+      className="absolute inset-0 pointer-events-none"
+      style={{
+        transform: `translate3d(0, 0, 0) rotate(${blobTilt.toFixed(2)}deg) scale(${scaleX.toFixed(
+          3
+        )}, ${scaleY.toFixed(3)})`,
+        WebkitBackfaceVisibility: 'hidden',
+        backfaceVisibility: 'hidden',
+      }}
+    >
+      {/* Left independent blurred cloud puff */}
+      <div
+        className={`absolute -left-[16%] top-[24%] w-[64%] h-[62%] rh-cloud-puff-left${livelyCls}`}
+        style={{
+          backgroundImage: leftPuffBg,
+          WebkitBackfaceVisibility: 'hidden',
+          backfaceVisibility: 'hidden',
+        }}
+      />
+
+      {/* Right independent blurred cloud puff */}
+      <div
+        className={`absolute -right-[16%] top-[21%] w-[66%] h-[64%] rh-cloud-puff-right${livelyCls}`}
+        style={{
+          backgroundImage: rightPuffBg,
+          WebkitBackfaceVisibility: 'hidden',
+          backfaceVisibility: 'hidden',
+        }}
+      />
+
+      {/* Upper crown independent blurred cloud puff */}
+      <div
+        className={`absolute left-[18%] -top-[6%] w-[64%] h-[56%] rh-cloud-puff-top${livelyCls}`}
+        style={{
+          backgroundImage: topPuffBg,
+          WebkitBackfaceVisibility: 'hidden',
+          backfaceVisibility: 'hidden',
+        }}
+      />
+
+      {/* Core fluffy central cloud body */}
+      <div
+        className="absolute inset-0"
+        style={{
+          backgroundImage: centerCloudBg,
+          WebkitBackfaceVisibility: 'hidden',
+          backfaceVisibility: 'hidden',
+        }}
+      />
+    </div>
+  );
+};
+
 interface RuangHatiMoodBlobProps {
   /** Continuous floating-point index across MOOD_SLIDER_SPECS (0.0 -> 9.0) */
   moodValue: number;
@@ -397,26 +506,12 @@ export const RuangHatiMoodBlob: React.FC<RuangHatiMoodBlobProps> = ({
   const m = A.mouth.map((v, i) => lerp(v, B.mouth[i], t));
   const mouthPath = `M ${m[0].toFixed(1)} ${m[1].toFixed(1)} C ${m[2].toFixed(1)} ${m[3].toFixed(1)}, ${m[4].toFixed(1)} ${m[5].toFixed(1)}, ${m[6].toFixed(1)} ${m[7].toFixed(1)}`;
 
-  // Layered multi-lobe blurred organic cloud background (matches reference image softness without CSS blur)
-  const blobBackground = [
-    // 1. Rich vibrant upper-right dome crown (signature color density of the reference)
-    gaussianCloud(crown, isDarkMode ? 0.92 : 0.94, '54%', '33%', '44%', '38%'),
-    // 2. Soft upper-left organic shoulder lobe (gives the natural hand-painted oval curve)
-    gaussianCloud(mid, isDarkMode ? 0.78 : 0.82, '37%', '43%', '38%', '36%'),
-    // 3. Central velvety cloud body
-    gaussianCloud(mid, isDarkMode ? 0.84 : 0.88, '50%', '50%', '48%', '44%'),
-    // 4. Lower-right dreamy pastel melt
-    gaussianCloud(lower, isDarkMode ? 0.72 : 0.86, '58%', '64%', '46%', '36%'),
-    // 5. Lower-left airy mist halo diffusing softly into the canvas
-    gaussianCloud(lower, isDarkMode ? 0.62 : 0.8, '40%', '63%', '44%', '36%'),
-  ].join(', ');
-
   return (
     <div
-      className="relative w-[228px] h-[212px] sm:w-[258px] sm:h-[238px] flex items-center justify-center select-none pointer-events-none"
+      className="relative w-[244px] h-[208px] sm:w-[274px] sm:h-[234px] flex items-center justify-center select-none pointer-events-none"
       aria-hidden="true"
     >
-      {/* Living breathing organic wrapper */}
+      {/* Living breathing organic cloud wrapper */}
       <div
         className="relative w-full h-full flex items-center justify-center rh-mood-blob-breath"
         style={{
@@ -424,21 +519,21 @@ export const RuangHatiMoodBlob: React.FC<RuangHatiMoodBlobProps> = ({
           backfaceVisibility: 'hidden',
         }}
       >
-        {/* Feathered 5-lobe diffused pastel blob body */}
-        <div
-          className="absolute inset-0"
-          style={{
-            backgroundImage: blobBackground,
-            transform: `translate3d(0, 0, 0) rotate(${blobTilt.toFixed(2)}deg) scale(${scaleX.toFixed(3)}, ${scaleY.toFixed(3)})`,
-            WebkitBackfaceVisibility: 'hidden',
-            backfaceVisibility: 'hidden',
-          }}
+        {/* Fluffy multi-puff feathered cloud body with independent moving left/right/crown puffs */}
+        <BlurredCloudBody
+          crown={crown}
+          mid={mid}
+          lower={lower}
+          isDarkMode={isDarkMode}
+          blobTilt={blobTilt}
+          scaleX={scaleX}
+          scaleY={scaleY}
         />
 
         {/* Crisp minimalist pure-white line-art face floating inside the upper-center dome */}
         <svg
           viewBox="0 0 200 200"
-          className="relative z-10 w-[72%] h-[72%] overflow-visible"
+          className="relative z-10 w-[68%] h-[74%] overflow-visible"
           style={{
             transform: `translate3d(${faceOffsetX.toFixed(1)}px, ${faceOffsetY.toFixed(1)}px, 0) rotate(${faceTilt.toFixed(2)}deg)`,
             WebkitBackfaceVisibility: 'hidden',
@@ -730,51 +825,11 @@ export const RuangHatiCraftingBlob: React.FC<RuangHatiCraftingBlobProps> = ({
     1
   )} ${frame.mouth[5].toFixed(1)}, ${frame.mouth[6].toFixed(1)} ${frame.mouth[7].toFixed(1)}`;
 
-  // Gentle organic shifting of the 5 blurred watercolor cloud lobes as it weaves
-  const driftX = Math.sin(elapsedSec * 1.9) * 3.2;
-  const driftY = Math.cos(elapsedSec * 1.6) * 2.4;
-
-  const blobBackground = [
-    gaussianCloud(
-      crown,
-      isDarkMode ? 0.92 : 0.94,
-      `${(54 + driftX).toFixed(1)}%`,
-      `${(33 + driftY).toFixed(1)}%`,
-      '44%',
-      '38%'
-    ),
-    gaussianCloud(
-      mid,
-      isDarkMode ? 0.8 : 0.84,
-      `${(37 - driftX * 0.8).toFixed(1)}%`,
-      `${(43 - driftY * 0.7).toFixed(1)}%`,
-      '39%',
-      '37%'
-    ),
-    gaussianCloud(mid, isDarkMode ? 0.84 : 0.88, '50%', '50%', '48%', '44%'),
-    gaussianCloud(
-      lower,
-      isDarkMode ? 0.72 : 0.86,
-      `${(58 - driftX * 0.6).toFixed(1)}%`,
-      `${(64 + driftY * 0.6).toFixed(1)}%`,
-      '46%',
-      '36%'
-    ),
-    gaussianCloud(
-      lower,
-      isDarkMode ? 0.62 : 0.8,
-      `${(40 + driftX * 0.5).toFixed(1)}%`,
-      '63%',
-      '44%',
-      '36%'
-    ),
-  ].join(', ');
-
   // 3 tiny soft luminous weaving motes orbiting gently around the upper crown
   const motes = [0, 1, 2].map((idx) => {
     const phase = elapsedSec * 1.65 + idx * ((Math.PI * 2) / 3);
-    const x = 100 + Math.cos(phase) * (54 + idx * 5);
-    const y = 34 + Math.sin(phase * 1.3) * 14 - idx * 3;
+    const x = 100 + Math.cos(phase) * (58 + idx * 5);
+    const y = 30 + Math.sin(phase * 1.3) * 14 - idx * 3;
     const opacity = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(phase + 0.8));
     const r = idx === 1 ? 3.2 : 2.4;
     return { x, y, opacity, r };
@@ -782,7 +837,7 @@ export const RuangHatiCraftingBlob: React.FC<RuangHatiCraftingBlobProps> = ({
 
   return (
     <div
-      className="relative w-[196px] h-[184px] sm:w-[222px] sm:h-[206px] flex items-center justify-center select-none pointer-events-none"
+      className="relative w-[216px] h-[184px] sm:w-[244px] sm:h-[206px] flex items-center justify-center select-none pointer-events-none"
       aria-hidden="true"
     >
       <div
@@ -792,23 +847,22 @@ export const RuangHatiCraftingBlob: React.FC<RuangHatiCraftingBlobProps> = ({
           backfaceVisibility: 'hidden',
         }}
       >
-        {/* Feathered 5-lobe diffused pastel blob body */}
-        <div
-          className="absolute inset-0"
-          style={{
-            backgroundImage: blobBackground,
-            transform: `translate3d(0, 0, 0) rotate(${frame.blobTilt.toFixed(2)}deg) scale(${frame.scaleX.toFixed(
-              3
-            )}, ${frame.scaleY.toFixed(3)})`,
-            WebkitBackfaceVisibility: 'hidden',
-            backfaceVisibility: 'hidden',
-          }}
+        {/* Fluffy multi-puff feathered cloud body with lively independent left/right/crown puffs */}
+        <BlurredCloudBody
+          crown={crown}
+          mid={mid}
+          lower={lower}
+          isDarkMode={isDarkMode}
+          blobTilt={frame.blobTilt}
+          scaleX={frame.scaleX}
+          scaleY={frame.scaleY}
+          lively
         />
 
         {/* Minimalist pure-white line-art thoughtful crafting face + delicate weaving light motes */}
         <svg
           viewBox="0 0 200 200"
-          className="relative z-10 w-[74%] h-[74%] overflow-visible"
+          className="relative z-10 w-[68%] h-[74%] overflow-visible"
           style={{
             WebkitBackfaceVisibility: 'hidden',
             backfaceVisibility: 'hidden',

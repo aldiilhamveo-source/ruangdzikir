@@ -14,6 +14,16 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.134',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Karakter Blob Bentuk Awan dengan Gumpalan Kiri-Kanan Bergerak Mandiri',
+    category: 'Pembaruan',
+    changes: [
+      'Menyempurnakan bentuk karakter blob blur di Pertanyaan 1 dan layar "Merangkai panduan untukmu..." menjadi siluet awan lembut dengan gumpalan blur bagian kiri, kanan, dan puncak atas yang masing-masing mengapung dan bernapas dengan ritme gerak mandirinya sendiri',
+      'Seluruh gumpalan awan tetap menggunakan gradien radial Gaussian murni tanpa CSS filter: blur() agar animasi super halus 60/120fps dan bebas kedip di iOS maupun Android'
+    ]
+  },
+  {
     version: '3.133',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Karakter Blob Blur Berekspresi Sedang Merangkai Panduan',
