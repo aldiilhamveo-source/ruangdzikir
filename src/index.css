@@ -317,6 +317,11 @@ body,
 }
 
 html {
+  background: var(--app-bg);
+  background-color: var(--app-solid-bg);
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0;
   overscroll-behavior-y: none;
 }
 

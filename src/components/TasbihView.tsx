@@ -324,7 +324,7 @@ export default function TasbihView({
       {/* 1. Compact Floating Frosted Header Controls */}
       <div
         role="banner"
-        className="relative z-30 shrink-0 px-3.5 md:px-6 pt-[max(env(safe-area-inset-top),8px)] flex items-center justify-between gap-2 max-w-lg [@media(orientation:landscape)]:max-w-4xl md:max-w-4xl mx-auto w-full"
+        className="relative z-30 shrink-0 px-3.5 md:px-6 pt-[max(16px,env(safe-area-inset-top))] flex items-center justify-between gap-2 max-w-lg [@media(orientation:landscape)]:max-w-4xl md:max-w-4xl mx-auto w-full"
       >
         <button
           type="button"

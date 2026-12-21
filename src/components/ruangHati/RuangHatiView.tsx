@@ -650,7 +650,8 @@ export default function RuangHatiView({
     <header
       className="relative z-30 shrink-0 w-full max-w-3xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3"
       style={{
-        paddingTop: 'max(env(safe-area-inset-top, 0px), 12px)',
+        paddingTop: 'max(16px, env(safe-area-inset-top, 0px))',
+        paddingBottom: '8px',
         minHeight: '56px',
       }}
     >

@@ -14,6 +14,17 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.155',
+    date: '21 Desember 2026',
+    title: 'Konfigurasi PWA Full Screen iOS (Dynamic Island & Safe Area)',
+    category: 'Pembaruan',
+    changes: [
+      'Mengubah meta apple-mobile-web-app-status-bar-style menjadi black-translucent serta menyesuaikan warna default theme-color ke #07122B agar tampilan Home Screen iPhone benar-benar menembus penuh ke belakang status bar dan Dynamic Island',
+      'Menyelaraskan background_color dan theme_color pada manifest.json, manifest-blue.json (#DCEBFF), dan manifest-pink.json (#FCE4EF) dengan warna latar utama aplikasi',
+      'Menambahkan latar belakang penuh pada elemen html dan body (min-height 100dvh, margin/padding 0) serta memastikan padding atas aman minimal max(16px, env(safe-area-inset-top)) pada header Ruang Hati dan Tasbih agar tombol tidak tertimpa jam atau Dynamic Island'
+    ]
+  },
+  {
     version: '3.154',
     date: '21 Desember 2026',
     title: 'Perombakan Total Mesin Audio Velvet Meditation Ambient (4 Tema Rotasi & Anti-Glitch)',
