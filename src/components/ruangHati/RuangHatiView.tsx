@@ -39,13 +39,16 @@ import {
   playCompletionClosing,
 } from '../../utils/ruangHatiAudio';
 import {
-  startProcessingSound,
-  updateProcessingIntensity,
-  stopProcessingSound,
+  startMoodAmbient,
+  stopMoodAmbient,
+  startPrayerGenerationSound,
+  updateGenerationSound,
+  stopPrayerGenerationSound,
   disposeProcessingAudio,
 } from '../../utils/ruangHatiProcessingAudio';
 import { RuangHatiAurora, AuroraPhase } from './RuangHatiAurora';
 import { RuangHatiQuestionStage } from './RuangHatiQuestionStage';
+import { RuangHatiLiquidTransition } from './RuangHatiLiquidTransition';
 
 type ScreenPhase = 'questions' | 'generating' | 'result' | 'guided' | 'complete';
 
@@ -98,6 +101,8 @@ export default function RuangHatiView({
   // Sound toggle state (persisted locally)
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => getRuangHatiSoundEnabled());
   const processingIntensityRef = useRef<number>(0);
+  const [liquidTransitionActive, setLiquidTransitionActive] = useState<boolean>(false);
+  const [revealedFromLiquid, setRevealedFromLiquid] = useState<boolean>(false);
 
   const advanceTimerRef = useRef<number | null>(null);
   const generateTimerRef = useRef<number | null>(null);
@@ -130,16 +135,35 @@ export default function RuangHatiView({
     };
   }, [clearTimers]);
 
+  // Continuous Mood Selection ambient loop:
+  // - Fades in gently on Question 1 and plays seamlessly across all questions without restarting
+  // - Smoothly fades out when entering generation, result/guided/complete, or when muted
+  useEffect(() => {
+    if (phase === 'questions' && soundEnabled) {
+      startMoodAmbient();
+    } else if (phase === 'generating') {
+      // Smooth 0.85s crossfade out as the Prayer Generation sound fades in
+      stopMoodAmbient(0.85);
+    } else if (!soundEnabled) {
+      stopMoodAmbient(0.18);
+    } else {
+      stopMoodAmbient(0.65);
+    }
+  }, [phase, soundEnabled]);
+
   const handleToggleSound = () => {
     unlockRuangHatiAudio();
     const next = !soundEnabled;
     setSoundEnabled(next);
     setRuangHatiSoundEnabled(next);
     if (!next) {
-      stopProcessingSound('abort');
+      stopMoodAmbient(0.18);
+      stopPrayerGenerationSound('abort');
+    } else if (phase === 'questions') {
+      startMoodAmbient();
     } else if (phase === 'generating') {
-      startProcessingSound();
-      updateProcessingIntensity(processingIntensityRef.current);
+      startPrayerGenerationSound();
+      updateGenerationSound(processingIntensityRef.current);
     } else {
       playChoiceSelect();
     }
@@ -147,6 +171,9 @@ export default function RuangHatiView({
 
   const handleSelectChoice = (field: keyof RuangHatiAnswers, value: string | number) => {
     unlockRuangHatiAudio();
+    if (soundEnabled && phase === 'questions') {
+      startMoodAmbient();
+    }
     playChoiceSelect();
     clearTimers();
 
@@ -172,9 +199,14 @@ export default function RuangHatiView({
         setGuidedIndex(0);
         setPracticeCounts({});
         setIsPaused(false);
+        setLiquidTransitionActive(false);
+        setRevealedFromLiquid(false);
         processingIntensityRef.current = 0.08;
+
+        // Seamless crossfade: gently fade out Mood Ambient while introducing Prayer Generation atmosphere
+        stopMoodAmbient(0.85);
         setPhase('generating');
-        startProcessingSound();
+        startPrayerGenerationSound();
 
         setSavedSession({
           answers: builtGuide.answers,
@@ -184,11 +216,11 @@ export default function RuangHatiView({
         });
 
         const startedAt = performance.now();
-        const peakMs = 2480;
+        const peakMs = 2820;
 
         const stepIntensity = (now: number) => {
           const linear = Math.min(1, (now - startedAt) / peakMs);
-          // Smooth organic S-curve climb into harmonic climax (audio-thread only; zero React re-renders)
+          // Smooth organic S-curve climb (audio-thread only; zero React re-renders)
           const eased =
             linear < 0.5
               ? 2 * linear * linear
@@ -196,7 +228,7 @@ export default function RuangHatiView({
           const intensity = 0.08 + eased * 0.92;
 
           processingIntensityRef.current = intensity;
-          updateProcessingIntensity(intensity);
+          updateGenerationSound(intensity);
 
           if (linear < 1) {
             processingRafRef.current = window.requestAnimationFrame(stepIntensity);
@@ -207,24 +239,40 @@ export default function RuangHatiView({
 
         processingRafRef.current = window.requestAnimationFrame(stepIntensity);
 
-        // Initiate warm deep tonal resolution right at peak bloom
-        resolveTimerRef.current = window.setTimeout(() => {
-          stopProcessingSound('resolve');
-        }, 2520);
-
-        // Reveal personalized guide cleanly as the resolution settles
+        // Launch reference-matched 4-layer telescoping shape transition.
+        // Its expansion climax triggers stopPrayerGenerationSound('resolve'), and full-screen
+        // cover seamlessly mounts the personalized worship guide underneath before dissolving.
         generateTimerRef.current = window.setTimeout(() => {
-          processingIntensityRef.current = 0;
-          setPhase('result');
-        }, 2960);
+          setLiquidTransitionActive(true);
+        }, 1480);
       }, 280);
     }
   };
 
+  const handleLiquidExpansionClimax = useCallback(() => {
+    stopPrayerGenerationSound('resolve');
+  }, []);
+
+  const handleLiquidScreenCovered = useCallback(() => {
+    if (processingRafRef.current !== null) {
+      window.cancelAnimationFrame(processingRafRef.current);
+      processingRafRef.current = null;
+    }
+    processingIntensityRef.current = 0;
+    setRevealedFromLiquid(true);
+    setPhase('result');
+  }, []);
+
+  const handleLiquidTransitionComplete = useCallback(() => {
+    setLiquidTransitionActive(false);
+  }, []);
+
   const handlePreviousQuestion = () => {
     unlockRuangHatiAudio();
     clearTimers();
-    stopProcessingSound('abort');
+    stopPrayerGenerationSound('abort');
+    setLiquidTransitionActive(false);
+    setRevealedFromLiquid(false);
     processingIntensityRef.current = 0;
     setJustSelected(null);
     if (questionStep > 0) {
@@ -233,6 +281,7 @@ export default function RuangHatiView({
       setQuestionVisitId((v) => v + 1);
       playStepBack();
     } else {
+      stopMoodAmbient(0.22);
       onClose();
     }
   };
@@ -240,7 +289,9 @@ export default function RuangHatiView({
   const handleBackControl = () => {
     unlockRuangHatiAudio();
     clearTimers();
-    stopProcessingSound('abort');
+    stopPrayerGenerationSound('abort');
+    setLiquidTransitionActive(false);
+    setRevealedFromLiquid(false);
     processingIntensityRef.current = 0;
     setJustSelected(null);
 
@@ -426,6 +477,12 @@ export default function RuangHatiView({
 
   return (
     <div
+      onPointerDown={() => {
+        if (phase === 'questions' && soundEnabled) {
+          unlockRuangHatiAudio();
+          startMoodAmbient();
+        }
+      }}
       className="fixed inset-0 z-[70] flex flex-col w-full h-[100dvh] max-h-[100dvh] overflow-hidden overflow-x-hidden select-none"
       style={{
         background: isDarkMode
@@ -555,7 +612,8 @@ export default function RuangHatiView({
               type="button"
               onClick={() => {
                 clearTimers();
-                stopProcessingSound('abort');
+                stopMoodAmbient(0.2);
+                stopPrayerGenerationSound('abort');
                 onClose();
               }}
               aria-label="Keluar dari Ruang Hati"
@@ -604,7 +662,7 @@ export default function RuangHatiView({
               key="generating-stage"
               initial={{ opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, y: -12 }}
+              exit={{ opacity: 0, transition: { duration: 0.01 } }}
               transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
               className="flex-1 flex flex-col items-center justify-center text-center px-8 pb-16 max-w-xl mx-auto"
             >
@@ -646,10 +704,13 @@ export default function RuangHatiView({
           {phase === 'result' && guide && (
             <motion.div
               key="result-stage"
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
+              initial={revealedFromLiquid ? { opacity: 0, scale: 0.992 } : { opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+              transition={{
+                duration: revealedFromLiquid ? 0.62 : 0.42,
+                ease: [0.22, 1, 0.36, 1],
+              }}
               className="flex-1 flex flex-col min-h-0 w-full"
             >
               <div
@@ -1372,6 +1433,16 @@ export default function RuangHatiView({
           )}
         </AnimatePresence>
       </div>
+
+      {/* Organic Liquid Shape Morph Transition (Processing -> Personalized Guide) */}
+      <RuangHatiLiquidTransition
+        active={liquidTransitionActive}
+        themeColor={themeColor}
+        isDarkMode={isDarkMode}
+        onExpansionClimax={handleLiquidExpansionClimax}
+        onScreenCovered={handleLiquidScreenCovered}
+        onComplete={handleLiquidTransitionComplete}
+      />
     </div>
   );
 }

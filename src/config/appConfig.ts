@@ -14,6 +14,28 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.123',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Transisi Shape 4-Lapisan Referensi & Penyempurnaan Total Desain Audio AI',
+    category: 'Pembaruan',
+    changes: [
+      'Menyesuaikan transisi antar layar pemrosesan dan panduan doa persis seperti gerakan video referensi (lingkaran membesar -> berlian persegi membulat berputar -> bentuk bunga bergelombang 12 kelopak berputar -> squircle lembut memenuhi layar lalu melarut halus) dengan warna yang sepenuhnya mengikuti tema aktif Ruang Dzikir (Biru & Pink, Terang & Gelap)',
+      'Merancang ulang total pengalaman audio Ruang Hati menjadi dua identitas suara lembut, hangat, dan berkelas: loop ambient futuristik berkelanjutan saat memilih suasana hati (startMoodAmbient/stopMoodAmbient) yang mengalir mulus tanpa restart antar pertanyaan, serta atmosfer pemrosesan doa tersendiri (startPrayerGenerationSound/updateGenerationSound/stopPrayerGenerationSound) yang beresolusi tenang saat panduan muncul',
+      'Menghapus seluruh sumber suara kasar (gelombang sawtooth, distorsi WaveShaper, puncak filter resonan tinggi, dan hentakan keras) lalu menggantinya dengan sub-bass sine bulat, harmoni triangle lembut, low-pass halus, serta crossfade mulus bebas tumpang tindih'
+    ]
+  },
+  {
+    version: '3.122',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Transisi Morfing Bentuk Cair Organik Menuju Panduan Doa',
+    category: 'Pembaruan',
+    changes: [
+      'Menghadirkan transisi sinematik morfing bentuk cair organik berbasis kurva Bezier SVG antara layar pemrosesan AI dan layar panduan ibadah: lingkaran lembut di tengah berubah menjadi berlian membulat, lalu bermorfing menjadi bentuk organik besar yang berputar dengan tepi cair tak beraturan hingga memenuhi seluruh layar',
+      'Menyinkronkan puncak ekspansi cairan penuh layar secara presisi dengan resolusi suara bass pemrosesan AI, lalu melarutkan lapisan warna tema secara halus (opacity dissolve) untuk menyingkap panduan dzikir dan doa di bawahnya tanpa potongan tajam',
+      'Mempertahankan sepenuhnya 4 palet warna tema asli Ruang Dzikir (Biru & Pink, mode Terang & Gelap) serta performa ringan bebas blur filter agar mulus 60/120fps tanpa kedip di iOS maupun Android'
+    ]
+  },
+  {
     version: '3.121',
     date: '21 Desember 2026',
     title: 'Perbaikan Animasi Ruang Hati untuk iOS & Anti-Kedip GPU Android',

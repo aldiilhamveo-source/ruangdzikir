@@ -172,28 +172,28 @@ export function playChoiceSelect(): void {
   withUnlockedAudio((ctx) => {
     const now = ctx.currentTime;
 
-    // 1. Tiny low-frequency tactile thump
+    // 1. Subtle rounded low-frequency tactile warmth
     const thump = ctx.createOscillator();
     const thumpGain = ctx.createGain();
     thump.type = 'sine';
-    thump.frequency.setValueAtTime(108, now);
-    thump.frequency.exponentialRampToValueAtTime(64, now + 0.07);
+    thump.frequency.setValueAtTime(98, now);
+    thump.frequency.exponentialRampToValueAtTime(64, now + 0.075);
     thumpGain.gain.setValueAtTime(0.0001, now);
-    thumpGain.gain.linearRampToValueAtTime(0.075, now + 0.008);
-    thumpGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+    thumpGain.gain.linearRampToValueAtTime(0.048, now + 0.012);
+    thumpGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
     thump.connect(thumpGain);
     thumpGain.connect(ctx.destination);
     thump.start(now);
-    thump.stop(now + 0.095);
+    thump.stop(now + 0.1);
 
     // 2. Soft rounded tonal glass tap
     const tone = ctx.createOscillator();
     const toneGain = ctx.createGain();
     tone.type = 'sine';
-    tone.frequency.setValueAtTime(523.25, now);
-    tone.frequency.exponentialRampToValueAtTime(440, now + 0.06);
+    tone.frequency.setValueAtTime(493.88, now);
+    tone.frequency.exponentialRampToValueAtTime(440, now + 0.065);
     toneGain.gain.setValueAtTime(0.0001, now);
-    toneGain.gain.linearRampToValueAtTime(0.055, now + 0.006);
+    toneGain.gain.linearRampToValueAtTime(0.036, now + 0.01);
     toneGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.145);
     tone.connect(toneGain);
     toneGain.connect(ctx.destination);
@@ -210,95 +210,62 @@ export function playStepForward(): void {
   withUnlockedAudio((ctx) => {
     const now = ctx.currentTime;
 
-    // 1. Soft airy filtered whoosh
+    // 1. Barely-there warm tonal glide (C4 -> G4, no loud whoosh)
+    const tone = ctx.createOscillator();
+    const toneGain = ctx.createGain();
+    tone.type = 'sine';
+    tone.frequency.setValueAtTime(261.63, now);
+    tone.frequency.exponentialRampToValueAtTime(392.0, now + 0.24);
+    toneGain.gain.setValueAtTime(0.0001, now);
+    toneGain.gain.linearRampToValueAtTime(0.026, now + 0.08);
+    toneGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+    tone.connect(toneGain);
+    toneGain.connect(ctx.destination);
+    tone.start(now);
+    tone.stop(now + 0.36);
+
+    // 2. Whisper-soft airy shimmer breath
     const noise = ctx.createBufferSource();
     noise.buffer = getSoftNoiseBuffer(ctx);
     const band = ctx.createBiquadFilter();
     band.type = 'bandpass';
-    band.Q.setValueAtTime(1.4, now);
-    band.frequency.setValueAtTime(420, now);
-    band.frequency.exponentialRampToValueAtTime(1250, now + 0.30);
+    band.Q.setValueAtTime(1.0, now);
+    band.frequency.setValueAtTime(460, now);
+    band.frequency.exponentialRampToValueAtTime(980, now + 0.28);
 
     const noiseGain = ctx.createGain();
     noiseGain.gain.setValueAtTime(0.0001, now);
-    noiseGain.gain.linearRampToValueAtTime(0.032, now + 0.11);
-    noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+    noiseGain.gain.linearRampToValueAtTime(0.011, now + 0.11);
+    noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
 
     noise.connect(band);
     band.connect(noiseGain);
     noiseGain.connect(ctx.destination);
     noise.start(now);
-    noise.stop(now + 0.36);
-
-    // 2. Gentle tonal glide (D4 -> G4)
-    const tone = ctx.createOscillator();
-    const toneGain = ctx.createGain();
-    tone.type = 'sine';
-    tone.frequency.setValueAtTime(293.66, now);
-    tone.frequency.exponentialRampToValueAtTime(392.0, now + 0.24);
-    toneGain.gain.setValueAtTime(0.0001, now);
-    toneGain.gain.linearRampToValueAtTime(0.036, now + 0.08);
-    toneGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
-    tone.connect(toneGain);
-    toneGain.connect(ctx.destination);
-    tone.start(now);
-    tone.stop(now + 0.37);
-
-    // 3. Subtle bass movement
-    const bass = ctx.createOscillator();
-    const bassGain = ctx.createGain();
-    bass.type = 'sine';
-    bass.frequency.setValueAtTime(76, now);
-    bass.frequency.exponentialRampToValueAtTime(92, now + 0.28);
-    bassGain.gain.setValueAtTime(0.0001, now);
-    bassGain.gain.linearRampToValueAtTime(0.048, now + 0.1);
-    bassGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
-    bass.connect(bassGain);
-    bassGain.connect(ctx.destination);
-    bass.start(now);
-    bass.stop(now + 0.34);
+    noise.stop(now + 0.34);
   });
 }
 
 /**
- * D. Previous Question (~270ms)
- * Softened reversed whoosh with lower intensity than forward transition.
+ * D. Previous Question (~250ms)
+ * Softened gentle descending tonal glide with whisper-soft air.
  */
 export function playStepBack(): void {
   withUnlockedAudio((ctx) => {
     const now = ctx.currentTime;
 
-    const noise = ctx.createBufferSource();
-    noise.buffer = getSoftNoiseBuffer(ctx);
-    const band = ctx.createBiquadFilter();
-    band.type = 'bandpass';
-    band.Q.setValueAtTime(1.2, now);
-    band.frequency.setValueAtTime(980, now);
-    band.frequency.exponentialRampToValueAtTime(360, now + 0.25);
-
-    const noiseGain = ctx.createGain();
-    noiseGain.gain.setValueAtTime(0.0001, now);
-    noiseGain.gain.linearRampToValueAtTime(0.022, now + 0.08);
-    noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.27);
-
-    noise.connect(band);
-    band.connect(noiseGain);
-    noiseGain.connect(ctx.destination);
-    noise.start(now);
-    noise.stop(now + 0.29);
-
     const tone = ctx.createOscillator();
     const toneGain = ctx.createGain();
     tone.type = 'sine';
-    tone.frequency.setValueAtTime(349.23, now);
-    tone.frequency.exponentialRampToValueAtTime(261.63, now + 0.22);
+    tone.frequency.setValueAtTime(329.63, now);
+    tone.frequency.exponentialRampToValueAtTime(261.63, now + 0.21);
     toneGain.gain.setValueAtTime(0.0001, now);
-    toneGain.gain.linearRampToValueAtTime(0.025, now + 0.06);
-    toneGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.27);
+    toneGain.gain.linearRampToValueAtTime(0.02, now + 0.06);
+    toneGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
     tone.connect(toneGain);
     toneGain.connect(ctx.destination);
     tone.start(now);
-    tone.stop(now + 0.29);
+    tone.stop(now + 0.28);
   });
 }
 
