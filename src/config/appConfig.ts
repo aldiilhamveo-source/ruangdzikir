@@ -14,6 +14,31 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.145',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Bintang Halus Lebih Sedikit, Awan Naik Lebih Lembut & Orb Bulat Bersih Tanpa Blur',
+    category: 'Pembaruan',
+    changes: [
+      'Mengurangi jumlah titik bintang menjadi 8 bintang lembut yang tersebar renggang di area langit terbuka agar tampilan jauh lebih tenang dan tidak ramai',
+      'Memperhalus efek muncul dan pudar bintang dengan kurva animasi sinus lembut, jeda senyap saat menghilang sebelum berpindah posisi, gerak naik tipis yang harmonis, serta menghapus filter opacity agar bebas kedip atau patah-patah',
+      'Memperlambat dan memperpanjang jalur naik awan pastel latar agar terasa mengalir sangat halus dan damai ke atas',
+      'Mengembalikan karakter tengah sesi atur napas dan layar persiapan ke bentuk lingkaran bersih tanpa efek blur (tetap mempertahankan ekspresi bibir bulat "O" saat menghembus dan wajah ceria saat "Sudah siap?")'
+    ]
+  },
+  {
+    version: '3.144',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Bintang Titik Berkilau Acak, Awan Naik Halus, Orb Blur Bulat & Ekspresi Napas Ceria',
+    category: 'Pembaruan',
+    changes: [
+      'Mengganti ikon bintang 4 sudut menjadi titik cahaya bulat kecil bersinar yang berkelip perlahan dan berpindah muncul secara acak di area langit terbuka tanpa menutupi teks panduan, orb tengah, maupun tombol',
+      'Mengubah arah gerak awan pastel di latar sesi atur napas agar melayang naik secara perlahan, halus, dan tenang dengan transisi pudar lembut',
+      'Mengubah karakter tengah di dalam cincin halo sesi atur napas dan layar persiapan menjadi lingkaran cahaya lembut bergradasi blur murni (blurred blob) tanpa garis tepi keras',
+      'Menambahkan animasi bentuk bibir bulat "O" yang membuka dan menutup lembut seolah menghembuskan napas saat fase hembuskan napas berlangsung',
+      'Menghadirkan ekspresi wajah ceria (^ ^ dengan senyum lebar dan pipi merona lembut) saat masuk ke layar "Sudah siap?" untuk membantu mengangkat suasana hati sebelum berdoa'
+    ]
+  },
+  {
     version: '3.143',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Perombakan Total Mesin Audio VelvetAudioEngine (Hangat, Lush & Sinematik)',

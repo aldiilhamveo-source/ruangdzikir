@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { EmotionId } from '../../data/ruangHatiContextEngine';
@@ -72,19 +72,18 @@ interface SkyOrbTheme {
   cloudBottomColor: string;
   cloudAltTopColor: string;
   cloudAltBottomColor: string;
-  starColor: string;
-  starGlowColor: string;
-  starGlowPeakAlpha: number;
-  starOpacity: number;
+  starDotGradient: string;
   haloOuterFill: string;
   haloOuterOpacityBase: number;
   haloInnerFill: string;
   haloInnerOpacityBase: number;
-  orbCoreTopColor: string;
-  orbCoreMidColor: string;
-  orbCoreBottomColor: string;
-  orbCoreGlowColor: string;
   haloHighlightRing: string;
+  orbGradTop: string;
+  orbGradMid: string;
+  orbGradBottom: string;
+  orbHighlightColor: string;
+  orbRimStroke: string;
+  cheekColor: string;
   textPrimary: string;
   textSecondary: string;
   textMuted: string;
@@ -125,7 +124,7 @@ function useBreathingSkyTheme(mood: EmotionId | null, isDarkMode: boolean): SkyO
       '40%'
     );
 
-    // Minimalist drifting sky clouds harmonized gently with the sky palette
+    // Minimalist upward-drifting sky clouds harmonized gently with the sky palette
     const cloudTop = isDarkMode
       ? lerpRgb(mid, white, 0.18)
       : lerpRgb(white, lower, 0.1);
@@ -140,7 +139,7 @@ function useBreathingSkyTheme(mood: EmotionId | null, isDarkMode: boolean): SkyO
       ? lerpRgb(deepNight, lower, 0.18)
       : lerpRgb(white, crown, 0.18);
 
-    // Clean luminous circular orb & 2-layer concentric frosted halo rings (no blurry ears/puffs)
+    // 2-layer concentric frosted halo rings
     const haloOuterRgb = isDarkMode
       ? lerpRgb(crown, white, 0.2)
       : lerpRgb(white, crown, 0.42);
@@ -151,17 +150,30 @@ function useBreathingSkyTheme(mood: EmotionId | null, isDarkMode: boolean): SkyO
       ? lerpRgb(crown, white, 0.56)
       : white;
 
-    const orbCoreTop = isDarkMode
-      ? lerpRgb(crown, white, 0.3)
-      : lerpRgb(white, crown, 0.48);
-    const orbCoreMid = isDarkMode
-      ? lerpRgb(mid, crown, 0.55)
-      : lerpRgb(crown, mid, 0.35);
-    const orbCoreBottom = isDarkMode
-      ? lerpRgb(lower, mid, 0.42)
-      : lerpRgb(mid, lower, 0.28);
+    // Clean luminous circular orb gradient (zero blur, crisp smooth silhouette)
+    const orbCrown = isDarkMode ? lerpRgb(crown, white, 0.22) : lerpRgb(crown, white, 0.08);
+    const orbMid = isDarkMode ? mid : lerpRgb(mid, crown, 0.24);
+    const orbLower = isDarkMode ? lerpRgb(lower, mid, 0.36) : lower;
+    const orbPearl = isDarkMode
+      ? lerpRgb(crown, white, 0.54)
+      : lerpRgb(white, lower, 0.36);
 
-    const starGlowRgb = isDarkMode ? lerpRgb(white, crown, 0.25) : white;
+    // Delicate glowing pinpoint dot star (crisp tiny white dot + whisper-soft halo, no filter banding)
+    const starGlowRgb = isDarkMode ? lerpRgb(white, crown, 0.18) : white;
+    const starDotGradient = `radial-gradient(circle at 50% 50%, rgba(255,255,255,${
+      isDarkMode ? '0.94' : '0.96'
+    }) 0%, rgba(255,255,255,${isDarkMode ? '0.78' : '0.84'}) 14%, ${rgbaCss(
+      starGlowRgb,
+      isDarkMode ? 0.3 : 0.36
+    )} 32%, ${rgbaCss(starGlowRgb, isDarkMode ? 0.08 : 0.1)} 60%, ${rgbaCss(
+      starGlowRgb,
+      0
+    )} 100%)`;
+
+    // Rosy cheerful cheek tint when ready to pray
+    const cheekColor = isDarkMode
+      ? 'rgba(255, 198, 214, 0.42)'
+      : 'rgba(255, 180, 200, 0.46)';
 
     // High-legibility calm ink contrast tuned specifically to the dreamy sky backdrop
     const textPrimary = isDarkMode
@@ -177,23 +189,22 @@ function useBreathingSkyTheme(mood: EmotionId | null, isDarkMode: boolean): SkyO
     return {
       skyGradient,
       skyBreathGlow,
-      cloudTopColor: rgbaCss(cloudTop, isDarkMode ? 0.2 : 0.72),
-      cloudBottomColor: rgbaCss(cloudBottom, isDarkMode ? 0.04 : 0.28),
-      cloudAltTopColor: rgbaCss(cloudAltTop, isDarkMode ? 0.16 : 0.6),
-      cloudAltBottomColor: rgbaCss(cloudAltBottom, isDarkMode ? 0.02 : 0.18),
-      starColor: '#FFFFFF',
-      starGlowColor: rgbaCss(starGlowRgb, 1),
-      starGlowPeakAlpha: isDarkMode ? 0.72 : 0.85,
-      starOpacity: isDarkMode ? 0.92 : 0.95,
+      cloudTopColor: rgbaCss(cloudTop, isDarkMode ? 0.2 : 0.68),
+      cloudBottomColor: rgbaCss(cloudBottom, isDarkMode ? 0.02 : 0.18),
+      cloudAltTopColor: rgbaCss(cloudAltTop, isDarkMode ? 0.16 : 0.56),
+      cloudAltBottomColor: rgbaCss(cloudAltBottom, isDarkMode ? 0.01 : 0.12),
+      starDotGradient,
       haloOuterFill: rgbaCss(haloOuterRgb, 1),
-      haloOuterOpacityBase: isDarkMode ? 0.16 : 0.28,
+      haloOuterOpacityBase: isDarkMode ? 0.14 : 0.24,
       haloInnerFill: rgbaCss(haloInnerRgb, 1),
-      haloInnerOpacityBase: isDarkMode ? 0.28 : 0.44,
-      orbCoreTopColor: rgbaCss(orbCoreTop, isDarkMode ? 0.95 : 0.96),
-      orbCoreMidColor: rgbaCss(orbCoreMid, isDarkMode ? 0.9 : 0.92),
-      orbCoreBottomColor: rgbaCss(orbCoreBottom, isDarkMode ? 0.84 : 0.88),
-      orbCoreGlowColor: rgbaCss(isDarkMode ? crown : mid, isDarkMode ? 0.34 : 0.28),
-      haloHighlightRing: rgbaCss(haloHighlightRgb, isDarkMode ? 0.22 : 0.42),
+      haloInnerOpacityBase: isDarkMode ? 0.22 : 0.38,
+      haloHighlightRing: rgbaCss(haloHighlightRgb, isDarkMode ? 0.18 : 0.32),
+      orbGradTop: rgbaCss(orbCrown, 1),
+      orbGradMid: rgbaCss(orbMid, 1),
+      orbGradBottom: rgbaCss(orbLower, 1),
+      orbHighlightColor: rgbaCss(orbPearl, isDarkMode ? 0.44 : 0.58),
+      orbRimStroke: rgbaCss(white, isDarkMode ? 0.22 : 0.45),
+      cheekColor,
       textPrimary,
       textSecondary,
       textMuted,
@@ -202,32 +213,122 @@ function useBreathingSkyTheme(mood: EmotionId | null, isDarkMode: boolean): SkyO
 }
 
 /* ============================================================================
-   SHARED REFERENCE-INSPIRED SKY ATMOSPHERE:
-   Slow calm drifting pastel clouds + glowing softly-twinkling 4-point stars
-   (Positioned cleanly outside text headings & controls, zero filter: blur())
+   RANDOM GLOWING TINY DOT STARS (no 4-point sparkle icon!)
+   Each tiny dot fades in, glows softly, fades out, and picks a fresh random
+   open-sky coordinate while invisible so the sky truly twinkles organically.
    ============================================================================ */
 
-const SKY_SPARKLES: ReadonlyArray<{
-  left: string;
-  top: string;
+interface StarDotState {
+  left: number;
+  top: number;
   size: number;
-  delay: string;
-  duration: string;
+  duration: number;
+  delay: number;
   opacityScale: number;
-}> = [
-  // Side framing zones only — zero overlap with header title, cycle text, or skip button
-  { left: '9%', top: '28%', size: 17, delay: '0s', duration: '6.8s', opacityScale: 0.95 },
-  { left: '84%', top: '26%', size: 20, delay: '-2.6s', duration: '7.6s', opacityScale: 1.0 },
-  { left: '19%', top: '40%', size: 12, delay: '-4.1s', duration: '6.2s', opacityScale: 0.84 },
-  { left: '78%', top: '42%', size: 14, delay: '-1.5s', duration: '7.1s', opacityScale: 0.88 },
-  { left: '8%', top: '61%', size: 15, delay: '-3.3s', duration: '7.4s', opacityScale: 0.9 },
-  { left: '86%', top: '63%', size: 13, delay: '-5.2s', duration: '6.6s', opacityScale: 0.82 },
-  { left: '20%', top: '79%', size: 16, delay: '-0.9s', duration: '8.0s', opacityScale: 0.9 },
-  { left: '77%', top: '81%', size: 12, delay: '-4.8s', duration: '6.9s', opacityScale: 0.8 },
+}
+
+const STAR_DOT_COUNT = 8;
+
+const STAR_OPEN_SLOTS: ReadonlyArray<{ left: number; top: number }> = [
+  { left: 13, top: 18 },
+  { left: 86, top: 21 },
+  { left: 18, top: 34 },
+  { left: 83, top: 38 },
+  { left: 12, top: 61 },
+  { left: 88, top: 64 },
+  { left: 21, top: 78 },
+  { left: 79, top: 76 },
+  { left: 9, top: 47 },
+  { left: 91, top: 49 },
+  { left: 26, top: 27 },
+  { left: 75, top: 28 },
 ];
 
-const STAR_FOUR_POINT_PATH =
-  'M12 2.2C12.32 7.5 16.5 11.68 21.8 12C16.5 12.32 12.32 16.5 12 21.8C11.68 16.5 7.5 12.32 2.2 12C7.5 11.68 11.68 7.5 12 2.2Z';
+function pickOpenSkyCoordinate(exclude?: ReadonlyArray<{ left: number; top: number }>): {
+  left: number;
+  top: number;
+} {
+  // Shuffle gently around open sky anchor zones so stars never crowd or overlap text/orb/CTA
+  const base = STAR_OPEN_SLOTS[Math.floor(Math.random() * STAR_OPEN_SLOTS.length)];
+  const jitterLeft = base.left + (Math.random() - 0.5) * 6;
+  const jitterTop = base.top + (Math.random() - 0.5) * 5;
+  if (exclude && exclude.length > 0) {
+    const tooClose = exclude.some(
+      (p) => Math.hypot(p.left - jitterLeft, p.top - jitterTop) < 12
+    );
+    if (tooClose) {
+      const fallback = STAR_OPEN_SLOTS.find(
+        (s) => !exclude.some((p) => Math.hypot(p.left - s.left, p.top - s.top) < 12)
+      );
+      if (fallback) {
+        return {
+          left: fallback.left + (Math.random() - 0.5) * 3,
+          top: fallback.top + (Math.random() - 0.5) * 3,
+        };
+      }
+    }
+  }
+  return { left: jitterLeft, top: jitterTop };
+}
+
+function createInitialStarDots(): StarDotState[] {
+  const placed: StarDotState[] = [];
+  for (let idx = 0; idx < STAR_DOT_COUNT; idx++) {
+    const { left, top } = pickOpenSkyCoordinate(placed);
+    const size = 8 + (idx % 3) * 2.5; // delicate halo container 8–13px -> crisp pinpoint core ~1.5–2.2px
+    const duration = 7.4 + (idx % 4) * 1.35; // 7.4s–11.45s slow tranquil breathing cycle
+    const delay = -((idx * 2.7) % duration); // softly staggered at initial frame
+    placed.push({ left, top, size, duration, delay, opacityScale: 1 });
+  }
+  return placed;
+}
+
+const RandomGlowingStarDots: React.FC<{ sky: SkyOrbTheme }> = ({ sky }) => {
+  const [stars, setStars] = useState<StarDotState[]>(createInitialStarDots);
+
+  const handleStarCycle = useCallback((idx: number) => {
+    // Runs strictly at the invisible end of the cycle (opacity: 0 from 84% -> 100% and 0% -> 8%)
+    setStars((prev) => {
+      const others = prev.filter((_, i) => i !== idx);
+      const nextPos = pickOpenSkyCoordinate(others);
+      const next = prev.slice();
+      next[idx] = {
+        ...next[idx],
+        left: nextPos.left,
+        top: nextPos.top,
+      };
+      return next;
+    });
+  }, []);
+
+  return (
+    <div className="absolute inset-0 pointer-events-none select-none overflow-hidden">
+      {stars.map((star, idx) => (
+        <span
+          key={idx}
+          onAnimationIteration={() => handleStarCycle(idx)}
+          className="absolute rounded-full rh-star-twinkle pointer-events-none"
+          style={{
+            left: `${star.left.toFixed(1)}%`,
+            top: `${star.top.toFixed(1)}%`,
+            width: `${star.size.toFixed(1)}px`,
+            height: `${star.size.toFixed(1)}px`,
+            marginLeft: `${(-star.size / 2).toFixed(1)}px`,
+            marginTop: `${(-star.size / 2).toFixed(1)}px`,
+            backgroundImage: sky.starDotGradient,
+            animationDuration: `${star.duration.toFixed(2)}s`,
+            animationDelay: `${star.delay.toFixed(2)}s`,
+          }}
+        />
+      ))}
+    </div>
+  );
+};
+
+/* ============================================================================
+   SHARED SKY BACKDROP:
+   Theme-tinted sky gradient + upward-drifting smooth clouds + glowing dot stars
+   ============================================================================ */
 
 const BreathingSkyBackdrop: React.FC<{
   sky: SkyOrbTheme;
@@ -235,7 +336,6 @@ const BreathingSkyBackdrop: React.FC<{
 }> = ({ sky, glowRef }) => {
   const cloudGradA = useId();
   const cloudGradB = useId();
-  const starGlowGradId = useId();
 
   return (
     <div
@@ -256,7 +356,7 @@ const BreathingSkyBackdrop: React.FC<{
         }}
       />
 
-      {/* Minimalist layered sky clouds gliding slowly and serenely */}
+      {/* Minimalist pastel sky clouds drifting smoothly UPWARD with soft fade-in/out */}
       <svg
         viewBox="0 0 400 800"
         preserveAspectRatio="xMidYMid slice"
@@ -271,82 +371,49 @@ const BreathingSkyBackdrop: React.FC<{
             <stop offset="0%" stopColor={sky.cloudAltTopColor} />
             <stop offset="100%" stopColor={sky.cloudAltBottomColor} />
           </linearGradient>
-          <radialGradient id={starGlowGradId} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor={sky.starGlowColor} stopOpacity={sky.starGlowPeakAlpha} />
-            <stop
-              offset="34%"
-              stopColor={sky.starGlowColor}
-              stopOpacity={sky.starGlowPeakAlpha * 0.48}
-            />
-            <stop
-              offset="68%"
-              stopColor={sky.starGlowColor}
-              stopOpacity={sky.starGlowPeakAlpha * 0.14}
-            />
-            <stop offset="100%" stopColor={sky.starGlowColor} stopOpacity="0" />
-          </radialGradient>
         </defs>
 
-        {/* Upper-left soft puffy sky cloud */}
-        <g className="rh-sky-cloud-slow" opacity="0.92">
+        {/* Left rising soft cloud */}
+        <g className="rh-sky-cloud-slow" style={{ animationDelay: '-4s' }}>
           <path
-            d="M-24 198 H108 C118 198 124 191 124 182 C124 172 115 166 104 166 C102 150 88 139 71 139 C58 139 46 146 40 156 C35 153 29 152 22 152 C7 152 -6 162 -10 174 C-19 176 -26 182 -26 190 C-26 195 -25 198 -24 198 Z"
+            d="M-24 440 H108 C118 440 124 433 124 424 C124 414 115 408 104 408 C102 392 88 381 71 381 C58 381 46 388 40 398 C35 395 29 394 22 394 C7 394 -6 404 -10 416 C-19 418 -26 424 -26 432 C-26 437 -25 440 -24 440 Z"
             fill={`url(#${cloudGradA})`}
           />
         </g>
 
-        {/* Upper-right serene drifting sky cloud */}
-        <g className="rh-sky-cloud-alt" opacity="0.9">
+        {/* Right rising serene cloud */}
+        <g className="rh-sky-cloud-alt" style={{ animationDelay: '-11s' }}>
           <path
-            d="M276 238 H426 C436 238 442 230 442 221 C442 211 434 203 422 203 C418 184 402 172 382 172 C367 172 353 180 347 192 C341 189 334 188 327 188 C311 188 298 199 294 212 C283 213 274 220 274 228 C274 234 275 238 276 238 Z"
+            d="M276 470 H426 C436 470 442 462 442 453 C442 443 434 435 422 435 C418 416 402 404 382 404 C367 404 353 412 347 424 C341 421 334 420 327 420 C311 420 298 431 294 444 C283 445 274 452 274 460 C274 466 275 470 276 470 Z"
             fill={`url(#${cloudGradB})`}
           />
         </g>
 
-        {/* Lower-left calm horizon cloud */}
-        <g className="rh-sky-cloud-alt" opacity="0.86">
+        {/* Lower-left staggered rising cloud */}
+        <g className="rh-sky-cloud-alt" style={{ animationDelay: '-26s' }}>
           <path
-            d="M-36 656 H132 C143 656 150 648 150 638 C150 626 140 618 126 618 C122 598 104 584 82 584 C65 584 50 593 43 606 C36 602 28 600 20 600 C2 600 -12 612 -16 626 C-28 627 -38 635 -38 645 C-38 652 -37 656 -36 656 Z"
+            d="M-36 520 H132 C143 520 150 512 150 502 C150 490 140 482 126 482 C122 462 104 448 82 448 C65 448 50 457 43 470 C36 466 28 464 20 464 C2 464 -12 476 -16 490 C-28 491 -38 499 -38 509 C-38 516 -37 520 -36 520 Z"
             fill={`url(#${cloudGradB})`}
           />
         </g>
 
-        {/* Lower-right delicate horizon cloud */}
-        <g className="rh-sky-cloud-slow" opacity="0.84">
+        {/* Right staggered rising cloud */}
+        <g className="rh-sky-cloud-slow" style={{ animationDelay: '-20s' }}>
           <path
-            d="M286 710 H434 C444 710 450 702 450 693 C450 683 442 676 430 676 C427 658 411 646 392 646 C377 646 364 653 358 664 C352 661 346 660 339 660 C324 660 311 670 307 683 C296 684 285 691 285 700 C285 706 285 710 286 710 Z"
+            d="M286 550 H434 C444 550 450 542 450 533 C450 523 442 516 430 516 C427 498 411 486 392 486 C377 486 364 493 358 504 C352 501 346 500 339 500 C324 500 311 510 307 523 C296 524 285 531 285 540 C285 546 285 550 286 550 Z"
             fill={`url(#${cloudGradA})`}
           />
         </g>
       </svg>
 
-      {/* Softly glowing, slowly twinkling 4-point star sparkles (pure Gaussian radial glow — zero blur filter!) */}
-
-      {SKY_SPARKLES.map((star, idx) => (
-        <svg
-          key={idx}
-          viewBox="-4 -4 32 32"
-          className="absolute rh-star-twinkle pointer-events-none overflow-visible"
-          style={{
-            left: star.left,
-            top: star.top,
-            width: `${star.size + 14}px`,
-            height: `${star.size + 14}px`,
-            animationDelay: star.delay,
-            animationDuration: star.duration,
-            opacity: sky.starOpacity * star.opacityScale,
-          }}
-        >
-          <circle cx="12" cy="12" r="14" fill={`url(#${starGlowGradId})`} />
-          <path d={STAR_FOUR_POINT_PATH} fill={sky.starColor} />
-        </svg>
-      ))}
+      {/* Randomly appearing & softly twinkling glowing circular dot stars */}
+      <RandomGlowingStarDots sky={sky} />
     </div>
   );
 };
 
 /* ============================================================================
-   STAGE A: BREATHING OPENING CUE (ABA-ABA) — Clean Glowing Circle Orb (No Blur Puffs)
+   STAGE A: BREATHING OPENING CUE (ABA-ABA) — Circular Blurred-Blob Center Orb
    ============================================================================ */
 
 export interface RuangHatiBreathingIntroStageProps {
@@ -365,8 +432,8 @@ export const RuangHatiBreathingIntroStage: React.FC<RuangHatiBreathingIntroStage
   onSkip,
 }) => {
   const prefersReducedMotion = useReducedMotion();
-  const introCoreGradId = useId();
-  const introOuterGlowId = useId();
+  const introOrbGradId = useId();
+  const introOrbHighlightId = useId();
   const sky = useBreathingSkyTheme(mood, isDarkMode);
   const uiTokens = useMemo(() => getMoodUiTokens(mood, isDarkMode), [mood, isDarkMode]);
 
@@ -399,30 +466,29 @@ export const RuangHatiBreathingIntroStage: React.FC<RuangHatiBreathingIntroStage
           </p>
         </div>
 
-        {/* 2. Center Focal Anchor — Pure Clean Glowing Concentric Circle Orb & Calm Smile */}
+        {/* 2. Center Focal Anchor — Clean Crisp Circular Orb inside 2-Layer Frosted Halo Rings */}
         <div className="flex-1 flex flex-col items-center justify-center w-full min-h-[260px] py-2">
           <div
             className="relative flex items-center justify-center w-[280px] h-[280px] sm:w-[320px] sm:h-[320px] pointer-events-none select-none"
             aria-hidden="true"
           >
-            {/* Clean 2-layer frosted halo rings + luminous circular core orb (zero blurry cloud ears) */}
+            {/* Clean 2-layer frosted concentric halo rings + crisp smooth circular orb (zero blur) */}
             <svg
               viewBox="-220 -220 440 440"
-              className="absolute inset-0 w-full h-full overflow-visible pointer-events-none rh-mood-blob-breath"
+              className="w-full h-full overflow-visible pointer-events-none rh-mood-blob-breath"
             >
               <defs>
-                <radialGradient id={introOuterGlowId} cx="50%" cy="50%" r="50%">
-                  <stop offset="56%" stopColor={sky.orbCoreGlowColor} stopOpacity="0.65" />
-                  <stop offset="100%" stopColor={sky.orbCoreGlowColor} stopOpacity="0" />
-                </radialGradient>
-                <radialGradient id={introCoreGradId} cx="46%" cy="32%" r="72%">
-                  <stop offset="0%" stopColor={sky.orbCoreTopColor} />
-                  <stop offset="52%" stopColor={sky.orbCoreMidColor} />
-                  <stop offset="100%" stopColor={sky.orbCoreBottomColor} />
+                <linearGradient id={introOrbGradId} x1="25%" y1="10%" x2="75%" y2="90%">
+                  <stop offset="0%" stopColor={sky.orbGradTop} />
+                  <stop offset="52%" stopColor={sky.orbGradMid} />
+                  <stop offset="100%" stopColor={sky.orbGradBottom} />
+                </linearGradient>
+                <radialGradient id={introOrbHighlightId} cx="38%" cy="32%" r="60%">
+                  <stop offset="0%" stopColor={sky.orbHighlightColor} stopOpacity="1" />
+                  <stop offset="100%" stopColor={sky.orbHighlightColor} stopOpacity="0" />
                 </radialGradient>
               </defs>
 
-              <circle cx="0" cy="0" r="206" fill={`url(#${introOuterGlowId})`} />
               <circle
                 cx="0"
                 cy="0"
@@ -444,17 +510,24 @@ export const RuangHatiBreathingIntroStage: React.FC<RuangHatiBreathingIntroStage
                 fill="none"
                 stroke={sky.haloHighlightRing}
                 strokeWidth="1.25"
-                opacity="0.72"
+                opacity="0.7"
               />
-              <circle cx="0" cy="0" r="106" fill={`url(#${introCoreGradId})`} />
-            </svg>
 
-            {/* Calm peaceful closed-eye resting expression centered cleanly inside the circle */}
-            <svg
-              viewBox="0 0 200 200"
-              className="relative z-10 w-[56%] h-[56%] overflow-visible rh-mood-blob-breath"
-            >
+              {/* Clean crisp luminous circle character */}
+              <circle cx="0" cy="0" r="108" fill={`url(#${introOrbGradId})`} />
+              <circle cx="0" cy="0" r="108" fill={`url(#${introOrbHighlightId})`} />
+              <circle
+                cx="0"
+                cy="0"
+                r="107.4"
+                fill="none"
+                stroke={sky.orbRimStroke}
+                strokeWidth="1.2"
+              />
+
+              {/* Calm peaceful closed-eye resting expression */}
               <g
+                transform="translate(-100, -96) scale(1.0)"
                 stroke="#FFFFFF"
                 strokeWidth="5.4"
                 strokeLinecap="round"
@@ -509,8 +582,8 @@ export const RuangHatiBreathingIntroStage: React.FC<RuangHatiBreathingIntroStage
 
 /* ============================================================================
    STAGE B: ACTIVE GUIDED BREATHING
-   (Clean Glowing Concentric Circle Orb, Calm Expression, Slow Drifting Sky Clouds,
-    Glowing Twinkling 4-Point Stars & Reference-Matched Audio Engine)
+   (Circular Blurred-Blob Orb, Rising Clouds, Random Glowing Dot Stars,
+    Rounded "O" Exhale Mouth, Cheerful Ready Smile & VelvetAudioEngine Sync)
    ============================================================================ */
 
 export interface RuangHatiBreathingStageProps {
@@ -533,25 +606,27 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
   onProceed,
 }) => {
   const prefersReducedMotion = useReducedMotion();
-  const activeCoreGradId = useId();
-  const activeOuterGlowId = useId();
+  const activeOrbGradId = useId();
+  const activeOrbHighlightId = useId();
 
   const [breathPhase, setBreathPhase] = useState<BreathPhase>('countdown');
   const [countdownNum, setCountdownNum] = useState<number>(3);
   const [cycleNumber, setCycleNumber] = useState<number>(1);
   const [isReady, setIsReady] = useState<boolean>(false);
 
-  // Direct GPU-composited SVG/DOM refs for silky 60/120fps breathing with zero React re-renders
+  // Direct GPU-composited refs for buttery 60/120fps breathing & facial morphing
   const skyBreathGlowRef = useRef<HTMLDivElement | null>(null);
-  const outerGlowCircleRef = useRef<SVGCircleElement | null>(null);
   const haloOuterRef = useRef<SVGCircleElement | null>(null);
   const haloInnerRef = useRef<SVGCircleElement | null>(null);
   const haloStrokeRef = useRef<SVGCircleElement | null>(null);
-  const coreCircleRef = useRef<SVGCircleElement | null>(null);
+  const orbGroupRef = useRef<SVGGElement | null>(null);
   const faceGroupRef = useRef<SVGGElement | null>(null);
   const leftEyePathRef = useRef<SVGPathElement | null>(null);
   const rightEyePathRef = useRef<SVGPathElement | null>(null);
   const mouthPathRef = useRef<SVGPathElement | null>(null);
+  const exhaleMouthRef = useRef<SVGEllipseElement | null>(null);
+  const cheekLeftRef = useRef<SVGEllipseElement | null>(null);
+  const cheekRightRef = useRef<SVGEllipseElement | null>(null);
 
   const phaseRef = useRef<BreathPhase>('countdown');
   const countdownRef = useRef<number>(3);
@@ -593,19 +668,79 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
     onProceed();
   };
 
-  const applyCalmFace = (breath: number, mode: BreathPhase | 'ready') => {
-    const faceY = mode === 'ready' ? -1.5 : 2 - breath * 4.2;
+  const applyExpression = (
+    breath: number,
+    mode: BreathPhase | 'ready',
+    phaseProgress = 0,
+    readyBlend = 0
+  ) => {
+    if (mode === 'ready') {
+      // Smooth joyful mood-lifting cheerful expression (^ ^ happy eyes + wide warm smile + soft rosy cheeks!)
+      const b = Math.max(0, Math.min(1, readyBlend));
+      const faceY = -1.5 - Math.sin(b * Math.PI) * 2.5;
+      if (faceGroupRef.current) {
+        faceGroupRef.current.setAttribute('transform', `translate(0, ${faceY.toFixed(2)})`);
+      }
+
+      // Upturned joyful happy crescents: curve upward above baseline
+      const eyeEndY = 82.5;
+      const eyeCtrlY = 89 - b * 24; // 89 (resting) -> 65 (big cheerful ^ ^ eyes!)
+      if (leftEyePathRef.current) {
+        leftEyePathRef.current.setAttribute(
+          'd',
+          `M 67 ${eyeEndY.toFixed(1)} Q 78 ${eyeCtrlY.toFixed(1)} 89 ${eyeEndY.toFixed(1)}`
+        );
+      }
+      if (rightEyePathRef.current) {
+        rightEyePathRef.current.setAttribute(
+          'd',
+          `M 111 ${eyeEndY.toFixed(1)} Q 122 ${eyeCtrlY.toFixed(1)} 133 ${eyeEndY.toFixed(1)}`
+        );
+      }
+
+      // Big uplifting cheerful happy smile
+      if (mouthPathRef.current) {
+        const lx = 89 - b * 6;
+        const rx = 111 + b * 6;
+        const endY = 105 - b * 4;
+        const dipY = 112 + b * 14;
+        mouthPathRef.current.setAttribute('opacity', '0.98');
+        mouthPathRef.current.setAttribute(
+          'd',
+          `M ${lx.toFixed(1)} ${endY.toFixed(1)} C 92 ${dipY.toFixed(1)}, 108 ${dipY.toFixed(
+            1
+          )}, ${rx.toFixed(1)} ${endY.toFixed(1)}`
+        );
+      }
+
+      if (exhaleMouthRef.current) {
+        exhaleMouthRef.current.setAttribute('opacity', '0');
+      }
+
+      // Soft warm cheerful rosy cheeks
+      if (cheekLeftRef.current) {
+        cheekLeftRef.current.setAttribute('opacity', (b * 0.92).toFixed(3));
+      }
+      if (cheekRightRef.current) {
+        cheekRightRef.current.setAttribute('opacity', (b * 0.92).toFixed(3));
+      }
+      return;
+    }
+
+    // Hide rosy cheeks during calm breathing phases
+    if (cheekLeftRef.current) cheekLeftRef.current.setAttribute('opacity', '0');
+    if (cheekRightRef.current) cheekRightRef.current.setAttribute('opacity', '0');
+
+    const faceY = 2 - breath * 4.2;
     if (faceGroupRef.current) {
       faceGroupRef.current.setAttribute('transform', `translate(0, ${faceY.toFixed(2)})`);
     }
 
     const eyeCtrlY =
-      mode === 'ready'
-        ? 89
-        : mode === 'exhale'
-        ? 87.5 + (1 - breath) * 4.2
+      mode === 'exhale'
+        ? 87.5 + (1 - breath) * 4.0
         : 90.5 - breath * 3.0;
-    const eyeEndY = mode === 'ready' ? 81.5 : 82.8 - breath * 1.4;
+    const eyeEndY = 82.8 - breath * 1.4;
 
     if (leftEyePathRef.current) {
       leftEyePathRef.current.setAttribute(
@@ -620,33 +755,55 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
       );
     }
 
-    if (mouthPathRef.current) {
-      if (mode === 'ready') {
-        mouthPathRef.current.setAttribute('d', 'M 87 105 C 94 115, 106 115, 113 105');
-      } else if (mode === 'inhale') {
-        const w = 90 + breath * 2.2;
-        const r = 110 - breath * 2.2;
-        const dip = 112.2 - breath * 1.8;
-        mouthPathRef.current.setAttribute(
-          'd',
-          `M ${w.toFixed(1)} 106.5 C 96 ${dip.toFixed(1)}, 104 ${dip.toFixed(1)}, ${r.toFixed(
-            1
-          )} 106.5`
-        );
-      } else if (mode === 'pause') {
-        mouthPathRef.current.setAttribute('d', 'M 91.5 106.5 C 96.5 110.8, 103.5 110.8, 108.5 106.5');
-      } else if (mode === 'exhale') {
-        const w = 91.5 - (1 - breath) * 3.0;
-        const r = 108.5 + (1 - breath) * 3.0;
-        const dip = 110.8 + (1 - breath) * 3.2;
-        mouthPathRef.current.setAttribute(
-          'd',
-          `M ${w.toFixed(1)} 106.2 C 95.5 ${dip.toFixed(1)}, 104.5 ${dip.toFixed(1)}, ${r.toFixed(
-            1
-          )} 106.2`
-        );
-      } else {
-        mouthPathRef.current.setAttribute('d', 'M 89.5 106.2 C 95.5 112.4, 104.5 112.4, 110.5 106.2');
+    // Exhale: smooth rounded "O" mouth blowing gently out ("huuuuh...")
+    if (mode === 'exhale') {
+      // Smooth bell envelope: opens quickly over first 18%, holds round "O", softens closed in last 18%
+      const oShape = Math.sin(Math.min(1, Math.max(0, phaseProgress)) * Math.PI);
+      const oOpen = Math.pow(oShape, 0.55); // holds nicely rounded during exhale mid-phase
+      const rx = 2.5 + oOpen * 6.8; // 2.5 -> 9.3
+      const ry = 3.2 + oOpen * 8.4; // 3.2 -> 11.6
+
+      const smileOpacity = Math.max(0, 1 - oOpen * 2.2);
+      const oOpacity = Math.min(0.97, oOpen * 1.65);
+
+      if (mouthPathRef.current) {
+        mouthPathRef.current.setAttribute('opacity', smileOpacity.toFixed(3));
+        mouthPathRef.current.setAttribute('d', 'M 92 106.5 C 96 110.2, 104 110.2, 108 106.5');
+      }
+      if (exhaleMouthRef.current) {
+        exhaleMouthRef.current.setAttribute('cx', '100');
+        exhaleMouthRef.current.setAttribute('cy', (107.2 + oOpen * 1.2).toFixed(1));
+        exhaleMouthRef.current.setAttribute('rx', rx.toFixed(2));
+        exhaleMouthRef.current.setAttribute('ry', ry.toFixed(2));
+        exhaleMouthRef.current.setAttribute('opacity', oOpacity.toFixed(3));
+      }
+    } else {
+      if (exhaleMouthRef.current) {
+        exhaleMouthRef.current.setAttribute('opacity', '0');
+      }
+      if (mouthPathRef.current) {
+        mouthPathRef.current.setAttribute('opacity', '0.97');
+        if (mode === 'inhale') {
+          const w = 90 + breath * 2.0;
+          const r = 110 - breath * 2.0;
+          const dip = 112.2 - breath * 1.8;
+          mouthPathRef.current.setAttribute(
+            'd',
+            `M ${w.toFixed(1)} 106.5 C 96 ${dip.toFixed(1)}, 104 ${dip.toFixed(1)}, ${r.toFixed(
+              1
+            )} 106.5`
+          );
+        } else if (mode === 'pause') {
+          mouthPathRef.current.setAttribute(
+            'd',
+            'M 91.5 106.5 C 96.5 110.8, 103.5 110.8, 108.5 106.5'
+          );
+        } else {
+          mouthPathRef.current.setAttribute(
+            'd',
+            'M 89.5 106.2 C 95.5 112.4, 104.5 112.4, 110.5 106.2'
+          );
+        }
       }
     }
   };
@@ -655,16 +812,17 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
   const applyBreathVisuals = (
     breath: number,
     mode: BreathPhase | 'ready',
-    holdShimmer = 0
+    phaseProgress = 0,
+    holdShimmer = 0,
+    readyBlend = 0
   ) => {
-    const coreScale = 0.84 + breath * 0.28; // 0.84 -> 1.12 calm circular orb expansion
+    const orbScale = 0.84 + breath * 0.28; // 0.84 -> 1.12 calm circular expansion
     const innerRingScale = 0.86 + breath * 0.36 + holdShimmer * 0.015; // 0.86 -> 1.22
     const outerRingScale = 0.88 + breath * 0.44 + holdShimmer * 0.02; // 0.88 -> 1.32
-    const glowScale = 0.9 + breath * 0.42;
 
     const innerRingOpacity = sky.haloInnerOpacityBase * (0.86 + breath * 0.32);
     const outerRingOpacity = sky.haloOuterOpacityBase * (0.82 + breath * 0.42);
-    const strokeOpacity = mode === 'pause' ? 0.92 : 0.5 + breath * 0.32;
+    const strokeOpacity = mode === 'pause' ? 0.9 : 0.48 + breath * 0.32;
 
     if (skyBreathGlowRef.current) {
       skyBreathGlowRef.current.style.opacity = (0.34 + breath * 0.44).toFixed(3);
@@ -672,10 +830,6 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
         0.96 +
         breath * 0.1
       ).toFixed(4)})`;
-    }
-    if (outerGlowCircleRef.current) {
-      outerGlowCircleRef.current.setAttribute('transform', `scale(${glowScale.toFixed(4)})`);
-      outerGlowCircleRef.current.setAttribute('opacity', (0.55 + breath * 0.45).toFixed(3));
     }
     if (haloOuterRef.current) {
       haloOuterRef.current.setAttribute('transform', `scale(${outerRingScale.toFixed(4)})`);
@@ -689,11 +843,11 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
       haloStrokeRef.current.setAttribute('transform', `scale(${innerRingScale.toFixed(4)})`);
       haloStrokeRef.current.setAttribute('opacity', strokeOpacity.toFixed(3));
     }
-    if (coreCircleRef.current) {
-      coreCircleRef.current.setAttribute('transform', `scale(${coreScale.toFixed(4)})`);
+    if (orbGroupRef.current) {
+      orbGroupRef.current.setAttribute('transform', `scale(${orbScale.toFixed(4)})`);
     }
 
-    applyCalmFace(breath, mode);
+    applyExpression(breath, mode, phaseProgress, readyBlend);
   };
 
   useEffect(() => {
@@ -708,12 +862,12 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
     setIsReady(false);
 
     if (!isActive) {
-      applyBreathVisuals(0.16, 'countdown', 0);
+      applyBreathVisuals(0.16, 'countdown', 0, 0, 0);
       return;
     }
 
     if (prefersReducedMotion) {
-      applyBreathVisuals(0.5, 'countdown', 0);
+      applyBreathVisuals(0.5, 'countdown', 0, 0, 0);
 
       const startedAt = performance.now();
       const intervalId = window.setInterval(() => {
@@ -729,7 +883,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
         if (elapsed >= TOTAL_TIMELINE_MS) {
           readyRef.current = true;
           setIsReady(true);
-          applyCalmFace(0.5, 'ready');
+          applyBreathVisuals(0.52, 'ready', 1, 0, 1);
           window.clearInterval(intervalId);
           return;
         }
@@ -746,7 +900,12 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
         if (nextPhase !== phaseRef.current) {
           phaseRef.current = nextPhase;
           setBreathPhase(nextPhase);
-          applyCalmFace(nextPhase === 'exhale' ? 0.2 : 0.7, nextPhase);
+          applyExpression(
+            nextPhase === 'exhale' ? 0.3 : 0.7,
+            nextPhase,
+            nextPhase === 'exhale' ? 0.5 : 0,
+            0
+          );
         }
       }, 160);
 
@@ -755,7 +914,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
 
     let rafId = 0;
     const startedAt = performance.now();
-    applyBreathVisuals(0.16, 'countdown', 0);
+    applyBreathVisuals(0.16, 'countdown', 0, 0, 0);
 
     const tick = (now: number) => {
       const elapsed = now - startedAt;
@@ -763,7 +922,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
       if (elapsed < COUNTDOWN_TOTAL_MS) {
         const p = elapsed / COUNTDOWN_TOTAL_MS;
         const gatherBreath = 0.16 * (0.5 * (1 + Math.cos(Math.PI * p)));
-        applyBreathVisuals(gatherBreath, 'countdown', 0);
+        applyBreathVisuals(gatherBreath, 'countdown', p, 0, 0);
 
         const nextNum = Math.max(1, COUNTDOWN_STEPS - Math.floor(elapsed / COUNTDOWN_STEP_MS));
         if (nextNum !== countdownRef.current) {
@@ -795,7 +954,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
           breathLevel = 0.5 * (1 + Math.cos(Math.PI * phaseProgress));
         }
 
-        applyBreathVisuals(breathLevel, nextPhase, holdShimmer);
+        applyBreathVisuals(breathLevel, nextPhase, phaseProgress, holdShimmer, 0);
 
         if (nextCycle !== cycleRef.current) {
           cycleRef.current = nextCycle;
@@ -812,10 +971,12 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
           setIsReady(true);
         }
         const readyElapsed = now - (readyStartRef.current ?? now);
-        const settleProgress = Math.min(1, readyElapsed / 2200);
+        const readyBlendRaw = Math.min(1, readyElapsed / 680);
+        const readyBlend = 0.5 * (1 - Math.cos(Math.PI * readyBlendRaw));
+        const settleProgress = Math.min(1, readyElapsed / 1800);
         const settleEase = 0.5 * (1 - Math.cos(Math.PI * settleProgress));
-        const gentleIdle = 0.44 + 0.08 * Math.sin((readyElapsed / 5600) * Math.PI * 2);
-        applyBreathVisuals(settleEase * gentleIdle, 'ready', 0);
+        const gentleBounce = 0.5 + 0.08 * Math.sin((readyElapsed / 3800) * Math.PI * 2);
+        applyBreathVisuals(settleEase * gentleBounce, 'ready', 1, 0, readyBlend);
       }
 
       rafId = window.requestAnimationFrame(tick);
@@ -839,7 +1000,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
           paddingBottom: 'calc(24px + env(safe-area-inset-bottom, 0px))',
         }}
       >
-        {/* 1. Reference-Inspired Serene Top Cue (bold phase title + duration subtitle, transitioning to "Sudah siap?") */}
+        {/* 1. Serene Top Cue (bold phase title + duration subtitle, transitioning to cheerful "Sudah siap?") */}
         <div className="w-full max-w-md text-center min-h-[104px] flex flex-col items-center justify-center shrink-0">
           <AnimatePresence mode="wait" initial={false}>
             {isReady ? (
@@ -916,42 +1077,32 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
           </AnimatePresence>
         </div>
 
-        {/* 2. Center Focal Stage — Pure Clean Luminous Concentric Circle Orb & Calm Smile (Zero Blur Ears!) */}
+        {/* 2. Center Focal Stage — Clean Crisp Circular Orb inside 2-Layer Frosted Halo Rings */}
         <div className="flex-1 flex flex-col items-center justify-center w-full min-h-[268px] py-2">
           <div
             className="relative flex items-center justify-center w-[276px] h-[276px] sm:w-[316px] sm:h-[316px] pointer-events-none select-none"
             aria-hidden="true"
           >
-            {/* Clean 2-layer frosted halo circles + pure radial-gradient core circle */}
             <svg
               viewBox="-220 -220 440 440"
-              className="absolute inset-0 w-full h-full overflow-visible pointer-events-none"
+              className="w-full h-full overflow-visible pointer-events-none"
               style={{
                 WebkitBackfaceVisibility: 'hidden',
                 backfaceVisibility: 'hidden',
               }}
             >
               <defs>
-                <radialGradient id={activeOuterGlowId} cx="50%" cy="50%" r="50%">
-                  <stop offset="52%" stopColor={sky.orbCoreGlowColor} stopOpacity="0.68" />
-                  <stop offset="100%" stopColor={sky.orbCoreGlowColor} stopOpacity="0" />
-                </radialGradient>
-                <radialGradient id={activeCoreGradId} cx="46%" cy="32%" r="72%">
-                  <stop offset="0%" stopColor={sky.orbCoreTopColor} />
-                  <stop offset="52%" stopColor={sky.orbCoreMidColor} />
-                  <stop offset="100%" stopColor={sky.orbCoreBottomColor} />
+                <linearGradient id={activeOrbGradId} x1="25%" y1="10%" x2="75%" y2="90%">
+                  <stop offset="0%" stopColor={sky.orbGradTop} />
+                  <stop offset="52%" stopColor={sky.orbGradMid} />
+                  <stop offset="100%" stopColor={sky.orbGradBottom} />
+                </linearGradient>
+                <radialGradient id={activeOrbHighlightId} cx="38%" cy="32%" r="60%">
+                  <stop offset="0%" stopColor={sky.orbHighlightColor} stopOpacity="1" />
+                  <stop offset="100%" stopColor={sky.orbHighlightColor} stopOpacity="0" />
                 </radialGradient>
               </defs>
 
-              <circle
-                ref={outerGlowCircleRef}
-                cx="0"
-                cy="0"
-                r="204"
-                fill={`url(#${activeOuterGlowId})`}
-                opacity="0.55"
-                transform="scale(0.9)"
-              />
               <circle
                 ref={haloOuterRef}
                 cx="0"
@@ -978,40 +1129,76 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
                 fill="none"
                 stroke={sky.haloHighlightRing}
                 strokeWidth="1.25"
-                opacity="0.52"
+                opacity="0.48"
                 transform="scale(0.86)"
               />
-              <circle
-                ref={coreCircleRef}
-                cx="0"
-                cy="0"
-                r="106"
-                fill={`url(#${activeCoreGradId})`}
-                transform="scale(0.84)"
-              />
-            </svg>
 
-            {/* Calm, peaceful meditative expression centered cleanly inside the circular orb */}
-            <svg
-              viewBox="0 0 200 200"
-              className="relative z-10 w-[56%] h-[56%] overflow-visible"
-              style={{
-                WebkitBackfaceVisibility: 'hidden',
-                backfaceVisibility: 'hidden',
-              }}
-            >
-              <g
-                ref={faceGroupRef}
-                stroke="#FFFFFF"
-                strokeWidth="5.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-                opacity="0.97"
-              >
-                <path ref={leftEyePathRef} d="M 68 82.8 Q 78 90.5 88 82.8" />
-                <path ref={rightEyePathRef} d="M 112 82.8 Q 122 90.5 132 82.8" />
-                <path ref={mouthPathRef} d="M 89.5 106.2 C 95.5 112.4, 104.5 112.4, 110.5 106.2" />
+              {/* Crisp luminous smooth circular orb character (zero blur) */}
+              <g ref={orbGroupRef} transform="scale(0.84)">
+                <circle cx="0" cy="0" r="108" fill={`url(#${activeOrbGradId})`} />
+                <circle cx="0" cy="0" r="108" fill={`url(#${activeOrbHighlightId})`} />
+                <circle
+                  cx="0"
+                  cy="0"
+                  r="107.4"
+                  fill="none"
+                  stroke={sky.orbRimStroke}
+                  strokeWidth="1.2"
+                />
+
+                {/* Expressive Face centered cleanly inside orb: closed smile -> rounded "O" exhale -> cheerful ^ ^ ready */}
+                <g transform="translate(-100, -96)">
+                  <g ref={faceGroupRef}>
+                    {/* Soft rosy cheeks visible only during cheerful "Sudah siap?" expression */}
+                    <ellipse
+                      ref={cheekLeftRef}
+                      cx="63"
+                      cy="99"
+                      rx="11"
+                      ry="6.5"
+                      fill={sky.cheekColor}
+                      opacity="0"
+                    />
+                    <ellipse
+                      ref={cheekRightRef}
+                      cx="137"
+                      cy="99"
+                      rx="11"
+                      ry="6.5"
+                      fill={sky.cheekColor}
+                      opacity="0"
+                    />
+
+                    <g
+                      stroke="#FFFFFF"
+                      strokeWidth="5.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      fill="none"
+                      opacity="0.97"
+                    >
+                      <path ref={leftEyePathRef} d="M 68 82.8 Q 78 90.5 88 82.8" />
+                      <path ref={rightEyePathRef} d="M 112 82.8 Q 122 90.5 132 82.8" />
+                      <path
+                        ref={mouthPathRef}
+                        d="M 89.5 106.2 C 95.5 112.4, 104.5 112.4, 110.5 106.2"
+                      />
+                    </g>
+
+                    {/* Rounded "O" exhale blowing mouth */}
+                    <ellipse
+                      ref={exhaleMouthRef}
+                      cx="100"
+                      cy="108"
+                      rx="7"
+                      ry="9"
+                      fill="rgba(255, 255, 255, 0.16)"
+                      stroke="#FFFFFF"
+                      strokeWidth="4.6"
+                      opacity="0"
+                    />
+                  </g>
+                </g>
               </g>
             </svg>
           </div>

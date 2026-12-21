@@ -2062,47 +2062,71 @@ button, select, a, div {
   will-change: transform, opacity;
 }
 
-@keyframes rhSkyCloudDriftSlow {
-  0%, 100% {
-    transform: translate3d(-12px, 0px, 0);
+@keyframes rhSkyCloudRiseA {
+  0% {
+    transform: translate3d(-4px, 340px, 0);
+    opacity: 0;
   }
-  50% {
-    transform: translate3d(18px, -2px, 0);
+  20% {
+    opacity: 0.85;
+  }
+  76% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate3d(8px, -480px, 0);
+    opacity: 0;
   }
 }
 
-@keyframes rhSkyCloudDriftAlt {
-  0%, 100% {
-    transform: translate3d(14px, 0px, 0);
+@keyframes rhSkyCloudRiseB {
+  0% {
+    transform: translate3d(6px, 380px, 0);
+    opacity: 0;
   }
-  50% {
-    transform: translate3d(-16px, 2px, 0);
+  22% {
+    opacity: 0.78;
+  }
+  74% {
+    opacity: 0.74;
+  }
+  100% {
+    transform: translate3d(-6px, -510px, 0);
+    opacity: 0;
   }
 }
 
 @keyframes rhStarTwinkle {
-  0%, 100% {
-    opacity: 0.42;
-    transform: translate3d(0, 0, 0) scale(0.84);
+  0%, 8% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.55);
   }
-  50% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1.06);
+  42% {
+    opacity: 0.92;
+    transform: translate3d(0, -1px, 0) scale(1);
+  }
+  58% {
+    opacity: 0.88;
+    transform: translate3d(0, -3px, 0) scale(0.96);
+  }
+  84%, 100% {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0) scale(0.5);
   }
 }
 
 .rh-sky-cloud-slow {
-  animation: rhSkyCloudDriftSlow 24s ease-in-out infinite;
-  will-change: transform;
+  animation: rhSkyCloudRiseA 44s linear infinite;
+  will-change: transform, opacity;
 }
 
 .rh-sky-cloud-alt {
-  animation: rhSkyCloudDriftAlt 28s ease-in-out -7s infinite;
-  will-change: transform;
+  animation: rhSkyCloudRiseB 52s linear -18s infinite;
+  will-change: transform, opacity;
 }
 
 .rh-star-twinkle {
-  animation: rhStarTwinkle 6.8s ease-in-out infinite;
+  animation: rhStarTwinkle 7.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
   will-change: transform, opacity;
 }
 
