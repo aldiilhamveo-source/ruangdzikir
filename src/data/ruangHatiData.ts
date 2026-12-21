@@ -4,120 +4,89 @@
  * Optional repetition counts are explicitly distinguished from sourced Sunnah recommendations.
  */
 
-export type EmotionId =
-  | 'bahagia'
-  | 'sedih'
-  | 'cemas'
-  | 'lelah'
-  | 'ingin-tenang'
-  | 'gelisah'
-  | 'bersyukur'
-  | 'kesepian'
-  | 'butuh-semangat'
-  | 'kosong';
+import {
+  EmotionId,
+  NeedId,
+  IntentionId,
+  DurationMinutes,
+  CanonicalNeed,
+  CanonicalIntention,
+  RuangHatiAnswers,
+  RuangHatiChoice,
+  RuangHatiQuestion,
+  ContextualNeedChoice,
+  ContextualNeedQuestionConfig,
+  ContextualIntentionChoice,
+  ContextualIntentionQuestionConfig,
+  IntentionTemplateKey,
+  moodOptions,
+  needMappings,
+  intentionTemplates,
+  intentionMappings,
+  durationOptions,
+  TOTAL_QUESTION_STEPS,
+  isValidEmotion,
+  getNeedConfigForEmotion,
+  getNeedChoice,
+  getIntentionConfigForContext,
+  getIntentionChoice,
+  getContextualQuestion,
+  reconcileAnswersAfterChange,
+  getContextualAnswerLabel,
+  isNonSpecificIntention,
+  sanitizeSavedAnswers,
+} from './ruangHatiContextEngine';
 
-export type NeedId =
-  | 'menenangkan-pikiran'
-  | 'memohon-ampun'
-  | 'meminta-perlindungan'
-  | 'memohon-kemudahan'
-  | 'memperkuat-iman'
-  | 'bersyukur'
-  | 'menghadapi-kesulitan'
-  | 'mendekatkan-diri';
+export {
+  moodOptions,
+  needMappings,
+  intentionTemplates,
+  intentionMappings,
+  durationOptions,
+  TOTAL_QUESTION_STEPS,
+  isValidEmotion,
+  getNeedConfigForEmotion,
+  getNeedChoice,
+  getIntentionConfigForContext,
+  getIntentionChoice,
+  getContextualQuestion,
+  reconcileAnswersAfterChange,
+  getContextualAnswerLabel,
+  isNonSpecificIntention,
+  sanitizeSavedAnswers,
+};
 
-export type IntentionId =
-  | 'diri-sendiri'
-  | 'keluarga'
-  | 'orang-tua'
-  | 'seseorang'
-  | 'masa-depan'
-  | 'tidak-khusus';
+export type {
+  EmotionId,
+  NeedId,
+  IntentionId,
+  DurationMinutes,
+  CanonicalNeed,
+  CanonicalIntention,
+  RuangHatiAnswers,
+  RuangHatiChoice,
+  RuangHatiQuestion,
+  ContextualNeedChoice,
+  ContextualNeedQuestionConfig,
+  ContextualIntentionChoice,
+  ContextualIntentionQuestionConfig,
+  IntentionTemplateKey,
+};
 
-export type DurationMinutes = 3 | 5 | 10 | 15;
+export {
+  moodCompletionConfigs,
+  generateRuangHatiCompletion,
+  getCompletionAtmosphereForMood,
+} from './ruangHatiCompletionEngine';
 
-export interface RuangHatiAnswers {
-  emotion: EmotionId | null;
-  need: NeedId | null;
-  intention: IntentionId | null;
-  duration: DurationMinutes | null;
-}
-
-export interface RuangHatiChoice<T extends string | number> {
-  id: T;
-  label: string;
-}
-
-export interface RuangHatiQuestion {
-  step: 0 | 1 | 2 | 3;
-  field: keyof RuangHatiAnswers;
-  title: string;
-  subtitle: string;
-  choices: ReadonlyArray<RuangHatiChoice<string | number>>;
-}
-
-export const RUANG_HATI_QUESTIONS: ReadonlyArray<RuangHatiQuestion> = [
-  {
-    step: 0,
-    field: 'emotion',
-    title: 'Bagaimana keadaan hatimu hari ini?',
-    subtitle: 'Ceritakan sedikit tentang apa yang sedang kamu rasakan.',
-    choices: [
-      { id: 'bahagia', label: 'Bahagia' },
-      { id: 'sedih', label: 'Sedih' },
-      { id: 'cemas', label: 'Sedang cemas' },
-      { id: 'lelah', label: 'Lelah' },
-      { id: 'ingin-tenang', label: 'Ingin tenang' },
-      { id: 'gelisah', label: 'Merasa gelisah' },
-      { id: 'bersyukur', label: 'Bersyukur' },
-      { id: 'kesepian', label: 'Kesepian' },
-      { id: 'butuh-semangat', label: 'Butuh semangat' },
-      { id: 'kosong', label: 'Merasa kosong' },
-    ],
-  },
-  {
-    step: 1,
-    field: 'need',
-    title: 'Apa yang paling kamu butuhkan saat ini?',
-    subtitle: 'Pilih hal yang paling terasa dekat dengan kebutuhan hatimu.',
-    choices: [
-      { id: 'menenangkan-pikiran', label: 'Menenangkan pikiran' },
-      { id: 'memohon-ampun', label: 'Memohon ampun' },
-      { id: 'meminta-perlindungan', label: 'Meminta perlindungan' },
-      { id: 'memohon-kemudahan', label: 'Memohon kemudahan' },
-      { id: 'memperkuat-iman', label: 'Memperkuat iman' },
-      { id: 'bersyukur', label: 'Bersyukur' },
-      { id: 'menghadapi-kesulitan', label: 'Menghadapi kesulitan' },
-      { id: 'mendekatkan-diri', label: 'Mendekatkan diri kepada Allah' },
-    ],
-  },
-  {
-    step: 2,
-    field: 'intention',
-    title: 'Ada sesuatu yang ingin kamu panjatkan?',
-    subtitle: 'Arahkan niat doamu dengan tenang dan tulus.',
-    choices: [
-      { id: 'diri-sendiri', label: 'Untuk diri sendiri' },
-      { id: 'keluarga', label: 'Untuk keluarga' },
-      { id: 'orang-tua', label: 'Untuk orang tua' },
-      { id: 'seseorang', label: 'Untuk seseorang' },
-      { id: 'masa-depan', label: 'Untuk masa depan' },
-      { id: 'tidak-khusus', label: 'Tidak ada yang khusus' },
-    ],
-  },
-  {
-    step: 3,
-    field: 'duration',
-    title: 'Berapa waktu yang ingin kamu luangkan?',
-    subtitle: 'Rangkaian dzikir dan doa akan disesuaikan dengan waktumu.',
-    choices: [
-      { id: 3, label: '3 menit' },
-      { id: 5, label: '5 menit' },
-      { id: 10, label: '10 menit' },
-      { id: 15, label: '15 menit' },
-    ],
-  },
-];
+export type {
+  CompletionAudioProfile,
+  CompletionAtmosphere,
+  MoodCompletionConfig,
+  CompletedPracticeRef,
+  CompletionInput,
+  PersonalizedCompletion,
+} from './ruangHatiCompletionEngine';
 
 export interface WorshipPractice {
   id: string;
@@ -141,8 +110,8 @@ export interface WorshipPractice {
   reflectionNote: string;
   estimatedSeconds: number;
   emotions: EmotionId[];
-  needs: NeedId[];
-  intentions: IntentionId[];
+  needs: CanonicalNeed[];
+  intentions: CanonicalIntention[];
   priority: number;
 }
 
@@ -597,7 +566,7 @@ const EMOTION_COPY: Record<EmotionId, { title: string; intro: string }> = {
   },
 };
 
-const INTENTION_ADDON: Record<IntentionId, string> = {
+const INTENTION_ADDON: Record<CanonicalIntention, string> = {
   'diri-sendiri': 'Rangkaian ini juga diarahkan untuk kebaikan dan ketenangan dirimu sendiri.',
   keluarga: 'Di dalamnya turut disertakan doa khusus untuk kebaikan dan kehangatan keluargamu.',
   'orang-tua': 'Di dalamnya turut disertakan doa tulus untuk kesehatan, ampunan, dan keberkahan kedua orang tuamu.',
@@ -621,7 +590,7 @@ export interface PersonalizedGuide {
   };
 }
 
-const INTENTION_PRACTICE_MAP: Partial<Record<IntentionId, string>> = {
+const INTENTION_PRACTICE_MAP: Partial<Record<CanonicalIntention, string>> = {
   'orang-tua': 'doa-orang-tua',
   keluarga: 'doa-keluarga',
   seseorang: 'doa-untuk-seseorang',
@@ -636,25 +605,55 @@ const DURATION_TO_COUNT: Record<DurationMinutes, number> = {
 };
 
 /**
+ * Modular rule-based guide mapping table connecting contextual answers
+ * to verified local Quran & Sunnah practices.
+ */
+export const guideMappings = {
+  emotionCopy: EMOTION_COPY,
+  intentionFallbackNote: INTENTION_ADDON,
+  intentionPracticeMap: INTENTION_PRACTICE_MAP,
+  durationToCount: DURATION_TO_COUNT,
+  closingPracticeId: 'shalawat-penutup' as const,
+} as const;
+
+/**
  * Deterministic recommendation engine:
- * Scores curated verified local practices by emotion, need, and personal intention,
- * guarantees authentic intention-matched prayer inclusion, and fits the chosen duration.
+ * Considers all 4 answers (emotional state, contextual need, contextual personal intention,
+ * and available duration) to curate an authentic, verified local dzikir & doa sequence.
+ * Zero AI APIs, zero network calls, never dynamically generates religious text.
  */
 export function generateRuangHatiGuide(rawAnswers: RuangHatiAnswers): PersonalizedGuide {
-  const emotion: EmotionId = rawAnswers.emotion || 'ingin-tenang';
-  const need: NeedId = rawAnswers.need || 'menenangkan-pikiran';
-  const intention: IntentionId = rawAnswers.intention || 'diri-sendiri';
-  const duration: DurationMinutes = rawAnswers.duration || 5;
+  const emotion: EmotionId =
+    rawAnswers.emotion && isValidEmotion(rawAnswers.emotion) ? rawAnswers.emotion : 'ingin-tenang';
 
-  const targetCount = DURATION_TO_COUNT[duration];
-  const emotionMeta = EMOTION_COPY[emotion] || EMOTION_COPY['ingin-tenang'];
+  const needConfig = getNeedConfigForEmotion(emotion);
+  const needChoice = getNeedChoice(emotion, rawAnswers.need) || needConfig.choices[0];
+  const need: NeedId = needChoice.id;
 
-  // Deterministic scoring of every practice
+  const intentionConfig = getIntentionConfigForContext(emotion, need);
+  const intentionChoice =
+    getIntentionChoice(emotion, need, rawAnswers.intention) || intentionConfig.choices[0];
+  const intention: IntentionId = intentionChoice.id;
+
+  const duration: DurationMinutes =
+    rawAnswers.duration && DURATION_TO_COUNT[rawAnswers.duration] ? rawAnswers.duration : 5;
+
+  const targetCount = guideMappings.durationToCount[duration];
+  const emotionMeta = guideMappings.emotionCopy[emotion] || guideMappings.emotionCopy['ingin-tenang'];
+
+  const [primaryNeed, secondaryNeed] = needChoice.canonicalNeeds;
+  const canonicalIntention: CanonicalIntention = intentionChoice.canonicalIntention;
+  const guaranteedPracticeId =
+    intentionChoice.guaranteedPracticeId || guideMappings.intentionPracticeMap[canonicalIntention];
+
+  // Deterministic multi-factor scoring across all 4 contextual dimensions
   const scored = RUANG_HATI_PRACTICES.map((practice) => {
     let score = 0;
     if (practice.emotions.includes(emotion)) score += 5;
-    if (practice.needs.includes(need)) score += 7;
-    if (practice.intentions.includes(intention)) score += 4;
+    if (primaryNeed && practice.needs.includes(primaryNeed)) score += 7;
+    if (secondaryNeed && practice.needs.includes(secondaryNeed)) score += 4;
+    if (practice.intentions.includes(canonicalIntention)) score += 4;
+    if (guaranteedPracticeId && practice.id === guaranteedPracticeId) score += 10;
     return { practice, score };
   }).sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
@@ -673,45 +672,49 @@ export function generateRuangHatiGuide(rawAnswers: RuangHatiAnswers): Personaliz
     }
   };
 
-  // 1. Opening anchor: Gentle istighfar or syukur tahmid based on mood/need
-  if (emotion === 'bahagia' || emotion === 'bersyukur' || need === 'bersyukur') {
-    addById('tahmid-syukur');
-  } else if (need === 'memohon-ampun') {
-    addById('sayyidul-istighfar');
-  } else {
-    addById('istighfar-pembuka');
-  }
+  const isUnrelatedIntentionOnlyPractice = (practiceId: string): boolean => {
+    if (practiceId === guaranteedPracticeId) return false;
+    return (
+      (practiceId === 'doa-orang-tua' && canonicalIntention !== 'orang-tua') ||
+      (practiceId === 'doa-keluarga' && canonicalIntention !== 'keluarga') ||
+      (practiceId === 'doa-untuk-seseorang' && canonicalIntention !== 'seseorang')
+    );
+  };
 
-  // 2. Reserve slot for intention-specific prayer if applicable
-  const intentionPracticeId = INTENTION_PRACTICE_MAP[intention];
-  const closingPracticeId = 'shalawat-penutup';
-  const reservedTailCount = (intentionPracticeId ? 1 : 0) + (duration >= 10 ? 1 : 0);
+  // 1. Opening anchor tailored to emotional state & contextual need
+  const openingId =
+    needChoice.preferredOpening ||
+    (emotion === 'bahagia' || emotion === 'bersyukur' || primaryNeed === 'bersyukur'
+      ? 'tahmid-syukur'
+      : primaryNeed === 'memohon-ampun'
+      ? 'sayyidul-istighfar'
+      : 'istighfar-pembuka');
+  addById(openingId);
+
+  // 2. Reserve tail slots for intention-matched prayer and closing shalawat (when applicable)
+  const needsTailIntentionSlot = Boolean(guaranteedPracticeId && !usedIds.has(guaranteedPracticeId));
+  const closingPracticeId = guideMappings.closingPracticeId;
+  const needsClosingSlot = duration >= 10 && closingPracticeId !== guaranteedPracticeId;
+  const reservedTailCount = (needsTailIntentionSlot ? 1 : 0) + (needsClosingSlot ? 1 : 0);
   const coreSlots = Math.max(1, targetCount - selected.length - reservedTailCount);
 
   // 3. Fill core practices strictly by deterministic top score
   for (const { practice } of scored) {
     if (selected.length >= 1 + coreSlots) break;
     if (usedIds.has(practice.id)) continue;
-    if (practice.id === intentionPracticeId || practice.id === closingPracticeId) continue;
-    // Skip unrelated intention-only prayers unless chosen
-    if (
-      (practice.id === 'doa-orang-tua' && intention !== 'orang-tua') ||
-      (practice.id === 'doa-keluarga' && intention !== 'keluarga') ||
-      (practice.id === 'doa-untuk-seseorang' && intention !== 'seseorang')
-    ) {
-      continue;
-    }
+    if (practice.id === guaranteedPracticeId || practice.id === closingPracticeId) continue;
+    if (isUnrelatedIntentionOnlyPractice(practice.id)) continue;
     selected.push(practice);
     usedIds.add(practice.id);
   }
 
-  // 4. Add intention-specific prayer near the end
-  if (intentionPracticeId && selected.length < targetCount) {
-    addById(intentionPracticeId);
+  // 4. Insert contextual intention-matched practice near the end
+  if (needsTailIntentionSlot && guaranteedPracticeId && selected.length < targetCount) {
+    addById(guaranteedPracticeId);
   }
 
-  // 5. Add calm shalawat closing for longer durations (10 / 15 min) or fill remaining slots
-  if (duration >= 10 && selected.length < targetCount) {
+  // 5. Add calm shalawat closing for longer durations (10 / 15 min)
+  if (needsClosingSlot && selected.length < targetCount) {
     addById(closingPracticeId);
   }
 
@@ -719,31 +722,33 @@ export function generateRuangHatiGuide(rawAnswers: RuangHatiAnswers): Personaliz
   for (const { practice } of scored) {
     if (selected.length >= targetCount) break;
     if (usedIds.has(practice.id)) continue;
-    if (
-      (practice.id === 'doa-orang-tua' && intention !== 'orang-tua') ||
-      (practice.id === 'doa-keluarga' && intention !== 'keluarga') ||
-      (practice.id === 'doa-untuk-seseorang' && intention !== 'seseorang')
-    ) {
-      continue;
-    }
+    if (isUnrelatedIntentionOnlyPractice(practice.id)) continue;
     selected.push(practice);
     usedIds.add(practice.id);
   }
 
+  const contextualDescription = needChoice.summaryFocus
+    ? `${emotionMeta.intro} Rangkaian ini difokuskan untuk ${needChoice.summaryFocus}.`
+    : emotionMeta.intro;
+
+  const contextualIntentionNote =
+    intentionChoice.intentionNote || guideMappings.intentionFallbackNote[canonicalIntention];
+
   return {
     id: `${emotion}_${need}_${intention}_${duration}`,
     title: emotionMeta.title,
-    description: emotionMeta.intro,
-    intentionNote: INTENTION_ADDON[intention],
+    description: contextualDescription,
+    intentionNote: contextualIntentionNote,
     estimatedMinutes: duration,
     practices: selected.slice(0, targetCount),
     answers: { emotion, need, intention, duration },
   };
 }
 
-export function getAnswerLabel(field: keyof RuangHatiAnswers, value: string | number | null): string {
-  if (value === null) return '';
-  const q = RUANG_HATI_QUESTIONS.find((item) => item.field === field);
-  const choice = q?.choices.find((c) => c.id === value);
-  return choice ? choice.label : String(value);
+export function getAnswerLabel(
+  field: keyof RuangHatiAnswers,
+  value: string | number | null,
+  contextAnswers?: Partial<RuangHatiAnswers>
+): string {
+  return getContextualAnswerLabel(field, value, contextAnswers);
 }

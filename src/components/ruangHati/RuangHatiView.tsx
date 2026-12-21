@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ChevronLeft,
@@ -12,19 +12,21 @@ import {
   Play,
   RotateCcw,
   Check,
-  Sparkles,
+  Compass,
 } from 'lucide-react';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import {
-  RUANG_HATI_QUESTIONS,
+  TOTAL_QUESTION_STEPS,
   RuangHatiAnswers,
   PersonalizedGuide,
   generateRuangHatiGuide,
+  generateRuangHatiCompletion,
+  getCompletionAtmosphereForMood,
   getAnswerLabel,
-  EmotionId,
-  NeedId,
-  IntentionId,
-  DurationMinutes,
+  getContextualQuestion,
+  reconcileAnswersAfterChange,
+  isNonSpecificIntention,
+  sanitizeSavedAnswers,
 } from '../../data/ruangHatiData';
 import {
   getRuangHatiSoundEnabled,
@@ -36,8 +38,10 @@ import {
   playGeneratingSwell,
   playGuideReveal,
   playGuideTap,
+  playCompletionClosing,
 } from '../../utils/ruangHatiAudio';
 import { RuangHatiAurora, AuroraPhase } from './RuangHatiAurora';
+import { RuangHatiQuestionStage } from './RuangHatiQuestionStage';
 
 type ScreenPhase = 'questions' | 'generating' | 'result' | 'guided' | 'complete';
 
@@ -73,8 +77,12 @@ export default function RuangHatiView({
 
   const [phase, setPhase] = useState<ScreenPhase>('questions');
   const [questionStep, setQuestionStep] = useState<number>(0);
+  const [questionVisitId, setQuestionVisitId] = useState<number>(0);
   const [direction, setDirection] = useState<1 | -1>(1);
   const [answers, setAnswers] = useState<RuangHatiAnswers>(EMPTY_ANSWERS);
+  const [justSelected, setJustSelected] = useState<{ visitId: number; id: string | number } | null>(
+    null
+  );
   const [guide, setGuide] = useState<PersonalizedGuide | null>(null);
 
   // Guided Worship Mode states
@@ -119,20 +127,20 @@ export default function RuangHatiView({
     playChoiceSelect();
     clearTimers();
 
-    const nextAnswers: RuangHatiAnswers = {
-      ...answers,
-      [field]: value as EmotionId & NeedId & IntentionId & DurationMinutes,
-    };
+    // Deterministically update & reconcile downstream answers if an earlier answer changed
+    const nextAnswers = reconcileAnswersAfterChange(answers, field, value);
     setAnswers(nextAnswers);
+    setJustSelected({ visitId: questionVisitId, id: value });
 
-    const isLastQuestion = questionStep >= RUANG_HATI_QUESTIONS.length - 1;
+    const isLastQuestion = questionStep >= TOTAL_QUESTION_STEPS - 1;
 
     if (!isLastQuestion) {
       advanceTimerRef.current = window.setTimeout(() => {
         setDirection(1);
-        setQuestionStep((prev) => Math.min(RUANG_HATI_QUESTIONS.length - 1, prev + 1));
+        setQuestionStep((prev) => Math.min(TOTAL_QUESTION_STEPS - 1, prev + 1));
+        setQuestionVisitId((v) => v + 1);
         playStepForward();
-      }, 220);
+      }, 260);
     } else {
       // Signature Generating Experience
       advanceTimerRef.current = window.setTimeout(() => {
@@ -145,7 +153,7 @@ export default function RuangHatiView({
         playGeneratingSwell();
 
         setSavedSession({
-          answers: nextAnswers,
+          answers: builtGuide.answers,
           guidedStep: 0,
           practiceCounts: {},
           updatedAt: Date.now(),
@@ -155,16 +163,18 @@ export default function RuangHatiView({
           setPhase('result');
           playGuideReveal();
         }, 2100);
-      }, 240);
+      }, 280);
     }
   };
 
   const handlePreviousQuestion = () => {
     unlockRuangHatiAudio();
     clearTimers();
+    setJustSelected(null);
     if (questionStep > 0) {
       setDirection(-1);
       setQuestionStep((prev) => prev - 1);
+      setQuestionVisitId((v) => v + 1);
       playStepBack();
     } else {
       onClose();
@@ -174,6 +184,7 @@ export default function RuangHatiView({
   const handleBackControl = () => {
     unlockRuangHatiAudio();
     clearTimers();
+    setJustSelected(null);
 
     if (phase === 'questions') {
       handlePreviousQuestion();
@@ -181,14 +192,16 @@ export default function RuangHatiView({
     }
     if (phase === 'generating') {
       setPhase('questions');
-      setQuestionStep(RUANG_HATI_QUESTIONS.length - 1);
+      setQuestionStep(TOTAL_QUESTION_STEPS - 1);
+      setQuestionVisitId((v) => v + 1);
       playStepBack();
       return;
     }
     if (phase === 'result') {
       setDirection(-1);
       setPhase('questions');
-      setQuestionStep(RUANG_HATI_QUESTIONS.length - 1);
+      setQuestionStep(TOTAL_QUESTION_STEPS - 1);
+      setQuestionVisitId((v) => v + 1);
       playStepBack();
       return;
     }
@@ -204,12 +217,15 @@ export default function RuangHatiView({
     }
   };
 
+  const validSavedAnswers = sanitizeSavedAnswers(savedSession?.answers);
+
   const handleResumeSavedGuide = () => {
-    if (!savedSession) return;
+    if (!savedSession || !validSavedAnswers) return;
     unlockRuangHatiAudio();
     playChoiceSelect();
-    const restored = generateRuangHatiGuide(savedSession.answers);
-    setAnswers(savedSession.answers);
+    setJustSelected(null);
+    const restored = generateRuangHatiGuide(validSavedAnswers);
+    setAnswers(validSavedAnswers);
     setGuide(restored);
     setGuidedIndex(Math.min(savedSession.guidedStep || 0, Math.max(0, restored.practices.length - 1)));
     setPracticeCounts(savedSession.practiceCounts || {});
@@ -230,8 +246,10 @@ export default function RuangHatiView({
     unlockRuangHatiAudio();
     playStepBack();
     clearTimers();
+    setJustSelected(null);
     setDirection(-1);
     setQuestionStep(0);
+    setQuestionVisitId((v) => v + 1);
     setAnswers(EMPTY_ANSWERS);
     setGuide(null);
     setGuidedIndex(0);
@@ -285,7 +303,8 @@ export default function RuangHatiView({
     } else {
       persistGuidedProgress(0, {});
       setPhase('complete');
-      playGuideReveal();
+      const closingAtmo = getCompletionAtmosphereForMood(guide.answers.emotion);
+      playCompletionClosing(closingAtmo.audioProfile);
     }
   };
 
@@ -324,11 +343,26 @@ export default function RuangHatiView({
   const auroraPhase: AuroraPhase =
     phase === 'generating'
       ? 'generating'
+      : phase === 'complete'
+      ? 'complete'
       : phase === 'questions'
       ? 'ambient'
       : 'calm';
 
-  const currentQuestion = RUANG_HATI_QUESTIONS[questionStep];
+  const activeMood = guide?.answers.emotion ?? answers.emotion ?? null;
+
+  const completion = useMemo(() => {
+    if (!guide) return null;
+    return generateRuangHatiCompletion({
+      emotion: guide.answers.emotion,
+      need: guide.answers.need,
+      intention: guide.answers.intention,
+      duration: guide.estimatedMinutes,
+      practices: guide.practices,
+    });
+  }, [guide]);
+
+  const currentQuestion = getContextualQuestion(questionStep, answers);
   const currentPractice = guide ? guide.practices[guidedIndex] : null;
   const currentPracticeCount = currentPractice ? practiceCounts[currentPractice.id] || 0 : 0;
 
@@ -352,7 +386,12 @@ export default function RuangHatiView({
       }}
     >
       {/* Atmospheric Bottom Aurora Background */}
-      <RuangHatiAurora phase={auroraPhase} isDarkMode={isDarkMode} themeColor={themeColor} />
+      <RuangHatiAurora
+        phase={auroraPhase}
+        isDarkMode={isDarkMode}
+        themeColor={themeColor}
+        mood={activeMood}
+      />
 
       {/* Minimal Top Floating Bar */}
       <header
@@ -387,16 +426,16 @@ export default function RuangHatiView({
               className="flex items-center gap-1.5"
               role="progressbar"
               aria-valuemin={1}
-              aria-valuemax={RUANG_HATI_QUESTIONS.length}
+              aria-valuemax={TOTAL_QUESTION_STEPS}
               aria-valuenow={questionStep + 1}
-              aria-label={`Langkah ${questionStep + 1} dari ${RUANG_HATI_QUESTIONS.length}`}
+              aria-label={`Langkah ${questionStep + 1} dari ${TOTAL_QUESTION_STEPS}`}
             >
-              {RUANG_HATI_QUESTIONS.map((q) => {
-                const isDone = q.step < questionStep;
-                const isCurrent = q.step === questionStep;
+              {Array.from({ length: TOTAL_QUESTION_STEPS }, (_, stepIdx) => {
+                const isDone = stepIdx < questionStep;
+                const isCurrent = stepIdx === questionStep;
                 return (
                   <span
-                    key={q.field}
+                    key={stepIdx}
                     className="h-1 rounded-full transition-all duration-300"
                     style={{
                       width: isCurrent ? '24px' : '8px',
@@ -479,105 +518,24 @@ export default function RuangHatiView({
       <div className="relative z-20 flex-1 min-h-0 w-full flex flex-col overflow-hidden">
         <AnimatePresence mode="wait">
           {/* ================================================================
-              STAGE 1: STEP-BY-STEP PERSONALIZATION WITH FLOATING CHOICE CHIPS
+              STAGE 1: STEP-BY-STEP PERSONALIZATION WITH STAGGERED ENTRANCE
              ================================================================ */}
           {phase === 'questions' && currentQuestion && (
-            <motion.div
-              key={`q-${currentQuestion.step}`}
-              initial={{ opacity: 0, y: direction > 0 ? 18 : -14 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: direction > 0 ? -14 : 18 }}
-              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-              className="flex-1 overflow-y-auto scrollbar-none px-6 sm:px-8 flex flex-col justify-start md:justify-center w-full max-w-2xl mx-auto"
-              style={{
-                paddingTop: 'clamp(28px, 8vh, 84px)',
-                paddingBottom: 'calc(44px + env(safe-area-inset-bottom, 0px))',
-              }}
-            >
-              {/* Oversized Editorial Prompt */}
-              <div className="text-left max-w-xl mb-8 sm:mb-10">
-                <h1
-                  className="text-[30px] sm:text-[36px] md:text-[40px] font-extrabold tracking-[-0.025em] leading-[1.16]"
-                  style={{ color: 'var(--text-primary)' }}
-                >
-                  {currentQuestion.title}
-                </h1>
-                <p
-                  className="text-[14.5px] sm:text-[15.5px] font-medium leading-relaxed mt-3.5"
-                  style={{ color: 'var(--text-secondary)' }}
-                >
-                  {currentQuestion.subtitle}
-                </p>
-              </div>
-
-              {/* Natural-Width Left-Aligned Floating Choice Chips */}
-              <div
-                className="flex flex-wrap justify-start items-start gap-2.5 sm:gap-3 w-full text-left"
-                role="radiogroup"
-                aria-label={currentQuestion.title}
-              >
-                {currentQuestion.choices.map((choice) => {
-                  const selectedValue = answers[currentQuestion.field];
-                  const isSelected = selectedValue === choice.id;
-                  return (
-                    <button
-                      key={String(choice.id)}
-                      type="button"
-                      role="radio"
-                      aria-checked={isSelected}
-                      onClick={() => handleSelectChoice(currentQuestion.field, choice.id)}
-                      className="inline-flex w-auto max-w-full items-center justify-start px-4.5 py-2.5 min-h-[44px] rounded-full text-[14px] sm:text-[14.5px] font-semibold tracking-tight transition-all duration-200 active:scale-[0.96] cursor-pointer text-left"
-                      style={
-                        isSelected
-                          ? {
-                              background: 'var(--primary-gradient)',
-                              color: '#ffffff',
-                              boxShadow: '0 8px 22px -6px var(--primary-glow)',
-                            }
-                          : {
-                              background: isDarkMode
-                                ? 'rgba(255, 255, 255, 0.08)'
-                                : 'rgba(255, 255, 255, 0.80)',
-                              color: 'var(--text-primary)',
-                              boxShadow: isDarkMode
-                                ? 'inset 0 1px 0 rgba(255, 255, 255, 0.08)'
-                                : '0 2px 10px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9)',
-                            }
-                      }
-                    >
-                      <span>{choice.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Subtle Previous Step Control / Resume Previous Session */}
-              <div className="mt-10 flex items-center justify-between gap-4 flex-wrap">
-                {questionStep > 0 ? (
-                  <button
-                    type="button"
-                    onClick={handlePreviousQuestion}
-                    className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold transition-opacity hover:opacity-80 cursor-pointer py-1.5"
-                    style={{ color: 'var(--text-secondary)' }}
-                  >
-                    <ChevronLeft className="w-4 h-4" strokeWidth={2.2} />
-                    <span>Pertanyaan sebelumnya</span>
-                  </button>
-                ) : savedSession ? (
-                  <button
-                    type="button"
-                    onClick={handleResumeSavedGuide}
-                    className="inline-flex items-center gap-2 text-[12.5px] font-semibold transition-opacity hover:opacity-85 cursor-pointer py-1.5"
-                    style={{ color: 'var(--text-accent)' }}
-                  >
-                    <Sparkles className="w-3.5 h-3.5" strokeWidth={2.1} />
-                    <span>Buka panduan terakhirmu</span>
-                  </button>
-                ) : (
-                  <span />
-                )}
-              </div>
-            </motion.div>
+            <RuangHatiQuestionStage
+              key={`q-${currentQuestion.step}-${questionVisitId}-${currentQuestion.title}`}
+              question={currentQuestion}
+              selectedValue={answers[currentQuestion.field]}
+              justSelectedId={
+                justSelected && justSelected.visitId === questionVisitId ? justSelected.id : null
+              }
+              direction={direction}
+              isDarkMode={isDarkMode}
+              questionStep={questionStep}
+              hasSavedGuide={Boolean(validSavedAnswers)}
+              onSelectChoice={handleSelectChoice}
+              onPreviousQuestion={handlePreviousQuestion}
+              onResumeSavedGuide={handleResumeSavedGuide}
+            />
           )}
 
           {/* ================================================================
@@ -687,10 +645,14 @@ export default function RuangHatiView({
                   {/* Subtle Context Reflection Tags */}
                   <div className="flex flex-wrap justify-start gap-1.5 mt-4">
                     {[
-                      getAnswerLabel('emotion', guide.answers.emotion),
-                      getAnswerLabel('need', guide.answers.need),
-                      guide.answers.intention !== 'tidak-khusus'
-                        ? getAnswerLabel('intention', guide.answers.intention)
+                      getAnswerLabel('emotion', guide.answers.emotion, guide.answers),
+                      getAnswerLabel('need', guide.answers.need, guide.answers),
+                      !isNonSpecificIntention(
+                        guide.answers.emotion,
+                        guide.answers.need,
+                        guide.answers.intention
+                      )
+                        ? getAnswerLabel('intention', guide.answers.intention, guide.answers)
                         : '',
                     ]
                       .filter(Boolean)
@@ -1157,71 +1119,199 @@ export default function RuangHatiView({
           )}
 
           {/* ================================================================
-              STAGE 5: COMPLETION SCREEN
+              STAGE 5: DYNAMIC PERSONALIZED COMPLETION & CLOSING EXPERIENCE
              ================================================================ */}
-          {phase === 'complete' && (
+          {phase === 'complete' && completion && (
             <motion.div
               key="complete-stage"
-              initial={{ opacity: 0, y: 14 }}
+              initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-              className="flex-1 flex flex-col items-center justify-center text-center px-7 pb-14 max-w-md mx-auto"
+              transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
+              className="flex-1 overflow-y-auto scrollbar-none w-full"
             >
               <div
-                className="w-14 h-14 rounded-full flex items-center justify-center mb-6 text-white bg-gradient-blue-active shadow-glow-blue"
-                aria-hidden="true"
+                className="min-h-full flex flex-col items-center justify-center text-center px-6 sm:px-8 max-w-lg mx-auto"
+                style={{
+                  paddingTop: 'clamp(20px, 5vh, 44px)',
+                  paddingBottom: 'calc(32px + env(safe-area-inset-bottom, 0px))',
+                }}
               >
-                <Check className="w-7 h-7" strokeWidth={2.6} />
-              </div>
-
-              <h1
-                className="text-[28px] sm:text-[32px] font-extrabold tracking-tight leading-tight"
-                style={{ color: 'var(--text-primary)' }}
-              >
-                Perjalananmu selesai.
-              </h1>
-
-              <p
-                className="text-[14.5px] sm:text-[15px] font-medium leading-relaxed mt-3.5"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                Semoga hatimu menjadi lebih tenang dan Allah menerima setiap doa yang kamu panjatkan.
-              </p>
-
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mt-9 w-full">
-                <button
-                  type="button"
-                  onClick={handleRepeatGuide}
-                  className="w-full sm:w-auto px-6 h-[48px] rounded-full bg-gradient-blue-active text-white font-extrabold text-[13.5px] shadow-glow-blue inline-flex items-center justify-center gap-2 transition-transform active:scale-95 cursor-pointer"
-                >
-                  <RotateCcw className="w-4 h-4" strokeWidth={2.3} />
-                  <span>Ulangi panduan</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleRestartQuestions}
-                  className="w-full sm:w-auto px-6 h-[48px] rounded-full font-bold text-[13.5px] inline-flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
+                {/* Calm Luminous Presence Emblem (Theme-Colored, Soft Breathing Halo) */}
+                <motion.div
+                  initial={{ scale: 0.88, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ duration: 0.55, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
+                  className="relative w-14 h-14 rounded-full flex items-center justify-center mb-6"
                   style={{
                     background: isDarkMode
                       ? 'rgba(255, 255, 255, 0.08)'
-                      : 'rgba(255, 255, 255, 0.82)',
-                    color: 'var(--text-primary)',
+                      : 'rgba(255, 255, 255, 0.84)',
+                    color: 'var(--text-accent)',
+                    boxShadow: `0 0 ${Math.round(28 + completion.atmosphere.coreGlow * 90)}px var(--primary-glow)`,
+                  }}
+                  aria-hidden="true"
+                >
+                  <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none">
+                    <path
+                      d="M12 3.5C12.9 8.1 15.9 11.1 20.5 12C15.9 12.9 12.9 15.9 12 20.5C11.1 15.9 8.1 12.9 3.5 12C8.1 11.1 11.1 8.1 12 3.5Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                </motion.div>
+
+                {/* Dynamic Mood-Attuned Title */}
+                <motion.h1
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+                  className="text-[26px] sm:text-[31px] font-extrabold tracking-[-0.025em] leading-[1.18]"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  {completion.title}
+                </motion.h1>
+
+                {/* Personalized Supporting Message */}
+                <motion.p
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.48, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  className="text-[14.5px] sm:text-[15px] font-medium leading-relaxed mt-3.5 max-w-md"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
+                  {completion.message}
+                </motion.p>
+
+                {/* Contextual Need & Personal Intention Continuation */}
+                {completion.contextualDetail && (
+                  <motion.p
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.48, delay: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                    className="text-[13.5px] font-medium leading-relaxed mt-2.5 max-w-md"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    {completion.contextualDetail}
+                  </motion.p>
+                )}
+
+                {/* Closing Reflection & Grounded Suggested Next Action Card */}
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.5, delay: 0.34, ease: [0.22, 1, 0.36, 1] }}
+                  className="w-full mt-6 rounded-[24px] p-5 text-left flex flex-col gap-4"
+                  style={{
+                    background: isDarkMode
+                      ? 'rgba(255, 255, 255, 0.055)'
+                      : 'rgba(255, 255, 255, 0.76)',
+                    boxShadow: isDarkMode
+                      ? 'inset 0 1px 0 rgba(255, 255, 255, 0.07)'
+                      : '0 4px 20px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.92)',
                   }}
                 >
-                  Kembali ke Ruang Hati
+                  {/* Closing Reflection */}
+                  <div className="flex flex-col gap-1.5">
+                    <span
+                      className="text-[10px] font-extrabold uppercase tracking-[0.14em]"
+                      style={{ color: 'var(--text-accent)' }}
+                    >
+                      Refleksi Penutup
+                    </span>
+                    <p
+                      className="text-[13.5px] sm:text-[14px] font-medium leading-relaxed"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      {completion.closingReflection}
+                    </p>
+                  </div>
+
+                  {/* Subtle Divider */}
+                  <div
+                    className="h-px w-full"
+                    style={{ background: 'var(--divider-color)' }}
+                  />
+
+                  {/* Suggested Next Action */}
+                  <div className="flex items-start gap-2.5">
+                    <span
+                      className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5"
+                      style={{
+                        background: 'var(--primary-soft)',
+                        color: 'var(--text-accent)',
+                      }}
+                      aria-hidden="true"
+                    >
+                      <Compass className="w-3.5 h-3.5" strokeWidth={2.2} />
+                    </span>
+                    <div className="flex flex-col gap-0.5 min-w-0">
+                      <span
+                        className="text-[10px] font-extrabold uppercase tracking-[0.12em]"
+                        style={{ color: 'var(--text-muted)' }}
+                      >
+                        Langkah Kecil Berikutnya
+                      </span>
+                      <p
+                        className="text-[13.5px] font-semibold leading-snug"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        {completion.suggestedNextAction}
+                      </p>
+                    </div>
+                  </div>
+                </motion.div>
+
+                {/* Quiet Sequence Acknowledgment */}
+                <motion.p
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.45, delay: 0.42 }}
+                  className="text-[11.5px] font-medium leading-relaxed mt-4 px-2"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  {completion.sequenceSummary}
+                </motion.p>
+
+                {/* Calm Closing Navigation Actions */}
+                <motion.div
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45, delay: 0.46 }}
+                  className="flex flex-col sm:flex-row items-center justify-center gap-3 mt-7 w-full"
+                >
+                  <button
+                    type="button"
+                    onClick={handleRepeatGuide}
+                    className="w-full sm:w-auto px-6 h-[48px] rounded-full bg-gradient-blue-active text-white font-extrabold text-[13.5px] shadow-glow-blue inline-flex items-center justify-center gap-2 transition-transform active:scale-95 cursor-pointer"
+                  >
+                    <RotateCcw className="w-4 h-4" strokeWidth={2.3} />
+                    <span>Ulangi panduan</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleRestartQuestions}
+                    className="w-full sm:w-auto px-6 h-[48px] rounded-full font-bold text-[13.5px] inline-flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
+                    style={{
+                      background: isDarkMode
+                        ? 'rgba(255, 255, 255, 0.08)'
+                        : 'rgba(255, 255, 255, 0.82)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    Kembali ke Ruang Hati
+                  </button>
+                </motion.div>
+
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="mt-5 text-[12.5px] font-semibold transition-opacity hover:opacity-75 cursor-pointer py-1"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  Kembali ke Beranda
                 </button>
               </div>
-
-              <button
-                type="button"
-                onClick={onClose}
-                className="mt-6 text-[12.5px] font-semibold transition-opacity hover:opacity-75 cursor-pointer"
-                style={{ color: 'var(--text-muted)' }}
-              >
-                Kembali ke Beranda
-              </button>
             </motion.div>
           )}
         </AnimatePresence>

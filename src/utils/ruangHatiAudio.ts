@@ -465,3 +465,176 @@ export function playGuideTap(): void {
     osc.stop(now + 0.12);
   });
 }
+
+export type CompletionSoundProfile =
+  | 'luminous'
+  | 'comforting'
+  | 'soothing'
+  | 'restful'
+  | 'steady';
+
+/**
+ * G. Dynamic Completion Closing (~2.0s–2.3s)
+ * Soft ambient release, gentle low-frequency resonance, delicate shimmer, smooth fade-out.
+ * No celebratory game sounds or loud chimes — quietly attuned to the user's emotional tone.
+ */
+export function playCompletionClosing(profile: CompletionSoundProfile = 'soothing'): void {
+  withUnlockedAudio((ctx) => {
+    const now = ctx.currentTime + 0.02;
+
+    const presets: Record<
+      CompletionSoundProfile,
+      {
+        duration: number;
+        lowFreq: number;
+        lowPeak: number;
+        padFreqs: number[];
+        padPeak: number;
+        filterStart: number;
+        filterEnd: number;
+        shimmerFreq: number;
+        shimmerPeak: number;
+      }
+    > = {
+      // Warm, peaceful luminous release (bahagia, bersyukur)
+      luminous: {
+        duration: 2.15,
+        lowFreq: 73.42, // D2
+        lowPeak: 0.072,
+        padFreqs: [293.66, 369.99, 440.0, 587.33], // Warm open Dmaj
+        padPeak: 0.036,
+        filterStart: 1250,
+        filterEnd: 340,
+        shimmerFreq: 1479.98, // F#6 delicate air
+        shimmerPeak: 0.011,
+      },
+      // Tender, comforting low-mid embrace (sedih, kesepian, kosong)
+      comforting: {
+        duration: 2.25,
+        lowFreq: 65.41, // C2
+        lowPeak: 0.078,
+        padFreqs: [196.0, 261.63, 293.66, 392.0], // Soft open Csus2
+        padPeak: 0.033,
+        filterStart: 880,
+        filterEnd: 240,
+        shimmerFreq: 1174.66, // D6 gentle shimmer
+        shimmerPeak: 0.0085,
+      },
+      // Slow, grounding, stable ambient release (cemas, gelisah, ingin-tenang)
+      soothing: {
+        duration: 2.3,
+        lowFreq: 61.74, // B1
+        lowPeak: 0.076,
+        padFreqs: [185.0, 246.94, 369.99], // Calm open fifth
+        padPeak: 0.032,
+        filterStart: 780,
+        filterEnd: 220,
+        shimmerFreq: 1108.73, // C#6 very soft
+        shimmerPeak: 0.0075,
+      },
+      // Subdued, warm, low-intensity restful fade (lelah)
+      restful: {
+        duration: 2.25,
+        lowFreq: 58.27, // Bb1
+        lowPeak: 0.068,
+        padFreqs: [174.61, 233.08, 349.23], // Deep warm fifth
+        padPeak: 0.026,
+        filterStart: 620,
+        filterEnd: 180,
+        shimmerFreq: 1046.5, // C6 subtle whisper
+        shimmerPeak: 0.006,
+      },
+      // Gently steady, clear open release (butuh-semangat)
+      steady: {
+        duration: 2.05,
+        lowFreq: 65.41, // C2
+        lowPeak: 0.074,
+        padFreqs: [261.63, 329.63, 392.0, 493.88], // Clear open Cmaj7
+        padPeak: 0.034,
+        filterStart: 1100,
+        filterEnd: 300,
+        shimmerFreq: 1318.51, // E6 delicate shimmer
+        shimmerPeak: 0.0095,
+      },
+    };
+
+    const p = presets[profile] || presets.soothing;
+
+    // Master smooth release envelope
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.0001, now);
+    master.gain.linearRampToValueAtTime(0.92, now + 0.28);
+    master.gain.exponentialRampToValueAtTime(0.0001, now + p.duration);
+    master.connect(ctx.destination);
+
+    // 1. Gentle low-frequency resonance
+    const low = ctx.createOscillator();
+    const lowGain = ctx.createGain();
+    low.type = 'sine';
+    low.frequency.setValueAtTime(p.lowFreq, now);
+    low.frequency.exponentialRampToValueAtTime(p.lowFreq * 0.985, now + p.duration * 0.9);
+    lowGain.gain.setValueAtTime(0.0001, now);
+    lowGain.gain.linearRampToValueAtTime(p.lowPeak, now + 0.32);
+    lowGain.gain.exponentialRampToValueAtTime(0.0001, now + p.duration);
+    low.connect(lowGain);
+    lowGain.connect(master);
+    low.start(now);
+    low.stop(now + p.duration + 0.05);
+
+    // 2. Soft ambient release pad through a smoothly closing lowpass filter
+    const padFilter = ctx.createBiquadFilter();
+    padFilter.type = 'lowpass';
+    padFilter.Q.setValueAtTime(0.6, now);
+    padFilter.frequency.setValueAtTime(p.filterStart, now);
+    padFilter.frequency.exponentialRampToValueAtTime(p.filterEnd, now + p.duration * 0.95);
+    padFilter.connect(master);
+
+    p.padFreqs.forEach((freq, idx) => {
+      const startAt = now + idx * 0.055;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, startAt);
+      const voicePeak = p.padPeak * (1 - idx * 0.12);
+      g.gain.setValueAtTime(0.0001, startAt);
+      g.gain.linearRampToValueAtTime(voicePeak, startAt + 0.28);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + p.duration);
+      osc.connect(g);
+      g.connect(padFilter);
+      osc.start(startAt);
+      osc.stop(now + p.duration + 0.05);
+    });
+
+    // 3. Delicate high shimmer entering gently and dissolving cleanly
+    const shimmer = ctx.createOscillator();
+    const shimmerGain = ctx.createGain();
+    const shimmerStart = now + 0.18;
+    shimmer.type = 'sine';
+    shimmer.frequency.setValueAtTime(p.shimmerFreq, shimmerStart);
+    shimmerGain.gain.setValueAtTime(0.0001, shimmerStart);
+    shimmerGain.gain.linearRampToValueAtTime(p.shimmerPeak, shimmerStart + 0.36);
+    shimmerGain.gain.exponentialRampToValueAtTime(0.0001, now + p.duration * 0.92);
+    shimmer.connect(shimmerGain);
+    shimmerGain.connect(master);
+    shimmer.start(shimmerStart);
+    shimmer.stop(now + p.duration + 0.05);
+
+    // 4. Barely-audible airy breath release for organic fade-out
+    const noise = ctx.createBufferSource();
+    noise.buffer = getSoftNoiseBuffer(ctx);
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.Q.setValueAtTime(1.0, now);
+    band.frequency.setValueAtTime(920, now);
+    band.frequency.exponentialRampToValueAtTime(320, now + p.duration * 0.9);
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.0001, now);
+    noiseGain.gain.linearRampToValueAtTime(0.012, now + 0.26);
+    noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + p.duration * 0.9);
+    noise.connect(band);
+    band.connect(noiseGain);
+    noiseGain.connect(master);
+    noise.start(now);
+    noise.stop(now + p.duration + 0.05);
+  });
+}

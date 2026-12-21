@@ -14,6 +14,50 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.119',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Animasi Kemunculan Bertahap Pertanyaan & Chip Pilihan',
+    category: 'Pembaruan',
+    changes: [
+      'Menghadirkan animasi kemunculan bertahap ala asisten modern di Ruang Hati sehingga judul pertanyaan muncul lembut dari bawah, diikuti teks pendukung, lalu setiap chip pilihan muncul satu per satu secara berurutan dari kiri ke kanan',
+      'Menambahkan umpan balik halus pada chip yang dipilih sebelum pertanyaan lama bergeser lembut ke atas dan memunculkan pertanyaan berikutnya tanpa lonjakan tata letak',
+      'Menjaga tata letak chip berlebar alami rata kiri, respons sentuhan instan, dukungan jumlah chip dinamis, serta penghormatan terhadap preferensi pengurangan gerak (reduced motion)'
+    ]
+  },
+  {
+    version: '3.118',
+    date: '20 Desember 2026',
+    title: 'Perbaikan Animasi Aurora Ruang Hati: Cahaya Atmosferik Mengalir Dinamis',
+    category: 'Perbaikan',
+    changes: [
+      'Membangun ulang latar aurora Ruang Hati menjadi 6 lapisan awan cahaya radial-gradient yang saling tumpang tindih dengan animasi CSS keyframe GPU yang terus bergerak halus tanpa henti (posisi 3D, skala, opasitas, morphing bentuk, dan distribusi cahaya)',
+      'Menetapkan durasi gerak independen yang tidak sinkron (8,6–17,8 detik) pada tiap lapisan dengan arah bergantian agar cahaya selalu mengalir organik, terasa berdimensi, dan tanpa garis gelombang atau latar statis',
+      'Menjaga adaptasi penuh untuk seluruh 4 tema aplikasi (Biru & Pink, mode Terang & Gelap) serta transisi halus untuk fase merangkai panduan dan suasana hati di layar penutup'
+    ]
+  },
+  {
+    version: '3.117',
+    date: '20 Desember 2026',
+    title: 'Ruang Hati: Penutup & Refleksi Akhir yang Personal dan Kontekstual',
+    category: 'Pembaruan',
+    changes: [
+      'Menghadirkan mesin penutup dinamis 100% offline sehingga judul, pesan pendukung, refleksi penutup, dan langkah kecil berikutnya pada layar selesai menyesuaikan suasana hati, kebutuhan utama, niat doa, serta rangkaian dzikir yang baru saja diselesaikan',
+      'Menyesuaikan atmosfer cahaya aurora pada layar penutup secara halus mengikuti suasana hati (seperti hangat berkilau untuk Bahagia/Bersyukur, teduh lembut untuk Sedih, stabil tenang untuk Cemas, hingga redup hangat untuk Lelah) dengan tetap menjaga warna tema aktif aplikasi',
+      'Menambahkan desain audio penutup khusus yang lembut dengan resonansi rendah, shimmer halus, dan fade-out tenang sesuai nuansa hati tanpa efek suara yang berlebihan'
+    ]
+  },
+  {
+    version: '3.116',
+    date: '20 Desember 2026',
+    title: 'Ruang Hati: Mesin Pertanyaan Kontekstual Dinamis (Offline)',
+    category: 'Pembaruan',
+    changes: [
+      'Menghadirkan mesin pertanyaan kontekstual 100% offline di Ruang Hati sehingga Pertanyaan 2 menyesuaikan keadaan hati yang dipilih, dan Pertanyaan 3 menyesuaikan kombinasi keadaan hati serta kebutuhan',
+      'Menambahkan pembaruan otomatis saat kembali ke pertanyaan sebelumnya agar pilihan lanjutan langsung dihitung ulang dan opsi yang tidak relevan otomatis dibersihkan',
+      'Memperbarui mesin rekomendasi lokal untuk mempertimbangkan seluruh 4 jawaban guna merangkai bacaan dzikir dan doa shahih yang lebih personal tanpa koneksi internet'
+    ]
+  },
+  {
     version: '3.115',
     date: '20 Desember 2026',
     title: 'Perbaikan Aurora Ruang Hati: Cahaya Lembut Penuh Tanpa Garis',

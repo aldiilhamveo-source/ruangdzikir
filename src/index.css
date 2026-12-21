@@ -1622,6 +1622,236 @@ button, select, a, div {
 }
 
 /* ============================================================================
+   RUANG HATI — FLUID AI-STYLE MULTI-LAYER AMBIENT AURORA
+   6 independent blurred radial-gradient light clouds with continuous drift,
+   scale breathing, organic border-radius morphing, and luminance shift.
+   Zero wave lines, zero SVG strokes, zero static wallpaper gradients.
+   ============================================================================ */
+.rh-aurora-viewport {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  contain: strict;
+}
+
+.rh-aurora-field {
+  position: absolute;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  will-change: transform, opacity;
+  transition:
+    transform 1350ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 1100ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rh-aurora-cloud {
+  position: absolute;
+  pointer-events: none;
+  background-size: 165% 165%;
+  background-repeat: no-repeat;
+  will-change: transform, opacity, border-radius, background-position;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+}
+
+/* Layer 1 — Primary broad cloud drifting wide across lower-left to mid-center (13s) */
+@keyframes rhAuroraFlow1 {
+  0% {
+    transform: translate3d(-12%, 10%, 0) scale(1.0, 0.94) rotate(-8deg);
+    border-radius: 46% 54% 62% 38% / 54% 42% 58% 46%;
+    background-position: 18% 24%;
+    opacity: 0.78;
+  }
+  33% {
+    transform: translate3d(14%, -10%, 0) scale(1.18, 1.06) rotate(9deg);
+    border-radius: 62% 38% 44% 56% / 40% 60% 42% 58%;
+    background-position: 72% 38%;
+    opacity: 0.96;
+  }
+  67% {
+    transform: translate3d(26%, 4%, 0) scale(0.96, 1.14) rotate(-4deg);
+    border-radius: 38% 62% 55% 45% / 60% 38% 62% 40%;
+    background-position: 56% 78%;
+    opacity: 0.84;
+  }
+  100% {
+    transform: translate3d(-4%, -14%, 0) scale(1.12, 0.98) rotate(12deg);
+    border-radius: 56% 44% 40% 60% / 46% 54% 50% 50%;
+    background-position: 28% 62%;
+    opacity: 0.92;
+  }
+}
+
+/* Layer 2 — Secondary lavender/indigo counter-flowing mass (15.6s) */
+@keyframes rhAuroraFlow2 {
+  0% {
+    transform: translate3d(14%, 6%, 0) scale(1.06, 0.96) rotate(10deg);
+    border-radius: 58% 42% 46% 54% / 42% 58% 46% 54%;
+    background-position: 80% 30%;
+    opacity: 0.76;
+  }
+  36% {
+    transform: translate3d(-18%, -12%, 0) scale(1.2, 1.08) rotate(-11deg);
+    border-radius: 42% 58% 60% 40% / 56% 44% 58% 42%;
+    background-position: 26% 64%;
+    opacity: 0.95;
+  }
+  70% {
+    transform: translate3d(-6%, 12%, 0) scale(0.92, 1.15) rotate(6deg);
+    border-radius: 64% 36% 48% 52% / 44% 56% 38% 62%;
+    background-position: 42% 20%;
+    opacity: 0.82;
+  }
+  100% {
+    transform: translate3d(18%, -8%, 0) scale(1.1, 1.02) rotate(-7deg);
+    border-radius: 48% 52% 42% 58% / 58% 42% 54% 46%;
+    background-position: 74% 72%;
+    opacity: 0.90;
+  }
+}
+
+/* Layer 3 — Luminous accent cloud rising & gliding organically through center (10.4s) */
+@keyframes rhAuroraFlow3 {
+  0% {
+    transform: translate3d(-16%, 14%, 0) scale(0.92, 1.04) rotate(4deg);
+    border-radius: 52% 48% 38% 62% / 48% 52% 60% 40%;
+    background-position: 30% 72%;
+    opacity: 0.72;
+  }
+  42% {
+    transform: translate3d(10%, -18%, 0) scale(1.16, 1.12) rotate(-12deg);
+    border-radius: 40% 60% 56% 44% / 62% 38% 44% 56%;
+    background-position: 68% 26%;
+    opacity: 0.98;
+  }
+  74% {
+    transform: translate3d(20%, 6%, 0) scale(1.04, 0.9) rotate(8deg);
+    border-radius: 60% 40% 50% 50% / 42% 58% 56% 44%;
+    background-position: 44% 58%;
+    opacity: 0.80;
+  }
+  100% {
+    transform: translate3d(-10%, -8%, 0) scale(1.1, 1.06) rotate(-6deg);
+    border-radius: 46% 54% 62% 38% / 54% 46% 42% 58%;
+    background-position: 22% 34%;
+    opacity: 0.88;
+  }
+}
+
+/* Layer 4 — Deep wide atmospheric mist sweeping slowly across the canvas (17.8s) */
+@keyframes rhAuroraFlow4 {
+  0% {
+    transform: translate3d(10%, -6%, 0) scale(1.04, 1.0) rotate(-5deg);
+    border-radius: 60% 40% 54% 46% / 46% 54% 48% 52%;
+    background-position: 64% 44%;
+    opacity: 0.68;
+  }
+  48% {
+    transform: translate3d(-16%, 10%, 0) scale(1.18, 0.94) rotate(10deg);
+    border-radius: 44% 56% 42% 58% / 58% 42% 56% 44%;
+    background-position: 24% 68%;
+    opacity: 0.90;
+  }
+  100% {
+    transform: translate3d(14%, -14%, 0) scale(0.96, 1.14) rotate(-9deg);
+    border-radius: 54% 46% 60% 40% / 40% 60% 44% 56%;
+    background-position: 76% 24%;
+    opacity: 0.80;
+  }
+}
+
+/* Layer 5 — Agile inner luminous heart weaving through neighboring clouds (8.6s) */
+@keyframes rhAuroraFlow5 {
+  0% {
+    transform: translate3d(12%, 12%, 0) scale(0.9, 0.96) rotate(0deg);
+    border-radius: 48% 52% 58% 42% / 52% 48% 44% 56%;
+    background-position: 50% 70%;
+    opacity: 0.66;
+  }
+  38% {
+    transform: translate3d(-18%, -10%, 0) scale(1.22, 1.08) rotate(14deg);
+    border-radius: 62% 38% 42% 58% / 38% 62% 56% 44%;
+    background-position: 28% 30%;
+    opacity: 0.94;
+  }
+  72% {
+    transform: translate3d(8%, -16%, 0) scale(1.06, 1.18) rotate(-10deg);
+    border-radius: 40% 60% 52% 48% / 56% 44% 48% 52%;
+    background-position: 74% 36%;
+    opacity: 0.78;
+  }
+  100% {
+    transform: translate3d(-8%, 8%, 0) scale(1.14, 0.92) rotate(6deg);
+    border-radius: 56% 44% 46% 54% / 46% 54% 60% 40%;
+    background-position: 46% 62%;
+    opacity: 0.88;
+  }
+}
+
+/* Layer 6 — Upper ethereal canopy bloom drifting smoothly across mid-top (14.4s) */
+@keyframes rhAuroraFlow6 {
+  0% {
+    transform: translate3d(-14%, -6%, 0) scale(0.96, 1.02) rotate(-6deg);
+    border-radius: 54% 46% 48% 52% / 44% 56% 52% 48%;
+    background-position: 34% 28%;
+    opacity: 0.62;
+  }
+  50% {
+    transform: translate3d(18%, 14%, 0) scale(1.18, 1.1) rotate(11deg);
+    border-radius: 42% 58% 60% 40% / 58% 42% 46% 54%;
+    background-position: 70% 68%;
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate3d(-6%, -12%, 0) scale(1.06, 0.94) rotate(-10deg);
+    border-radius: 60% 40% 44% 56% / 46% 54% 58% 42%;
+    background-position: 26% 46%;
+    opacity: 0.76;
+  }
+}
+
+.rh-aurora-orb-1 {
+  filter: blur(64px);
+  animation: rhAuroraFlow1 13s cubic-bezier(0.42, 0, 0.58, 1) -2.4s infinite alternate;
+}
+
+.rh-aurora-orb-2 {
+  filter: blur(74px);
+  animation: rhAuroraFlow2 15.6s cubic-bezier(0.37, 0, 0.63, 1) -6.1s infinite alternate-reverse;
+}
+
+.rh-aurora-orb-3 {
+  filter: blur(58px);
+  animation: rhAuroraFlow3 10.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) -3.8s infinite alternate;
+}
+
+.rh-aurora-orb-4 {
+  filter: blur(84px);
+  animation: rhAuroraFlow4 17.8s cubic-bezier(0.4, 0, 0.6, 1) -9.2s infinite alternate;
+}
+
+.rh-aurora-orb-5 {
+  filter: blur(52px);
+  animation: rhAuroraFlow5 8.6s cubic-bezier(0.44, 0, 0.56, 1) -1.7s infinite alternate-reverse;
+}
+
+.rh-aurora-orb-6 {
+  filter: blur(78px);
+  animation: rhAuroraFlow6 14.4s cubic-bezier(0.38, 0, 0.62, 1) -5.3s infinite alternate;
+}
+
+/* Smooth GPU-light soft blur on Android (explicitly preserves fluid clouds without stripping) */
+.is-android .rh-aurora-orb-1 { filter: blur(42px) !important; }
+.is-android .rh-aurora-orb-2 { filter: blur(48px) !important; }
+.is-android .rh-aurora-orb-3 { filter: blur(38px) !important; }
+.is-android .rh-aurora-orb-4 { filter: blur(52px) !important; }
+.is-android .rh-aurora-orb-5 { filter: blur(34px) !important; }
+.is-android .rh-aurora-orb-6 { filter: blur(46px) !important; }
+
+/* ============================================================================
    RUANG HATI — HOME CARD SUBTLE AURORA BREATH
    ============================================================================ */
 @keyframes rhHomeGlowBreath {
