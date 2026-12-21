@@ -1,7 +1,6 @@
 export type HomeWidgetId =
   // Left / primary widgets
   | 'prayer-schedule'
-  | 'ruang-hati'
   | 'hijri-calendar'
   | 'habits'
   | 'dynamic-context'
@@ -92,7 +91,7 @@ export const HAJAT_TILE_IDS: HomeWidgetId[] = [
 ];
 
 export const DEFAULT_HOME_WIDGET_LAYOUT: HomeWidgetLayout = {
-  left: ['prayer-schedule', 'ruang-hati', 'hijri-calendar', 'habits', 'dynamic-context'],
+  left: ['prayer-schedule', 'hijri-calendar', 'habits', 'dynamic-context'],
   right: [
     'quick-dynamic-time',
     'quick-yasin',
@@ -123,14 +122,6 @@ export const HOME_WIDGET_CATALOG: HomeWidgetMeta[] = [
     defaultZone: 'left',
     size: 'full',
     iconKey: 'clock',
-  },
-  {
-    id: 'ruang-hati',
-    title: 'Ruang Hati',
-    description: 'Panduan refleksi diri & dzikir sesuai perasaan',
-    defaultZone: 'left',
-    size: 'full',
-    iconKey: 'sparkles',
   },
   {
     id: 'hijri-calendar',

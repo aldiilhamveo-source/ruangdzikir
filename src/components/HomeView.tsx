@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   CalendarDays,
-  ChevronLeft,
   ChevronRight,
   Share,
   ClipboardCheck,
@@ -22,7 +21,6 @@ import {
   ShieldCheck,
   Compass,
   Globe,
-  User,
   Plus,
   Droplets,
   ScrollText,
@@ -35,7 +33,6 @@ import { ActiveUsersBadge } from './ActiveUsersBadge';
 import PrayerScheduleWidget from './PrayerScheduleWidget';
 import { SkyAtmosphere } from './SkyAtmosphere';
 import KebiasaanmuCard from './KebiasaanmuCard';
-import { RuangHatiHomeCard } from './ruangHati/RuangHatiHomeCard';
 import { GlassIconBadge } from './ui/GlassUI';
 import { RubElHizbIcon, TasbihBeadsIcon, getTimeOfDay } from './ui/IslamicAtmosphereArtwork';
 import { allDoaData } from '../data/doaData';
@@ -127,8 +124,6 @@ export default function HomeView({
   >('ruangDzikir_userLocationStatus', 'pending');
   const [nowTime, setNowTime] = useState<Date>(new Date());
   const [requestingLocation, setRequestingLocation] = useState(false);
-  const [showHeaderActions, setShowHeaderActions] = useState(true);
-  const [headerActionTick, setHeaderActionTick] = useState(0);
 
   // Custom Widget Edit Mode state (persisted locally)
   const [rawWidgetLayout, setRawWidgetLayout] = useLocalStorage<HomeWidgetLayout>(
@@ -138,6 +133,10 @@ export default function HomeView({
   const [savedRemovedWidgets, setSavedRemovedWidgets] = useLocalStorage<SavedRemovedWidget[]>(
     'ruangDzikir_savedWidgets_v1',
     []
+  );
+  const validCatalogIdSet = new Set(HOME_WIDGET_CATALOG.map((w) => w.id));
+  const validSavedRemovedWidgets = savedRemovedWidgets.filter((item) =>
+    validCatalogIdSet.has(item.id)
   );
   const widgetLayout = sanitizeWidgetLayout(rawWidgetLayout);
   const [isEditMode, setIsEditMode] = useState(false);
@@ -252,14 +251,6 @@ export default function HomeView({
     }, 1000);
     return () => clearInterval(timer);
   }, []);
-
-  useEffect(() => {
-    if (!showHeaderActions) return;
-    const hideTimer = window.setTimeout(() => {
-      setShowHeaderActions(false);
-    }, 5000);
-    return () => window.clearTimeout(hideTimer);
-  }, [showHeaderActions, headerActionTick]);
 
   const requestUserLocation = async () => {
     if (!navigator.geolocation) {
@@ -1165,69 +1156,19 @@ export default function HomeView({
           </div>
 
           <div className="relative z-10 flex items-center justify-end shrink-0 min-h-[40px]">
-            <AnimatePresence mode="wait" initial={false}>
-              {showHeaderActions ? (
-                <motion.div
-                  key="expanded-actions"
-                  initial={{ opacity: 0, x: 18 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 18 }}
-                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  onPointerDown={() => setHeaderActionTick((t) => t + 1)}
-                  className="flex items-center gap-2"
-                >
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('ruang-pribadi')}
-                    aria-label="Buka Catatan Pribadi"
-                    title="Catatan Pribadi"
-                    className="w-10 h-10 rounded-full glass-subtle flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-95 hover:opacity-90"
-                    style={{
-                      color: 'var(--text-primary)',
-                      boxShadow: '0 6px 18px var(--primary-shadow)',
-                    }}
-                  >
-                    <PenLine className="w-[18px] h-[18px]" strokeWidth={2.05} />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('profil')}
-                    aria-label="Buka Profil"
-                    title="Profil & Pengaturan"
-                    className="w-10 h-10 rounded-full glass-subtle flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-95 hover:opacity-90"
-                    style={{
-                      color: 'var(--text-primary)',
-                      boxShadow: '0 6px 18px var(--primary-shadow)',
-                    }}
-                  >
-                    <User className="w-[19px] h-[19px]" strokeWidth={2.05} />
-                  </button>
-                </motion.div>
-              ) : (
-                <motion.button
-                  key="collapsed-trigger"
-                  type="button"
-                  initial={{ opacity: 0, x: 16 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 16 }}
-                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  onClick={() => {
-                    setShowHeaderActions(true);
-                    setHeaderActionTick((t) => t + 1);
-                  }}
-                  aria-label="Tampilkan Catatan Pribadi dan Profil"
-                  title="Catatan Pribadi & Profil"
-                  className="-mr-5 md:mr-0 pl-2.5 pr-1.5 md:px-0 md:w-10 h-10 rounded-l-[16px] rounded-r-none md:rounded-full glass-subtle flex items-center justify-center shrink-0 cursor-pointer active:opacity-80 transition-opacity border-r-0 md:border-r"
-                  style={{
-                    color: 'var(--text-primary)',
-                    boxShadow: '-4px 6px 18px -6px var(--primary-shadow)',
-                  }}
-                >
-                  <ChevronLeft className="w-[18px] h-[18px]" strokeWidth={2.2} />
-                </motion.button>
-              )}
-            </AnimatePresence>
+            <button
+              type="button"
+              onClick={() => navigateTo('ruang-pribadi')}
+              aria-label="Buka Catatan Pribadi"
+              title="Catatan Pribadi"
+              className="w-10 h-10 rounded-full glass-subtle flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-95 hover:opacity-90"
+              style={{
+                color: 'var(--text-primary)',
+                boxShadow: '0 6px 18px var(--primary-shadow)',
+              }}
+            >
+              <PenLine className="w-[18px] h-[18px]" strokeWidth={2.05} />
+            </button>
           </div>
         </motion.div>
 
@@ -1247,14 +1188,6 @@ export default function HomeView({
                     locationStatus={locationStatus}
                     requestUserLocation={requestUserLocation}
                     requestingLocation={requestingLocation}
-                    themeColor={themeColor}
-                  />
-                );
-
-              case 'ruang-hati':
-                return (
-                  <RuangHatiHomeCard
-                    onOpen={() => navigateTo('ruang-hati')}
                     themeColor={themeColor}
                   />
                 );
@@ -1907,7 +1840,7 @@ export default function HomeView({
               {isEditMode && hasHiddenWidgets && !isAllEmpty && (() => {
                 const activeSet = new Set(activeWidgetIds);
                 const savedIdSet = new Set<HomeWidgetId>();
-                savedRemovedWidgets.forEach((rec) => {
+                validSavedRemovedWidgets.forEach((rec) => {
                   if (!activeSet.has(rec.id)) savedIdSet.add(rec.id);
                 });
                 HOME_WIDGET_CATALOG.forEach((w) => {
@@ -1987,7 +1920,7 @@ export default function HomeView({
         mode={pickerMode}
         targetWidgetId={replacingWidgetId}
         layout={widgetLayout}
-        savedRemovedWidgets={savedRemovedWidgets}
+        savedRemovedWidgets={validSavedRemovedWidgets}
         isDarkMode={isDarkMode}
         onSelect={handleSelectPickerWidget}
         onClose={() => {

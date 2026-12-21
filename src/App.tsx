@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { MotionConfig } from 'motion/react';
-import { Home, BookOpen } from 'lucide-react';
+import { Home, Heart, BookOpen, User } from 'lucide-react';
 import { isAndroid } from './utils/platform';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import Splash from './components/Splash';
@@ -577,7 +577,6 @@ export default function App() {
             themeMode={themeMode}
             setThemeMode={setThemeMode}
             navigateTo={navigateTo}
-            onBack={() => handleSafeBack('beranda')}
             nightReminderEnabled={nightReminderEnabled}
             setNightReminderEnabled={setNightReminderEnabled}
             rizqReminderEnabled={rizqReminderEnabled}
@@ -635,7 +634,7 @@ export default function App() {
 
   const showBottomNav =
     !selectedGlobalDoaId &&
-    ['beranda', 'dzikir', 'ruang-pribadi', 'feed'].includes(activeTab);
+    ['beranda', 'dzikir', 'profil', 'ruang-pribadi', 'feed'].includes(activeTab);
 
   const isScrollLocked =
     !!selectedGlobalDoaId ||
@@ -680,7 +679,7 @@ export default function App() {
         />
       )}
 
-      {/* Floating Glass Pill Bottom Navigation (Beranda | [Tasbih Orb <-> Inline] | Dzikir) */}
+      {/* Floating Glass Pill Bottom Navigation (Beranda | Ruang Hati | [Tasbih Orb <-> Inline] | Dzikir | Profil) */}
       {showBottomNav && (
         <nav
           id="floating-bottom-nav"
@@ -702,7 +701,18 @@ export default function App() {
             isCompact={isBottomNavCompact}
             label="Beranda"
             icon={(active: boolean) => (
-              <Home className="w-[21px] h-[21px]" strokeWidth={active ? 2.2 : 1.85} />
+              <Home className="w-[20px] h-[20px]" strokeWidth={active ? 2.2 : 1.85} />
+            )}
+          />
+
+          <NavItem
+            tab="ruang-hati"
+            activeTab={activeTab}
+            setActiveTab={navigateTo}
+            isCompact={isBottomNavCompact}
+            label="Ruang Hati"
+            icon={(active: boolean) => (
+              <Heart className="w-[20px] h-[20px]" strokeWidth={active ? 2.2 : 1.85} />
             )}
           />
 
@@ -724,7 +734,18 @@ export default function App() {
             isCompact={isBottomNavCompact}
             label="Dzikir"
             icon={(active: boolean) => (
-              <BookOpen className="w-[21px] h-[21px]" strokeWidth={active ? 2.2 : 1.85} />
+              <BookOpen className="w-[20px] h-[20px]" strokeWidth={active ? 2.2 : 1.85} />
+            )}
+          />
+
+          <NavItem
+            tab="profil"
+            activeTab={activeTab}
+            setActiveTab={navigateTo}
+            isCompact={isBottomNavCompact}
+            label="Profil"
+            icon={(active: boolean) => (
+              <User className="w-[20px] h-[20px]" strokeWidth={active ? 2.2 : 1.85} />
             )}
           />
         </nav>
@@ -837,7 +858,7 @@ function NavItem({ tab, activeTab, setActiveTab, icon, label, isCenter = false, 
       <div className={`nav-side-icon ${isActive ? 'drop-shadow-[0_0_8px_var(--primary-glow)]' : ''}`}>
         {icon(isActive)}
       </div>
-      <span className={`nav-side-label text-[10px] leading-none tracking-tight ${isActive ? 'font-bold' : 'font-medium'}`}>
+      <span className={`nav-side-label text-[9.5px] leading-none tracking-tight whitespace-nowrap ${isActive ? 'font-bold' : 'font-medium'}`}>
         {label}
       </span>
     </button>

@@ -14,6 +14,17 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.131',
+    date: '21 Desember 2026',
+    title: 'Navigasi Bawah 5 Menu: Ruang Hati, Tasbih, Dzikir & Profil di Bar Bawah',
+    category: 'Pembaruan',
+    changes: [
+      'Menata ulang bilah navigasi bawah menjadi 5 tab simetris: Beranda, Ruang Hati (di sebelah kiri Tasbih), Tasbih (tengah), Dzikir (di sebelah kanan Tasbih), dan Profil (paling kanan)',
+      'Menghapus kartu widget Ruang Hati dari Beranda (termasuk membersihkan otomatis susunan widget tersimpan) sehingga Ruang Hati dapat diakses langsung dari bilah navigasi bawah',
+      'Memindahkan akses Profil dari header atas Beranda ke ujung kanan bilah navigasi bawah serta menampilkan bilah navigasi tetap aktif saat berada di halaman Profil'
+    ]
+  },
+  {
     version: '3.130',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Animasi Teks Mood Per Kata (In-Out Berurutan) & Jarak Deskripsi Lebih Lega',

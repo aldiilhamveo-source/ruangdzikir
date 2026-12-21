@@ -246,10 +246,30 @@ export default function ProfilView({
       transition={{ duration: 0.22, ease: 'easeOut' }}
       className="flex flex-col relative w-full min-h-full"
     >
-      {onBack && <AppDetailHeader title="Profil" subtitle="Pengaturan & Akun" onBack={onBack} />}
+      {onBack ? (
+        <AppDetailHeader title="Profil" subtitle="Pengaturan & Akun" onBack={onBack} />
+      ) : (
+        <div
+          className="w-full max-w-3xl mx-auto px-5 md:px-8 pb-1 text-left"
+          style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 22px)' }}
+        >
+          <h1
+            className="text-[24px] font-extrabold tracking-tight leading-tight"
+            style={{ color: 'var(--text-primary)' }}
+          >
+            Profil
+          </h1>
+          <p
+            className="text-[12.5px] font-medium mt-0.5"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            Pengaturan &amp; Akun
+          </p>
+        </div>
+      )}
       <div
-        className={`flex flex-col relative px-5 md:px-8 gap-5 overflow-x-hidden w-full max-w-3xl mx-auto ${onBack ? 'pt-3' : 'pt-10'}`}
-        style={{ paddingBottom: 'calc(64px + env(safe-area-inset-bottom))' }}
+        className={`flex flex-col relative px-5 md:px-8 gap-5 overflow-x-hidden w-full max-w-3xl mx-auto ${onBack ? 'pt-3' : 'pt-4'}`}
+        style={{ paddingBottom: 'calc(112px + env(safe-area-inset-bottom))' }}
       >
       {/* Install / Add to Home Screen Guide */}
       {!isStandalone && !hiddenThisSession && (
