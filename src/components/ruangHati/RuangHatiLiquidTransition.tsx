@@ -17,8 +17,10 @@ interface RuangHatiLiquidTransitionProps {
   direction?: 'forward' | 'reverse';
   themeColor: 'blue' | 'pink';
   isDarkMode: boolean;
-  /** Optional active cloud mood so portal shape colors harmonize softly with the cloud & aurora */
+  /** Optional active cloud mood (exiting mood when reverse, or fallback mood) */
   mood?: EmotionId | null;
+  /** Optional entry mood for Ruang Hati so forward final shape mixes from theme color into this mood color */
+  targetMood?: EmotionId | null;
   /** Positioning/stacking classes for the persistent 3-shape backdrop overlay */
   positionClass?: string;
   /**
@@ -49,87 +51,136 @@ function rgbToCss(rgb: RGB): string {
   return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
 }
 
+interface ThemeRgbPair {
+  circleStart: RGB;
+  circleEnd: RGB;
+  diamondStart: RGB;
+  diamondEnd: RGB;
+  scallopStart: RGB;
+  scallopEnd: RGB;
+}
+
+function getAppThemeRgbPair(isDarkMode: boolean, themeColor: 'blue' | 'pink'): ThemeRgbPair {
+  const isPink = themeColor === 'pink';
+  if (isDarkMode) {
+    if (isPink) {
+      return {
+        circleStart: [249, 138, 177],
+        circleEnd: [232, 74, 127],
+        diamondStart: [35, 13, 46],
+        diamondEnd: [20, 8, 27],
+        scallopStart: [250, 115, 160],
+        scallopEnd: [200, 55, 112],
+      };
+    }
+    return {
+      circleStart: [123, 181, 255],
+      circleEnd: [59, 132, 242],
+      diamondStart: [14, 31, 71],
+      diamondEnd: [6, 14, 35],
+      scallopStart: [98, 166, 255],
+      scallopEnd: [43, 108, 230],
+    };
+  }
+  if (isPink) {
+    return {
+      circleStart: [251, 207, 232],
+      circleEnd: [244, 114, 182],
+      diamondStart: [123, 30, 78],
+      diamondEnd: [74, 16, 48],
+      scallopStart: [249, 168, 212],
+      scallopEnd: [236, 72, 153],
+    };
+  }
+  return {
+    circleStart: [191, 219, 254],
+    circleEnd: [96, 165, 250],
+    diamondStart: [27, 63, 138],
+    diamondEnd: [15, 36, 84],
+    scallopStart: [147, 197, 253],
+    scallopEnd: [59, 130, 246],
+  };
+}
+
+function getMoodRgbPair(isDarkMode: boolean, mood: EmotionId): ThemeRgbPair {
+  const raw = getMoodCloudPalette(mood, isDarkMode);
+  const crown = boostSaturation(raw.crown, isDarkMode ? 1.1 : 1.14);
+  const mid = boostSaturation(raw.mid, isDarkMode ? 1.08 : 1.12);
+  const lower = boostSaturation(raw.lower, isDarkMode ? 1.06 : 1.1);
+
+  if (isDarkMode) {
+    return {
+      circleStart: lerpRgb(crown, [246, 246, 248], 0.22),
+      circleEnd: crown,
+      diamondStart: lerpRgb(scaleRgb(lower, 0.56), [12, 13, 18], 0.46),
+      diamondEnd: lerpRgb(scaleRgb(lower, 0.38), [8, 9, 13], 0.64),
+      scallopStart: lerpRgb(crown, [248, 248, 250], 0.14),
+      scallopEnd: mid,
+    };
+  }
+
+  return {
+    circleStart: lower,
+    circleEnd: mid,
+    diamondStart: scaleRgb(crown, 0.52),
+    diamondEnd: scaleRgb(crown, 0.36),
+    scallopStart: mid,
+    scallopEnd: crown,
+  };
+}
+
 /**
- * Derives soft, cohesive 3-shape portal colors harmonized with the active cloud mood
- * (falling back cleanly to Ruang Dzikir's 4 native theme palettes when no mood is supplied).
+ * Derives 3-shape portal colors where the final inner shape smoothly mixes into the destination:
+ * - Forward (Beranda -> Ruang Hati): starts in app theme (blue/pink), final shape mixes into targetMood color (e.g. green)
+ * - Reverse (Ruang Hati -> Beranda): starts in exiting mood color, final shape mixes back into app theme (blue/pink)
  */
 function getPortalShapePalette(
   isDarkMode: boolean,
   themeColor: 'blue' | 'pink',
-  mood?: EmotionId | null
+  direction: 'forward' | 'reverse',
+  mood?: EmotionId | null,
+  targetMood?: EmotionId | null
 ): PortalShapePalette {
-  if (mood) {
-    const raw = getMoodCloudPalette(mood, isDarkMode);
-    const crown = boostSaturation(raw.crown, isDarkMode ? 1.1 : 1.14);
-    const mid = boostSaturation(raw.mid, isDarkMode ? 1.08 : 1.12);
-    const lower = boostSaturation(raw.lower, isDarkMode ? 1.06 : 1.1);
+  const appPair = getAppThemeRgbPair(isDarkMode, themeColor);
 
-    if (isDarkMode) {
-      return {
-        circleStart: rgbToCss(lerpRgb(crown, [246, 246, 248], 0.22)),
-        circleEnd: rgbToCss(crown),
-        diamondStart: rgbToCss(lerpRgb(scaleRgb(lower, 0.56), [12, 13, 18], 0.46)),
-        diamondEnd: rgbToCss(lerpRgb(scaleRgb(lower, 0.38), [8, 9, 13], 0.64)),
-        scallopStart: rgbToCss(lerpRgb(crown, [248, 248, 250], 0.14)),
-        scallopEnd: rgbToCss(mid),
-      };
-    }
-
+  if (direction === 'forward' && targetMood) {
+    const destPair = getMoodRgbPair(isDarkMode, targetMood);
     return {
-      circleStart: rgbToCss(lower),
-      circleEnd: rgbToCss(mid),
-      diamondStart: rgbToCss(scaleRgb(crown, 0.52)),
-      diamondEnd: rgbToCss(scaleRgb(crown, 0.36)),
-      scallopStart: rgbToCss(mid),
-      scallopEnd: rgbToCss(crown),
+      // Shape 1: pure app theme (blue / pink)
+      circleStart: rgbToCss(appPair.circleStart),
+      circleEnd: rgbToCss(appPair.circleEnd),
+      // Shape 2: app theme with subtle 24% kiss of destination mood
+      diamondStart: rgbToCss(lerpRgb(appPair.diamondStart, destPair.diamondStart, 0.24)),
+      diamondEnd: rgbToCss(lerpRgb(appPair.diamondEnd, destPair.diamondEnd, 0.28)),
+      // Shape 3 (final shape framing Ruang Hati): rich blend from app theme -> Ruang Hati mood color
+      scallopStart: rgbToCss(lerpRgb(appPair.scallopStart, destPair.scallopStart, 0.42)),
+      scallopEnd: rgbToCss(lerpRgb(appPair.scallopEnd, destPair.scallopEnd, 0.88)),
     };
   }
 
-  const isPink = themeColor === 'pink';
-
-  if (isDarkMode) {
-    if (isPink) {
-      return {
-        circleStart: '#F98AB1',
-        circleEnd: '#E84A7F',
-        diamondStart: '#230D2E',
-        diamondEnd: '#14081B',
-        scallopStart: '#FA73A0',
-        scallopEnd: '#C83770',
-      };
-    }
-
-    // Blue Dark
+  if (direction === 'reverse' && mood) {
+    const srcPair = getMoodRgbPair(isDarkMode, mood);
     return {
-      circleStart: '#7BB5FF',
-      circleEnd: '#3B84F2',
-      diamondStart: '#0E1F47',
-      diamondEnd: '#060E23',
-      scallopStart: '#62A6FF',
-      scallopEnd: '#2B6CE6',
+      // Shape 1 (last shape closing back into Beranda): pure app theme color (blue / pink)
+      circleStart: rgbToCss(appPair.circleStart),
+      circleEnd: rgbToCss(appPair.circleEnd),
+      // Shape 2 (middle transition): smooth 55% mix from exiting mood -> app theme (blue / pink)
+      diamondStart: rgbToCss(lerpRgb(srcPair.diamondStart, appPair.diamondStart, 0.55)),
+      diamondEnd: rgbToCss(lerpRgb(srcPair.diamondEnd, appPair.diamondEnd, 0.6)),
+      // Shape 3 (first shape framing collapsing Ruang Hati): exiting mood color kissing app theme
+      scallopStart: rgbToCss(lerpRgb(srcPair.scallopStart, appPair.scallopStart, 0.22)),
+      scallopEnd: rgbToCss(lerpRgb(srcPair.scallopEnd, appPair.scallopEnd, 0.14)),
     };
   }
 
-  if (isPink) {
-    // Pink Light
-    return {
-      circleStart: '#FBCFE8',
-      circleEnd: '#F472B6',
-      diamondStart: '#7B1E4E',
-      diamondEnd: '#4A1030',
-      scallopStart: '#F9A8D4',
-      scallopEnd: '#EC4899',
-    };
-  }
-
-  // Blue Light
+  const base = mood ? getMoodRgbPair(isDarkMode, mood) : appPair;
   return {
-    circleStart: '#BFDBFE',
-    circleEnd: '#60A5FA',
-    diamondStart: '#1B3F8A',
-    diamondEnd: '#0F2454',
-    scallopStart: '#93C5FD',
-    scallopEnd: '#3B82F6',
+    circleStart: rgbToCss(base.circleStart),
+    circleEnd: rgbToCss(base.circleEnd),
+    diamondStart: rgbToCss(base.diamondStart),
+    diamondEnd: rgbToCss(base.diamondEnd),
+    scallopStart: rgbToCss(base.scallopStart),
+    scallopEnd: rgbToCss(base.scallopEnd),
   };
 }
 
@@ -254,6 +305,7 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
   themeColor,
   isDarkMode,
   mood = null,
+  targetMood = null,
   positionClass = 'absolute inset-0 z-30',
   portalTargetRef,
   onExpansionClimax,
@@ -275,7 +327,13 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
   climaxCbRef.current = onExpansionClimax;
   completeCbRef.current = onComplete;
 
-  const palette = getPortalShapePalette(isDarkMode, themeColor, mood);
+  const palette = getPortalShapePalette(
+    isDarkMode,
+    themeColor,
+    direction === 'reverse' ? 'reverse' : 'forward',
+    mood,
+    targetMood
+  );
 
   useLayoutEffect(() => {
     const containerEl = containerRef.current;

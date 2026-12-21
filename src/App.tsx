@@ -801,6 +801,7 @@ export default function App() {
         themeColor={themeColor}
         isDarkMode={isDarkMode}
         mood={ruangHatiTransitionDirection === 'reverse' ? ruangHatiExitMood : null}
+        targetMood={ruangHatiTransitionDirection === 'forward' ? 'bahagia' : null}
         positionClass="fixed inset-0 z-[75]"
         portalTargetRef={ruangHatiPortalRef}
         onComplete={() => {

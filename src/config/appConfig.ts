@@ -14,6 +14,18 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.148',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Transisi Shape Khusus Masuk/Keluar dengan Warna Gradasi Tema & Swipe Internal',
+    category: 'Pembaruan',
+    changes: [
+      'Membatasi transisi bentuk (shape transition) hanya saat masuk dari Beranda ke Ruang Hati dan saat keluar kembali ke Beranda agar perpindahan di dalam Ruang Hati terasa lebih ringan dan tidak berlebihan',
+      'Memadukan warna bentuk akhir transisi shape saat masuk Ruang Hati dari warna tema aplikasi (biru/pink) berbaur lembut ke hijau sesuai suasana hati awal, dan sebaliknya saat kembali ke Beranda dari warna suasana hati terakhir berbaur kembali ke warna tema aplikasi (biru/pink)',
+      'Mengganti seluruh perpindahan tahap di dalam Ruang Hati (setelah pertanyaan selesai, mulai atur napas, hingga masuk ke doa) dengan transisi geser ke kiri (swipe-left) saat maju dan geser ke kanan (swipe-right) saat kembali',
+      'Menghapus ikon tanda panah pada teks tombol "Mulai atur napas" dan "Mulai berdoa" agar tampilan lebih bersih dan tenang'
+    ]
+  },
+  {
     version: '3.147',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Peningkatan Volume Gain Staging & Pergantian Tema Ambience Khusus Saat Masuk Breathe',

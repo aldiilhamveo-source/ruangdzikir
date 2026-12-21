@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { ArrowRight } from 'lucide-react';
 import { EmotionId } from '../../data/ruangHatiContextEngine';
 import {
   boostSaturation,
@@ -555,7 +554,7 @@ export const RuangHatiBreathingIntroStage: React.FC<RuangHatiBreathingIntroStage
           <button
             type="button"
             onClick={onStartBreathing}
-            className="w-full h-[54px] px-7 rounded-full font-extrabold text-[14.5px] tracking-wide flex items-center justify-center gap-2 transition-transform active:scale-[0.98] cursor-pointer whitespace-nowrap"
+            className="w-full h-[54px] px-7 rounded-full font-extrabold text-[14.5px] tracking-wide flex items-center justify-center transition-transform active:scale-[0.98] cursor-pointer whitespace-nowrap"
             style={{
               background: uiTokens.buttonGradient,
               color: uiTokens.buttonTextColor,
@@ -563,7 +562,6 @@ export const RuangHatiBreathingIntroStage: React.FC<RuangHatiBreathingIntroStage
             }}
           >
             <span>Mulai atur napas</span>
-            <ArrowRight className="w-4 h-4" strokeWidth={2.4} />
           </button>
 
           <button
@@ -1245,7 +1243,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: prefersReducedMotion ? 0.14 : 0.48, ease: SETTLE_EASE }}
-                className="w-full max-w-xs h-[54px] px-8 rounded-full font-extrabold text-[14.5px] tracking-wide flex items-center justify-center gap-2 transition-transform active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                className="w-full max-w-xs h-[54px] px-8 rounded-full font-extrabold text-[14.5px] tracking-wide flex items-center justify-center transition-transform active:scale-[0.98] cursor-pointer whitespace-nowrap"
                 style={{
                   background: uiTokens.buttonGradient,
                   color: uiTokens.buttonTextColor,
@@ -1253,7 +1251,6 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
                 }}
               >
                 <span>Mulai berdoa</span>
-                <ArrowRight className="w-4 h-4" strokeWidth={2.5} />
               </motion.button>
             )}
           </AnimatePresence>

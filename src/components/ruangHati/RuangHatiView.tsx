@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ChevronLeft,
@@ -61,7 +61,6 @@ import {
   RuangHatiCraftingBlob,
   getMoodUiTokens,
 } from './RuangHatiMoodBlob';
-import { RuangHatiLiquidTransition } from './RuangHatiLiquidTransition';
 import {
   RuangHatiBreathingIntroStage,
   RuangHatiBreathingStage,
@@ -127,8 +126,8 @@ export default function RuangHatiView({
   );
 
   const [phase, setPhase] = useState<ScreenPhase>('questions');
-  // Pre-rendered destination screen kept mounted as a live portal layer (clipped to 0px until expanding)
-  const [pendingPhase, setPendingPhase] = useState<ScreenPhase | null>(null);
+  // 1 = forward swipe-left, -1 = back swipe-right
+  const [stageDirection, setStageDirection] = useState<1 | -1>(1);
   const [questionStep, setQuestionStep] = useState<number>(0);
   const [questionVisitId, setQuestionVisitId] = useState<number>(0);
   // Scoped strictly to a visitId so clicking Question 1 NEVER flips CSS classes & replays its entrance!
@@ -156,14 +155,6 @@ export default function RuangHatiView({
   // Keep screen awake automatically during guided breathing so display never dims mid-cycle
   const { acquire: acquireBreathingWakeLock, release: releaseBreathingWakeLock } = useWakeLock();
   const processingIntensityRef = useRef<number>(0);
-  const [liquidTransitionActive, setLiquidTransitionActive] = useState<boolean>(false);
-  const [liquidTransitionRunId, setLiquidTransitionRunId] = useState<number>(0);
-  const internalPortalRef = useRef<HTMLDivElement | null>(null);
-  const pendingTransitionRef = useRef<{
-    target: ScreenPhase;
-    onClimax?: () => void;
-    onCommit?: () => void;
-  } | null>(null);
 
   const isClosingRef = useRef<boolean>(false);
   const hasTouchedMoodSliderRef = useRef<boolean>(false);
@@ -207,20 +198,10 @@ export default function RuangHatiView({
     };
   }, [clearTimers]);
 
-  // Keep pre-rendered incoming portal tightly clipped to center point while awaiting transition start
-  // (e.g., while 'result' is pre-rendered during the 1480ms 'generating' screen before portal opens).
-  useLayoutEffect(() => {
-    const el = internalPortalRef.current;
-    if (!el) return;
-    if (pendingPhase && !liquidTransitionActive) {
-      el.style.clipPath = 'circle(0px at 50% 50%)';
-      (el.style as CSSStyleDeclaration & { webkitClipPath?: string }).webkitClipPath =
-        'circle(0px at 50% 50%)';
-    } else if (!pendingPhase && !liquidTransitionActive) {
-      el.style.clipPath = '';
-      (el.style as CSSStyleDeclaration & { webkitClipPath?: string }).webkitClipPath = '';
-    }
-  }, [pendingPhase, liquidTransitionActive]);
+  const goToPhase = useCallback((nextPhase: ScreenPhase, dir: 1 | -1 = 1) => {
+    setStageDirection(dir);
+    setPhase(nextPhase);
+  }, []);
 
   // Unified VelvetAudioEngine orchestration across EVERY screen:
   // - Default Cmaj9 on Ruang Hati entry (breath muted, 1.2s fade-in on first user gesture)
@@ -250,31 +231,16 @@ export default function RuangHatiView({
     velvetAudioEngine.transitionToThemeClean('default', { mode: velvetMode });
   }, [phase, questionStep, soundEnabled, isExiting, guide, answers.emotion, previewMood]);
 
-  // Keep the next likely Shape Transition target pre-mounted invisibly behind the closed portal
-  // while idling on breathing-intro or breathing so transitions open with zero blank frame.
-  useEffect(() => {
-    if (liquidTransitionActive || !guide) return;
-    if (phase === 'breathing-intro' && pendingPhase === null) {
-      setPendingPhase('breathing');
-    } else if (phase === 'breathing' && pendingPhase === null) {
-      setPendingPhase('result');
-    }
-  }, [phase, pendingPhase, liquidTransitionActive, guide]);
-
   // Automatically keep device screen awake (no dimming/sleeping) throughout breathing preparation
   useEffect(() => {
-    const isBreathingActive =
-      phase === 'breathing-intro' ||
-      phase === 'breathing' ||
-      pendingPhase === 'breathing-intro' ||
-      pendingPhase === 'breathing';
+    const isBreathingActive = phase === 'breathing-intro' || phase === 'breathing';
 
     if (isBreathingActive) {
       void acquireBreathingWakeLock({ silent: true });
     } else {
       void releaseBreathingWakeLock();
     }
-  }, [phase, pendingPhase, acquireBreathingWakeLock, releaseBreathingWakeLock]);
+  }, [phase, acquireBreathingWakeLock, releaseBreathingWakeLock]);
 
   const handleToggleSound = () => {
     if (isExiting || isClosingRef.current) return;
@@ -300,36 +266,6 @@ export default function RuangHatiView({
       }
     }
   };
-
-  /**
-   * Triggers the persistent 4-layer Shape Transition while pre-rendering the destination
-   * screen behind the outgoing view so there is zero blank/black/white frame on reveal.
-   */
-  const triggerShapeTransition = useCallback(
-    (
-      target: ScreenPhase,
-      options?: {
-        onClimax?: () => void;
-        onCommit?: () => void;
-      }
-    ) => {
-      pendingTransitionRef.current = {
-        target,
-        onClimax: options?.onClimax,
-        onCommit: options?.onCommit,
-      };
-      setPendingPhase(target);
-      setLiquidTransitionRunId((n) => n + 1);
-      setLiquidTransitionActive(true);
-    },
-    []
-  );
-
-  const cancelShapeTransition = useCallback(() => {
-    pendingTransitionRef.current = null;
-    setPendingPhase(null);
-    setLiquidTransitionActive(false);
-  }, []);
 
   const handleSelectChoice = (field: keyof RuangHatiAnswers, value: string | number) => {
     unlockRuangHatiAudio();
@@ -365,7 +301,6 @@ export default function RuangHatiView({
       setGuidedIndex(0);
       setPracticeCounts({});
       setIsPaused(false);
-      setLiquidTransitionActive(false);
       processingIntensityRef.current = 0.08;
 
       const needsBreathing = shouldShowBreathingPreparation(nextAnswers.emotion);
@@ -374,10 +309,8 @@ export default function RuangHatiView({
         void acquireBreathingWakeLock({ silent: true });
       }
 
-      // Pre-render the destination right behind 'generating' so the live Shape Transition opens
-      // straight into either the breathing intro cue or the ready Prayer Guide with zero blank frame.
-      setPhase('generating');
-      setPendingPhase(needsBreathing ? 'breathing-intro' : 'result');
+      // Swipe-left smoothly into generating screen
+      goToPhase('generating', 1);
       setProgressiveAudioStage('generating');
 
       setSavedSession({
@@ -392,7 +325,6 @@ export default function RuangHatiView({
 
       const stepIntensity = (now: number) => {
         const linear = Math.min(1, (now - startedAt) / peakMs);
-        // Smooth organic S-curve climb (audio-thread only; zero React re-renders)
         const eased =
           linear < 0.5
             ? 2 * linear * linear
@@ -412,26 +344,26 @@ export default function RuangHatiView({
       processingRafRef.current = window.requestAnimationFrame(stepIntensity);
 
       generateTimerRef.current = window.setTimeout(() => {
+        if (processingRafRef.current !== null) {
+          window.cancelAnimationFrame(processingRafRef.current);
+          processingRafRef.current = null;
+        }
+        processingIntensityRef.current = 0;
+
         if (needsBreathing) {
-          triggerShapeTransition('breathing-intro', {
-            onClimax: () => {
-              updateGenerationSound(0);
-              setProgressiveAudioStage('q1');
-            },
-          });
+          updateGenerationSound(0);
+          setProgressiveAudioStage('q1');
+          goToPhase('breathing-intro', 1);
         } else {
-          // Launch the live 4-layer portal Shape Transition right over 'generating':
-          // Shape 4 directly opens the real Prayer Guide screen with zero black pause or veil.
-          triggerShapeTransition('result', {
-            onClimax: () => resolveProgressiveAmbient(),
-          });
+          // Mandatory silent Prayer fade-out + swipe-left straight into Prayer Guide
+          resolveProgressiveAmbient();
+          goToPhase('result', 1);
         }
       }, 1360);
     }
   };
 
   const handleStartBreathingFromIntro = useCallback(() => {
-    if (liquidTransitionActive) return;
     unlockRuangHatiAudio();
     // Ensure screen stays awake immediately inside user tap gesture (iOS Safari safe)
     void acquireBreathingWakeLock({ silent: true });
@@ -445,55 +377,29 @@ export default function RuangHatiView({
     }
     playStepForward();
     clearTimers();
-    triggerShapeTransition('breathing');
+    goToPhase('breathing', 1);
   }, [
-    liquidTransitionActive,
     acquireBreathingWakeLock,
     soundEnabled,
     guide,
     answers.emotion,
     previewMood,
     clearTimers,
-    triggerShapeTransition,
+    goToPhase,
   ]);
 
   const handleProceedFromBreathing = useCallback(() => {
-    if (liquidTransitionActive) return;
     unlockRuangHatiAudio();
     void releaseBreathingWakeLock();
     // Mandatory Prayer Entry: begin 1.15s auto fade-out immediately on button tap
     velvetAudioEngine.fadeOutForPrayer();
     playStepForward();
     clearTimers();
-    triggerShapeTransition('result', {
-      onClimax: () => resolveProgressiveAmbient(),
-    });
-  }, [liquidTransitionActive, releaseBreathingWakeLock, clearTimers, triggerShapeTransition]);
-
-  const handleLiquidExpansionClimax = useCallback(() => {
-    pendingTransitionRef.current?.onClimax?.();
-  }, []);
-
-  const handleLiquidTransitionComplete = useCallback(() => {
-    if (processingRafRef.current !== null) {
-      window.cancelAnimationFrame(processingRafRef.current);
-      processingRafRef.current = null;
-    }
-    processingIntensityRef.current = 0;
-
-    const pending = pendingTransitionRef.current;
-    pendingTransitionRef.current = null;
-    if (pending) {
-      pending.onCommit?.();
-      setPhase(pending.target);
-      setPendingPhase(null);
-    }
-    setLiquidTransitionActive(false);
-  }, []);
+    goToPhase('result', 1);
+  }, [releaseBreathingWakeLock, clearTimers, goToPhase]);
 
   const handlePreviousQuestion = () => {
     clearTimers();
-    cancelShapeTransition();
     processingIntensityRef.current = 0;
     setJustSelected(null);
     if (questionStep > 0) {
@@ -519,7 +425,6 @@ export default function RuangHatiView({
       unlockRuangHatiAudio();
     }
     clearTimers();
-    cancelShapeTransition();
     processingIntensityRef.current = 0;
     setJustSelected(null);
 
@@ -528,35 +433,34 @@ export default function RuangHatiView({
       return;
     }
     if (phase === 'generating' || phase === 'breathing-intro') {
-      // Keep the same ambient running and let useEffect smoothly glide back to Stage 4
       setDirection(-1);
-      setPhase('questions');
       setQuestionStep(TOTAL_QUESTION_STEPS - 1);
       setQuestionVisitId((v) => v + 1);
+      goToPhase('questions', -1);
       playStepBack();
       return;
     }
     if (phase === 'breathing') {
-      setPhase('breathing-intro');
+      goToPhase('breathing-intro', -1);
       playStepBack();
       return;
     }
     if (phase === 'result') {
       setDirection(-1);
-      setPhase('questions');
       setQuestionStep(TOTAL_QUESTION_STEPS - 1);
       setQuestionVisitId((v) => v + 1);
+      goToPhase('questions', -1);
       playStepBack();
       return;
     }
     if (phase === 'guided') {
       setIsPaused(false);
-      setPhase('result');
+      goToPhase('result', -1);
       playStepBack();
       return;
     }
     if (phase === 'complete') {
-      setPhase('result');
+      goToPhase('result', -1);
       playStepBack();
     }
   };
@@ -564,7 +468,7 @@ export default function RuangHatiView({
   const validSavedAnswers = sanitizeSavedAnswers(savedSession?.answers);
 
   const handleResumeSavedGuide = () => {
-    if (!savedSession || !validSavedAnswers || liquidTransitionActive) return;
+    if (!savedSession || !validSavedAnswers) return;
     unlockRuangHatiAudio();
     playChoiceSelect();
     clearTimers();
@@ -575,16 +479,12 @@ export default function RuangHatiView({
     setGuidedIndex(Math.min(savedSession.guidedStep || 0, Math.max(0, restored.practices.length - 1)));
     setPracticeCounts(savedSession.practiceCounts || {});
     setIsPaused(false);
-    triggerShapeTransition('result', {
-      onClimax: () => {
-        velvetAudioEngine.setMood(validSavedAnswers.emotion);
-        velvetAudioEngine.fadeOutForPrayer();
-      },
-    });
+    velvetAudioEngine.fadeOutForPrayer();
+    goToPhase('result', 1);
   };
 
   const handleStartGuided = (startIndex?: number) => {
-    if (!guide || liquidTransitionActive) return;
+    if (!guide) return;
     unlockRuangHatiAudio();
     playStepForward();
     if (typeof startIndex === 'number') {
@@ -592,11 +492,10 @@ export default function RuangHatiView({
     }
     setIsPaused(false);
     setShowOptionalCounter(false);
-    setPhase('guided');
+    goToPhase('guided', 1);
   };
 
   const handleRestartQuestions = () => {
-    if (liquidTransitionActive) return;
     unlockRuangHatiAudio();
     playStepBack();
     clearTimers();
@@ -609,17 +508,14 @@ export default function RuangHatiView({
     setAnswers(EMPTY_ANSWERS);
     setPreviewMood(MOOD_SLIDER_SPECS[DEFAULT_MOOD_SLIDER_INDEX].id);
     setIsPaused(false);
-    triggerShapeTransition('questions', {
-      onCommit: () => {
-        setGuide(null);
-        setGuidedIndex(0);
-        setPracticeCounts({});
-      },
-    });
+    setGuide(null);
+    setGuidedIndex(0);
+    setPracticeCounts({});
+    goToPhase('questions', -1);
   };
 
   const handleRepeatGuide = () => {
-    if (!guide || liquidTransitionActive) return;
+    if (!guide) return;
     unlockRuangHatiAudio();
     playStepForward();
     setGuidedIndex(0);
@@ -632,7 +528,7 @@ export default function RuangHatiView({
       practiceCounts: {},
       updatedAt: Date.now(),
     });
-    triggerShapeTransition('guided');
+    goToPhase('guided', 1);
   };
 
   const persistGuidedProgress = useCallback(
@@ -649,7 +545,7 @@ export default function RuangHatiView({
   );
 
   const handleGuidedNext = () => {
-    if (!guide || liquidTransitionActive) return;
+    if (!guide) return;
     unlockRuangHatiAudio();
     setShowOptionalCounter(false);
 
@@ -661,10 +557,9 @@ export default function RuangHatiView({
       playStepForward();
     } else {
       const closingAtmo = getCompletionAtmosphereForMood(guide.answers.emotion);
-      triggerShapeTransition('complete', {
-        onClimax: () => playCompletionClosing(closingAtmo.audioProfile),
-        onCommit: () => persistGuidedProgress(0, {}),
-      });
+      playCompletionClosing(closingAtmo.audioProfile);
+      persistGuidedProgress(0, {});
+      goToPhase('complete', 1);
     }
   };
 
@@ -738,26 +633,33 @@ export default function RuangHatiView({
 
   const themeCanvasBg = moodUi.canvasBg;
 
-  const isPhaseMounted = (target: ScreenPhase) => phase === target || pendingPhase === target;
-  const isPortalTarget = (target: ScreenPhase) => pendingPhase === target && phase !== target;
-
-  const getSlotProps = (target: ScreenPhase) => {
-    const portal = isPortalTarget(target);
-    return {
-      ref: portal ? internalPortalRef : undefined,
-      'aria-hidden': portal,
-      className: portal
-        ? `absolute inset-0 z-40 flex flex-col w-full h-full overflow-hidden ${
-            liquidTransitionActive ? '' : 'pointer-events-none'
-          }`
-        : 'absolute inset-0 z-10 flex flex-col w-full h-full overflow-hidden',
-      style: {
-        background: themeCanvasBg,
-        WebkitBackfaceVisibility: 'hidden' as const,
-        backfaceVisibility: 'hidden' as const,
-      },
-    };
-  };
+  const getSwipeMotionProps = (target: ScreenPhase) => ({
+    key: `rh-stage-${target}`,
+    custom: stageDirection,
+    initial: (dir: 1 | -1) => ({
+      x: dir > 0 ? '100%' : '-28%',
+      opacity: dir > 0 ? 0.96 : 0.55,
+    }),
+    animate: {
+      x: '0%',
+      opacity: 1,
+    },
+    exit: (dir: 1 | -1) => ({
+      x: dir > 0 ? '-28%' : '100%',
+      opacity: dir > 0 ? 0.4 : 0.92,
+    }),
+    transition: {
+      duration: 0.44,
+      ease: [0.22, 1, 0.36, 1] as const,
+    },
+    className: 'absolute inset-0 z-10 flex flex-col w-full h-full overflow-hidden',
+    style: {
+      background: themeCanvasBg,
+      willChange: 'transform, opacity' as const,
+      WebkitBackfaceVisibility: 'hidden' as const,
+      backfaceVisibility: 'hidden' as const,
+    },
+  });
 
   const renderTopHeader = (forPhase: ScreenPhase) => (
     <header
@@ -920,13 +822,14 @@ export default function RuangHatiView({
         backfaceVisibility: 'hidden',
       }}
     >
-      {/* Full-Screen Live Portal Stage — each slot renders its own aurora, header & content so Shape 4 opens the real destination UI like a portal */}
+      {/* Smooth Native Swipe-Left / Swipe-Right Stage Stack (Shape Transition strictly reserved for entering/exiting Ruang Hati) */}
       <div className="relative w-full h-full overflow-hidden">
+        <AnimatePresence initial={false} custom={stageDirection} mode="popLayout">
         {/* ================================================================
             STAGE 1: STEP-BY-STEP PERSONALIZATION WITH STAGGERED ENTRANCE
            ================================================================ */}
-        {isPhaseMounted('questions') && currentQuestion && (
-          <div {...getSlotProps('questions')}>
+        {phase === 'questions' && currentQuestion && (
+          <motion.div {...getSwipeMotionProps('questions')}>
             <RuangHatiAurora
               phase={getAuroraPhaseFor('questions')}
               isDarkMode={isDarkMode}
@@ -978,14 +881,14 @@ export default function RuangHatiView({
                 )}
               </AnimatePresence>
             </div>
-          </div>
+          </motion.div>
         )}
 
         {/* ================================================================
             STAGE 2: SIGNATURE GENERATING TRANSITION
            ================================================================ */}
-        {isPhaseMounted('generating') && (
-          <div {...getSlotProps('generating')}>
+        {phase === 'generating' && (
+          <motion.div {...getSwipeMotionProps('generating')}>
             <RuangHatiAurora
               phase={getAuroraPhaseFor('generating')}
               isDarkMode={isDarkMode}
@@ -1023,14 +926,14 @@ export default function RuangHatiView({
                 </p>
               </motion.div>
             </div>
-          </div>
+          </motion.div>
         )}
 
         {/* ================================================================
-            STAGE 2.4: BREATHING OPENING CUE (ABA-ABA) -> Shape Transition -> Active Breathing
+            STAGE 2.4: BREATHING OPENING CUE (ABA-ABA) -> Swipe Left -> Active Breathing
            ================================================================ */}
-        {isPhaseMounted('breathing-intro') && guide && (
-          <div {...getSlotProps('breathing-intro')}>
+        {phase === 'breathing-intro' && guide && (
+          <motion.div {...getSwipeMotionProps('breathing-intro')}>
             {renderTopHeader('breathing-intro')}
             <RuangHatiBreathingIntroStage
               mood={activeMood}
@@ -1038,14 +941,14 @@ export default function RuangHatiView({
               onStartBreathing={handleStartBreathingFromIntro}
               onSkip={handleProceedFromBreathing}
             />
-          </div>
+          </motion.div>
         )}
 
         {/* ================================================================
             STAGE 2.5: ACTIVE GUIDED BREATHING (Sky Clouds, Frosted Halo Rings & Calm Cloud Face)
            ================================================================ */}
-        {isPhaseMounted('breathing') && guide && (
-          <div {...getSlotProps('breathing')}>
+        {phase === 'breathing' && guide && (
+          <motion.div {...getSwipeMotionProps('breathing')}>
             {renderTopHeader('breathing')}
             <RuangHatiBreathingStage
               mood={activeMood}
@@ -1055,14 +958,14 @@ export default function RuangHatiView({
               soundEnabled={soundEnabled}
               onProceed={handleProceedFromBreathing}
             />
-          </div>
+          </motion.div>
         )}
 
         {/* ================================================================
-            STAGE 3: PERSONALIZED GUIDE RESULT (Opens directly inside Shape 4 Portal)
+            STAGE 3: PERSONALIZED GUIDE RESULT (Swipe Left Entry)
            ================================================================ */}
-        {isPhaseMounted('result') && guide && (
-          <div {...getSlotProps('result')}>
+        {phase === 'result' && guide && (
+          <motion.div {...getSwipeMotionProps('result')}>
             <RuangHatiAurora
               phase={getAuroraPhaseFor('result')}
               isDarkMode={isDarkMode}
@@ -1242,14 +1145,14 @@ export default function RuangHatiView({
                 </button>
               </div>
             </div>
-          </div>
+          </motion.div>
         )}
 
         {/* ================================================================
-            STAGE 4: GUIDED WORSHIP MODE (Opens directly inside Shape 4 Portal)
+            STAGE 4: GUIDED WORSHIP MODE (Swipe Left Entry)
            ================================================================ */}
-        {isPhaseMounted('guided') && guide && currentPractice && (
-          <div {...getSlotProps('guided')}>
+        {phase === 'guided' && guide && currentPractice && (
+          <motion.div {...getSwipeMotionProps('guided')}>
             <RuangHatiAurora
               phase={getAuroraPhaseFor('guided')}
               isDarkMode={isDarkMode}
@@ -1593,14 +1496,14 @@ export default function RuangHatiView({
                 </div>
               )}
             </div>
-          </div>
+          </motion.div>
         )}
 
         {/* ================================================================
             STAGE 5: DYNAMIC PERSONALIZED COMPLETION & CLOSING EXPERIENCE
            ================================================================ */}
-        {isPhaseMounted('complete') && completion && (
-          <div {...getSlotProps('complete')}>
+        {phase === 'complete' && completion && (
+          <motion.div {...getSwipeMotionProps('complete')}>
             <RuangHatiAurora
               phase={getAuroraPhaseFor('complete')}
               isDarkMode={isDarkMode}
@@ -1773,20 +1676,9 @@ export default function RuangHatiView({
                 </button>
               </div>
             </div>
-          </div>
+          </motion.div>
         )}
-        {/* Persistent Internal 3-Shape Portal Tunnel (Cloud-Harmonized, sits at z-30 between outgoing & incoming portal) */}
-        <RuangHatiLiquidTransition
-          active={liquidTransitionActive}
-          runId={liquidTransitionRunId}
-          themeColor={themeColor}
-          isDarkMode={isDarkMode}
-          mood={activeMood}
-          positionClass="absolute inset-0 z-30"
-          portalTargetRef={internalPortalRef}
-          onExpansionClimax={handleLiquidExpansionClimax}
-          onComplete={handleLiquidTransitionComplete}
-        />
+        </AnimatePresence>
       </div>
     </div>
   );
