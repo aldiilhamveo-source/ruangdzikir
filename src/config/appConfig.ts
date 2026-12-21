@@ -14,6 +14,18 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.147',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Peningkatan Volume Gain Staging & Pergantian Tema Ambience Khusus Saat Masuk Breathe',
+    category: 'Pembaruan',
+    changes: [
+      'Memperbaiki gain staging audio agar jernih dan nyaman terdengar pada volume perangkat 40%–60% tanpa distorsi: padGain 0.62 (tiap voice 0.25–0.30), subGain 0.35–0.42, breathMasterGain 1.55–1.75, dryBus 0.95, reverbWet 0.85, serta masterGain 0.95',
+      'Menambahkan makeup gain bersih (2.0x) tepat sebelum DynamicsCompressorNode yang diatur sebagai soft limiter (threshold -8, knee 12, ratio 6) sehingga suara tetap empuk, penuh, dan bebas pecah/clipping',
+      'Menjaga musik ambience relaxing default tetap stabil selama berada di menu Ruang Hati (termasuk saat menggeser slider mood dan menjawab pertanyaan) tanpa perubahan akor atau nada',
+      'Memindahkan pergantian tema ambience khusus mood ke saat masuk menu Breathe menggunakan transisi bersih Fade-Out (0.7s menuju 0.0001) -> Ganti Preset Akor & Filter -> Fade-In (1.1s) bebas glitch maupun pitch bend'
+    ]
+  },
+  {
     version: '3.146',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Audit Spesifikasi VelvetAudioEngine (Hembusan Napas Alami, Dip Halus & Doa Hening Otomatis)',

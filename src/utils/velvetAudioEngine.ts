@@ -44,8 +44,9 @@ export interface VelvetThemePreset {
   breathMasterTarget: number;
 }
 
-const MASTER_TARGET_GAIN = 0.86;
-const PAD_BASE_GAIN = 0.66;
+const MASTER_TARGET_GAIN = 0.95;
+const PAD_BASE_GAIN = 0.62;
+const MAKEUP_GAIN_LEVEL = 2.0;
 const MIN_EXP_GAIN = 0.0001;
 const MIN_FREQ_HZ = 20;
 
@@ -55,75 +56,75 @@ export const VELVET_THEME_PRESETS: Readonly<Record<VelvetMoodThemeId, VelvetThem
     id: 'default',
     chord: [130.81, 164.81, 196.0, 246.94, 293.66],
     subFreq: 65.41,
-    subGain: 0.24,
+    subGain: 0.38,
     padBaseHz: 520,
     padMinHz: 440,
     padMaxHz: 1050,
     chimeNotes: [523.25, 587.33, 659.25, 783.99, 987.77],
-    chimeGain: 0.042,
+    chimeGain: 0.055,
     chimeIntervalMinMs: 12000,
     chimeIntervalMaxMs: 18500,
-    breathMasterTarget: 0.92,
+    breathMasterTarget: 1.65,
   },
   // Sedih — comforting deep melancholy Am9
   sedih: {
     id: 'sedih',
     chord: [110.0, 130.81, 164.81, 196.0, 246.94],
     subFreq: 55.0,
-    subGain: 0.26,
+    subGain: 0.4,
     padBaseHz: 430,
     padMinHz: 380,
     padMaxHz: 820,
     chimeNotes: [440.0, 523.25, 659.25, 783.99],
-    chimeGain: 0.028,
+    chimeGain: 0.036,
     chimeIntervalMinMs: 22000,
     chimeIntervalMaxMs: 32000,
-    breathMasterTarget: 0.9,
+    breathMasterTarget: 1.6,
   },
   // Sedang Cemas — grounding warm Dm9 with fuller sub foundation
   cemas: {
     id: 'cemas',
     chord: [146.83, 174.61, 220.0, 261.63, 329.63],
     subFreq: 73.42,
-    subGain: 0.31,
+    subGain: 0.42,
     padBaseHz: 460,
     padMinHz: 390,
     padMaxHz: 940,
     chimeNotes: [440.0, 523.25, 587.33, 659.25, 880.0],
-    chimeGain: 0.034,
+    chimeGain: 0.044,
     chimeIntervalMinMs: 15500,
     chimeIntervalMaxMs: 23000,
-    breathMasterTarget: 0.96,
+    breathMasterTarget: 1.75,
   },
   // Biasa Saja / Tenang — serene balanced Cmaj9
   tenang: {
     id: 'tenang',
     chord: [130.81, 164.81, 196.0, 246.94, 293.66],
     subFreq: 65.41,
-    subGain: 0.24,
+    subGain: 0.38,
     padBaseHz: 520,
     padMinHz: 440,
     padMaxHz: 1050,
     chimeNotes: [523.25, 587.33, 659.25, 783.99, 987.77],
-    chimeGain: 0.04,
+    chimeGain: 0.052,
     chimeIntervalMinMs: 12500,
     chimeIntervalMaxMs: 19000,
-    breathMasterTarget: 0.92,
+    breathMasterTarget: 1.65,
   },
   // Bersyukur / Bahagia — radiant spacious Fmaj9 with brighter shimmer chimes
   bahagia: {
     id: 'bahagia',
     chord: [174.61, 220.0, 261.63, 329.63, 392.0],
     subFreq: 87.31,
-    subGain: 0.22,
+    subGain: 0.35,
     padBaseHz: 680,
     padMinHz: 520,
     padMaxHz: 1250,
     chimeNotes: [698.46, 783.99, 880.0, 1046.5, 1174.66, 1318.51],
-    chimeGain: 0.048,
+    chimeGain: 0.062,
     chimeIntervalMinMs: 8500,
     chimeIntervalMaxMs: 13500,
-    breathMasterTarget: 0.88,
+    breathMasterTarget: 1.55,
   },
 };
 
@@ -218,6 +219,7 @@ export class VelvetAudioEngine {
   private suspendTimer: number | null = null;
   private chimeTimer: number | null = null;
   private readyChimeTimer: number | null = null;
+  private themeSwapTimer: number | null = null;
   private lastChimeNoteIdx = -1;
   private lifecycleBound = false;
 
@@ -243,6 +245,13 @@ export class VelvetAudioEngine {
     if (this.readyChimeTimer !== null) {
       window.clearTimeout(this.readyChimeTimer);
       this.readyChimeTimer = null;
+    }
+  }
+
+  private clearThemeSwapTimer(): void {
+    if (this.themeSwapTimer !== null) {
+      window.clearTimeout(this.themeSwapTimer);
+      this.themeSwapTimer = null;
     }
   }
 
@@ -403,8 +412,9 @@ export class VelvetAudioEngine {
     const preset = VELVET_THEME_PRESETS[this.desiredTheme];
 
     // =========================================================================
-    // 1. MASTER BUS EMPUK (Anti-Cempreng & Anti-Kliping)
-    //    DC Blocker -> Compressor -> LowShelf (130Hz +4.5dB) -> LowPass (2700Hz Q:0.5) -> MasterGain -> destination
+    // 1. MASTER BUS EMPUK (Proper Gain Staging + Makeup Gain + Soft Limiter)
+    //    DC Blocker -> Makeup Gain (2.0) -> Soft Limiter (-8dB, knee 12, ratio 6)
+    //    -> LowShelf (130Hz +4.5dB) -> LowPass (2700Hz Q:0.5) -> MasterGain (0.95) -> destination
     // =========================================================================
     const masterGain = trackNode(ctx.createGain());
     masterGain.gain.setValueAtTime(MIN_EXP_GAIN, now);
@@ -423,29 +433,33 @@ export class VelvetAudioEngine {
     warmthShelf.connect(masterLowpass);
 
     const compressor = trackNode(ctx.createDynamicsCompressor());
-    compressor.threshold.setValueAtTime(-14, now);
-    compressor.knee.setValueAtTime(28, now);
-    compressor.ratio.setValueAtTime(3.5, now);
+    compressor.threshold.setValueAtTime(-8, now);
+    compressor.knee.setValueAtTime(12, now);
+    compressor.ratio.setValueAtTime(6, now);
     compressor.attack.setValueAtTime(0.04, now);
     compressor.release.setValueAtTime(0.25, now);
     compressor.connect(warmthShelf);
+
+    const makeupGain = trackNode(ctx.createGain());
+    makeupGain.gain.setValueAtTime(MAKEUP_GAIN_LEVEL, now);
+    makeupGain.connect(compressor);
 
     const dcBlocker = trackNode(ctx.createBiquadFilter());
     dcBlocker.type = 'highpass';
     dcBlocker.frequency.setValueAtTime(24, now);
     dcBlocker.Q.setValueAtTime(0.5, now);
-    dcBlocker.connect(compressor);
+    dcBlocker.connect(makeupGain);
 
-    // Dry (0.78) + Dark Velvety Stereo Reverb Wet (0.72)
+    // Dry (0.95) + Dark Velvety Stereo Reverb Wet (0.85)
     const dryBus = trackNode(ctx.createGain());
-    dryBus.gain.setValueAtTime(0.78, now);
+    dryBus.gain.setValueAtTime(0.95, now);
     dryBus.connect(dcBlocker);
 
     const reverbNode = trackNode(ctx.createConvolver());
     reverbNode.buffer = this.getVelvetReverbIR(ctx);
 
     const reverbWet = trackNode(ctx.createGain());
-    reverbWet.gain.setValueAtTime(0.72, now);
+    reverbWet.gain.setValueAtTime(0.85, now);
     reverbNode.connect(reverbWet);
     reverbWet.connect(dcBlocker);
 
@@ -480,7 +494,7 @@ export class VelvetAudioEngine {
 
     const lfoRates = [0.068, 0.085, 0.105, 0.122, 0.138];
     const basePans = [-0.46, -0.2, 0.0, 0.22, 0.46];
-    const voiceLevels = [0.19, 0.16, 0.15, 0.13, 0.12];
+    const voiceLevels = [0.3, 0.28, 0.27, 0.26, 0.25];
     const hasStereoPanner = typeof ctx.createStereoPanner === 'function';
 
     const voices: PadVoiceNodes[] = preset.chord.map((freq, idx) => {
@@ -685,11 +699,11 @@ export class VelvetAudioEngine {
     const dur = Math.max(0.08, durationSec);
     try {
       const env = graph.breathEnvGain.gain;
-      anchorParam(env, now, MIN_EXP_GAIN, 1.5);
+      anchorParam(env, now, MIN_EXP_GAIN, 2.5);
       env.exponentialRampToValueAtTime(MIN_EXP_GAIN, now + dur);
 
       const bMaster = graph.breathMasterGain.gain;
-      anchorParam(bMaster, now, MIN_EXP_GAIN, 1.5);
+      anchorParam(bMaster, now, MIN_EXP_GAIN, 2.5);
       bMaster.exponentialRampToValueAtTime(MIN_EXP_GAIN, now + dur);
     } catch {
       // Ignore
@@ -702,7 +716,7 @@ export class VelvetAudioEngine {
     const now = graph.ctx.currentTime;
     try {
       const bMaster = graph.breathMasterGain.gain;
-      anchorParam(bMaster, now, MIN_EXP_GAIN, 1.5);
+      anchorParam(bMaster, now, MIN_EXP_GAIN, 2.5);
       bMaster.exponentialRampToValueAtTime(preset.breathMasterTarget, now + Math.max(0.15, durationSec));
     } catch {
       // Ignore
@@ -715,6 +729,7 @@ export class VelvetAudioEngine {
     this.isPlaying = false;
     this.clearChimeTimer();
     this.clearReadyChimeTimer();
+    this.clearThemeSwapTimer();
     this.clearSuspendTimer();
 
     const graph = this.graph;
@@ -827,49 +842,152 @@ export class VelvetAudioEngine {
   }
 
   /**
-   * Smooth cinematic transition to a mood chord:
-   * Optional gentle 25% volume dip on padSumGain (0.6s down -> shift freqs via setTargetAtTime 1.0 -> 1.2s rise).
+   * Immediately swaps chord, sub-bass, and pad filter frequencies cleanly at `now`.
+   * Intended strictly for use when volume is already at 0.0001 silence (zero pitch bend!).
    */
-  private applyThemeToGraph(
-    graph: VelvetGraph,
-    timeConstant = 1.0,
-    withGentleDip = false
-  ): void {
+  private applyPresetImmediate(graph: VelvetGraph, theme: VelvetMoodThemeId): void {
     if (graph.disposed || graph.ctx.state === 'closed') return;
-    const preset = VELVET_THEME_PRESETS[this.desiredTheme];
+    const preset = VELVET_THEME_PRESETS[theme];
     const now = graph.ctx.currentTime;
-
     try {
-      if (withGentleDip) {
-        const pg = graph.padSumGain.gain;
-        anchorParam(pg, now, MIN_EXP_GAIN, 1.2);
-        const dipped = PAD_BASE_GAIN * 0.75; // Gentle 25% volume dip
-        pg.exponentialRampToValueAtTime(dipped, now + 0.6);
-        pg.exponentialRampToValueAtTime(PAD_BASE_GAIN, now + 1.8);
-      }
-
       graph.voices.forEach((voice, idx) => {
         const target = preset.chord[idx];
-        anchorParam(voice.sineOsc.frequency, now, MIN_FREQ_HZ);
-        voice.sineOsc.frequency.setTargetAtTime(target, now, timeConstant);
-        anchorParam(voice.triOsc.frequency, now, MIN_FREQ_HZ);
-        voice.triOsc.frequency.setTargetAtTime(target * 1.0018, now, timeConstant);
+        voice.sineOsc.frequency.cancelScheduledValues(now);
+        voice.sineOsc.frequency.setValueAtTime(target, now);
+        voice.triOsc.frequency.cancelScheduledValues(now);
+        voice.triOsc.frequency.setValueAtTime(target * 1.0018, now);
       });
 
-      anchorParam(graph.subOsc.frequency, now, MIN_FREQ_HZ);
-      graph.subOsc.frequency.setTargetAtTime(preset.subFreq, now, timeConstant);
+      graph.subOsc.frequency.cancelScheduledValues(now);
+      graph.subOsc.frequency.setValueAtTime(preset.subFreq, now);
 
-      anchorParam(graph.subGain.gain, now, MIN_EXP_GAIN, 1);
-      graph.subGain.gain.setTargetAtTime(preset.subGain, now, 0.8);
-
-      if (this.desiredMode === 'ambient') {
-        anchorParam(graph.padFilter1.frequency, now, 180, 2400);
-        anchorParam(graph.padFilter2.frequency, now, 180, 2400);
-        graph.padFilter1.frequency.setTargetAtTime(preset.padBaseHz, now, 1.0);
-        graph.padFilter2.frequency.setTargetAtTime(preset.padBaseHz * 1.08, now, 1.0);
-      }
+      graph.padFilter1.frequency.cancelScheduledValues(now);
+      graph.padFilter1.frequency.setValueAtTime(preset.padBaseHz, now);
+      graph.padFilter2.frequency.cancelScheduledValues(now);
+      graph.padFilter2.frequency.setValueAtTime(preset.padBaseHz * 1.08, now);
     } catch {
-      // Ignore transient scheduling errors
+      // Ignore
+    }
+  }
+
+  /**
+   * Clean 3-step Fade-Out -> Swap Theme -> Fade-In transition (zero pitch bend, zero glitch):
+   *   1. Anchor live gain & fade pad + sub (+ breath) to 0.0001 over 0.7s.
+   *   2. At silence (720ms), swap chord/sub/filter preset cleanly.
+   *   3. Fade the new mood ambience smoothly back up over 1.1s.
+   */
+  public transitionToThemeClean(
+    moodOrTheme: EmotionId | VelvetMoodThemeId | null,
+    options?: { mode?: VelvetMode; breathPhase?: VelvetBreathPhase }
+  ): void {
+    const nextTheme: VelvetMoodThemeId =
+      moodOrTheme && moodOrTheme in VELVET_THEME_PRESETS
+        ? (moodOrTheme as VelvetMoodThemeId)
+        : mapEmotionToAudioTheme(moodOrTheme as EmotionId | null);
+
+    if (options?.mode) this.desiredMode = options.mode;
+    if (options?.breathPhase) this.desiredBreathPhase = options.breathPhase;
+
+    if (!getRuangHatiSoundEnabled() || this.isHidden()) {
+      this.desiredTheme = nextTheme;
+      return;
+    }
+
+    const graph = this.graph;
+    if (!graph || graph.disposed || !this.isPlaying || graph.ctx.state !== 'running') {
+      this.desiredTheme = nextTheme;
+      this.start({
+        theme: nextTheme,
+        mode: this.desiredMode,
+        breathPhase: this.desiredBreathPhase,
+      });
+      return;
+    }
+
+    if (this.desiredTheme === nextTheme && this.themeSwapTimer === null) {
+      if (this.desiredMode === 'breathe' && this.desiredBreathPhase !== 'ready') {
+        this.clearChimeTimer();
+        this.fadeBreathMasterIn(graph, 1.0);
+      }
+      return;
+    }
+
+    this.clearChimeTimer();
+    this.clearReadyChimeTimer();
+    this.clearThemeSwapTimer();
+
+    const now = graph.ctx.currentTime;
+    const fadeOutSec = 0.7;
+    const fadeInSec = 1.1;
+
+    try {
+      const pg = graph.padSumGain.gain;
+      anchorParam(pg, now, MIN_EXP_GAIN, 1.5);
+      pg.exponentialRampToValueAtTime(MIN_EXP_GAIN, now + fadeOutSec);
+
+      const sg = graph.subGain.gain;
+      anchorParam(sg, now, MIN_EXP_GAIN, 1.5);
+      sg.exponentialRampToValueAtTime(MIN_EXP_GAIN, now + fadeOutSec);
+
+      this.fadeBreathChannelsOut(graph, Math.min(0.6, fadeOutSec * 0.85));
+    } catch {
+      // Ignore
+    }
+
+    this.themeSwapTimer = window.setTimeout(() => {
+      this.themeSwapTimer = null;
+      const liveGraph = this.graph;
+      if (!liveGraph || liveGraph.disposed || !this.isPlaying || liveGraph.ctx.state !== 'running') {
+        this.desiredTheme = nextTheme;
+        return;
+      }
+
+      this.desiredTheme = nextTheme;
+      const nextPreset = VELVET_THEME_PRESETS[nextTheme];
+      const swapNow = liveGraph.ctx.currentTime;
+
+      // Step 2: swap preset cleanly while silent (0.0001)
+      this.applyPresetImmediate(liveGraph, nextTheme);
+
+      // Step 3: smoothly fade in the new mood ambience over 1.1s
+      try {
+        const pg = liveGraph.padSumGain.gain;
+        anchorParam(pg, swapNow, MIN_EXP_GAIN, 1.5);
+        pg.exponentialRampToValueAtTime(PAD_BASE_GAIN, swapNow + fadeInSec);
+
+        const sg = liveGraph.subGain.gain;
+        anchorParam(sg, swapNow, MIN_EXP_GAIN, 1.5);
+        sg.exponentialRampToValueAtTime(nextPreset.subGain, swapNow + fadeInSec);
+
+        if (this.desiredMode === 'breathe') {
+          this.fadeBreathMasterIn(liveGraph, fadeInSec);
+          if (this.desiredBreathPhase !== 'countdown') {
+            this.applyBreathPhaseToGraph(liveGraph, this.desiredBreathPhase);
+          }
+        } else {
+          this.scheduleNextAmbientChime();
+        }
+      } catch {
+        // Ignore
+      }
+    }, Math.ceil(fadeOutSec * 1000) + 25);
+  }
+
+  /**
+   * Smoothly updates preset frequencies (used on initial cold start or non-pitch-bend updates).
+   */
+  private applyThemeToGraph(graph: VelvetGraph): void {
+    if (graph.disposed || graph.ctx.state === 'closed') return;
+    this.applyPresetImmediate(graph, this.desiredTheme);
+    const preset = VELVET_THEME_PRESETS[this.desiredTheme];
+    const now = graph.ctx.currentTime;
+    try {
+      anchorParam(graph.padSumGain.gain, now, MIN_EXP_GAIN, 1.5);
+      graph.padSumGain.gain.setValueAtTime(PAD_BASE_GAIN, now);
+      anchorParam(graph.subGain.gain, now, MIN_EXP_GAIN, 1.5);
+      graph.subGain.gain.setValueAtTime(preset.subGain, now);
+    } catch {
+      // Ignore
     }
   }
 
@@ -995,15 +1113,17 @@ export class VelvetAudioEngine {
     const wasStopped = !this.isPlaying;
     this.isPlaying = true;
 
-    this.applyThemeToGraph(this.graph, wasStopped ? 0.18 : 1.0, false);
-
     if (wasStopped) {
+      this.clearThemeSwapTimer();
+      this.applyThemeToGraph(this.graph);
       this.fadeMasterIn(this.graph, 1.2);
     }
 
     if (this.desiredMode === 'breathe') {
       this.clearChimeTimer();
-      this.applyBreathPhaseToGraph(this.graph, this.desiredBreathPhase);
+      if (this.themeSwapTimer === null) {
+        this.applyBreathPhaseToGraph(this.graph, this.desiredBreathPhase);
+      }
     } else {
       this.fadeBreathChannelsOut(this.graph, 0.4);
       this.scheduleNextAmbientChime();
@@ -1075,7 +1195,8 @@ export class VelvetAudioEngine {
   }
 
   /**
-   * Smoothly transitions chord frequencies, sub-bass, and pad warmth to the chosen mood theme.
+   * Switches mood theme ONLY when currently in Breathe mode (via clean Fade-Out -> Swap -> Fade-In).
+   * While in Ruang Hati (ambient/generating), default relaxing ambience stays locked and stable.
    */
   public setMood(moodOrTheme: EmotionId | VelvetMoodThemeId | null): void {
     const nextTheme: VelvetMoodThemeId =
@@ -1083,22 +1204,12 @@ export class VelvetAudioEngine {
         ? (moodOrTheme as VelvetMoodThemeId)
         : mapEmotionToAudioTheme(moodOrTheme as EmotionId | null);
 
-    if (nextTheme === this.desiredTheme && this.graph && !this.graph.disposed) return;
-    const prevTheme = this.desiredTheme;
-    this.desiredTheme = nextTheme;
-
-    if (
-      this.graph &&
-      !this.graph.disposed &&
-      this.isPlaying &&
-      this.desiredMode !== 'prayer' &&
-      this.desiredMode !== 'complete'
-    ) {
-      this.applyThemeToGraph(this.graph, 1.0, prevTheme !== nextTheme);
-      if (this.desiredMode !== 'breathe') {
-        this.scheduleNextAmbientChime();
-      }
+    if (this.desiredMode !== 'breathe') {
+      // Strictly keep default ambience untouched during Ruang Hati mood selection
+      return;
     }
+
+    this.transitionToThemeClean(nextTheme, { mode: 'breathe' });
   }
 
   public setMode(mode: VelvetMode): void {
@@ -1119,14 +1230,17 @@ export class VelvetAudioEngine {
 
     if (mode === 'breathe') {
       this.clearChimeTimer();
-      const enteringBreathe = prev !== 'breathe';
-      this.applyThemeToGraph(this.graph, 1.0, enteringBreathe);
-      this.fadeBreathMasterIn(this.graph, 0.8);
+      if (this.themeSwapTimer === null) {
+        this.fadeBreathMasterIn(this.graph, 0.8);
+      }
     } else {
-      // Smoothly silence breath channels outside Breathe mode while keeping the lush pad glowing
+      // Smoothly return to default relaxing ambience when leaving Breathe back to Ruang Hati
       this.fadeBreathChannelsOut(this.graph, prev === 'breathe' ? 0.6 : 0.35);
-      this.applyThemeToGraph(this.graph, 1.0, false);
-      this.scheduleNextAmbientChime();
+      if (this.desiredTheme !== 'default') {
+        this.transitionToThemeClean('default', { mode });
+      } else {
+        this.scheduleNextAmbientChime();
+      }
     }
   }
 

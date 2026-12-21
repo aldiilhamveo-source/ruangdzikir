@@ -240,15 +240,15 @@ export default function RuangHatiView({
       return;
     }
 
-    const velvetMode: VelvetMode =
-      phase === 'generating'
-        ? 'generating'
-        : phase === 'breathing'
-        ? 'breathe'
-        : 'ambient';
+    if (phase === 'breathing') {
+      const selectedMood = guide?.answers.emotion ?? answers.emotion ?? previewMood;
+      velvetAudioEngine.transitionToThemeClean(selectedMood, { mode: 'breathe' });
+      return;
+    }
 
-    velvetAudioEngine.start({ mode: velvetMode });
-  }, [phase, questionStep, soundEnabled, isExiting]);
+    const velvetMode: VelvetMode = phase === 'generating' ? 'generating' : 'ambient';
+    velvetAudioEngine.transitionToThemeClean('default', { mode: velvetMode });
+  }, [phase, questionStep, soundEnabled, isExiting, guide, answers.emotion, previewMood]);
 
   // Keep the next likely Shape Transition target pre-mounted invisibly behind the closed portal
   // while idling on breathing-intro or breathing so transitions open with zero blank frame.
@@ -288,19 +288,12 @@ export default function RuangHatiView({
       // Prayer / Dzikir stays strictly silent even when audio preference is toggled on
       velvetAudioEngine.fadeOutForPrayer();
     } else {
-      const targetMode: VelvetMode =
-        phase === 'generating'
-          ? 'generating'
-          : phase === 'breathing'
-          ? 'breathe'
-          : 'ambient';
-      const targetTheme =
-        phase === 'questions' && questionStep === 0 && !hasTouchedMoodSliderRef.current
-          ? 'default'
-          : undefined;
-      velvetAudioEngine.start({ mode: targetMode, theme: targetTheme });
-      if (targetTheme !== 'default' && (answers.emotion || hasTouchedMoodSliderRef.current)) {
-        velvetAudioEngine.setMood(guide?.answers.emotion ?? answers.emotion ?? previewMood);
+      if (phase === 'breathing') {
+        const selectedMood = guide?.answers.emotion ?? answers.emotion ?? previewMood;
+        velvetAudioEngine.transitionToThemeClean(selectedMood, { mode: 'breathe' });
+      } else {
+        const targetMode: VelvetMode = phase === 'generating' ? 'generating' : 'ambient';
+        velvetAudioEngine.start({ mode: targetMode, theme: 'default' });
       }
       if (phase === 'generating') {
         updateGenerationSound(processingIntensityRef.current);
@@ -352,9 +345,7 @@ export default function RuangHatiView({
     if (field === 'emotion') {
       hasTouchedMoodSliderRef.current = true;
       setPreviewMood(value as EmotionId);
-      if (soundEnabled) {
-        velvetAudioEngine.setMood(value as EmotionId);
-      }
+      // Keep relaxing default ambience untouched during Ruang Hati selection
     }
 
     const isLastQuestion = questionStep >= TOTAL_QUESTION_STEPS - 1;
@@ -444,10 +435,27 @@ export default function RuangHatiView({
     unlockRuangHatiAudio();
     // Ensure screen stays awake immediately inside user tap gesture (iOS Safari safe)
     void acquireBreathingWakeLock({ silent: true });
+    if (soundEnabled) {
+      const selectedMood = guide?.answers.emotion ?? answers.emotion ?? previewMood;
+      // Clean Fade-Out (0.7s) -> Swap Preset -> Fade-In (1.1s) on entering Breathe
+      velvetAudioEngine.transitionToThemeClean(selectedMood, {
+        mode: 'breathe',
+        breathPhase: 'countdown',
+      });
+    }
     playStepForward();
     clearTimers();
     triggerShapeTransition('breathing');
-  }, [liquidTransitionActive, acquireBreathingWakeLock, clearTimers, triggerShapeTransition]);
+  }, [
+    liquidTransitionActive,
+    acquireBreathingWakeLock,
+    soundEnabled,
+    guide,
+    answers.emotion,
+    previewMood,
+    clearTimers,
+    triggerShapeTransition,
+  ]);
 
   const handleProceedFromBreathing = useCallback(() => {
     if (liquidTransitionActive) return;
@@ -897,10 +905,7 @@ export default function RuangHatiView({
               : 'ambient';
           velvetAudioEngine.start({
             mode: targetMode,
-            theme:
-              phase === 'questions' && questionStep === 0 && !hasTouchedMoodSliderRef.current
-                ? 'default'
-                : undefined,
+            theme: phase === 'breathing' ? undefined : 'default',
           });
         }
       }}
@@ -942,10 +947,10 @@ export default function RuangHatiView({
                     onPreviewMood={(mood) => {
                       hasTouchedMoodSliderRef.current = true;
                       setPreviewMood(mood);
+                      // Keep relaxing default ambience stable while sliding mood in Ruang Hati
                       if (soundEnabled) {
                         unlockRuangHatiAudio();
-                        velvetAudioEngine.setMood(mood);
-                        velvetAudioEngine.start({ mode: 'ambient' });
+                        velvetAudioEngine.start({ mode: 'ambient', theme: 'default' });
                       }
                     }}
                     onConfirmMood={(mood) => handleSelectChoice('emotion', mood)}
