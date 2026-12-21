@@ -14,6 +14,19 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.156',
+    date: '21 Desember 2026',
+    title: 'Musik Ruang Hati Berirama (Progresi Akor & Soft Felt Piano) + Proteksi iOS PWA',
+    category: 'Pembaruan',
+    changes: [
+      'Menambahkan progresi 4 akor halus otomatis setiap 6.5 detik pada seluruh 4 tema ambience default (Fajar Tenang, Malam Teduh, Angin Senja, Embun Pagi) dengan transisi frekuensi yang sangat lembut agar musik terasa hidup dan mengalir',
+      'Menambahkan synthesizer melodi Soft Felt Piano / Warm Harp (sine dominan + triangle lembut, Low-Pass 1200 Hz, attack 0.08s, decay 1.5s, release 2.5s, dikirim ke Dark Reverb) dengan pola melodi santai ~60 BPM berjeda ruang mengikuti akor aktif',
+      'Menyeimbangkan volume pad hangat dan sub-bass sedikit lebih pelan agar melodi terdengar manis, jelas, dan menyatu sebagai alas relaksasi',
+      'Memperbaiki bug suara "tetttt" keras saat keluar aplikasi (swipe home / pindah app / kunci layar di iOS PWA) melalui proteksi visibilitychange & pagehide: memotong masterGain secepat ~30ms (cancelScheduledValues + setTargetAtTime), menghentikan scheduler sementara, dan suspend AudioContext setelah 50ms',
+      'Menyempurnakan pemulihan audio otomatis saat kembali ke aplikasi (fade-in halus 1 detik jika masih di Ruang Hati/Breathe, bukan di menu Doa dan tidak mute) serta pembersihan node stop & disconnect bersih saat komponen utama unmount'
+    ]
+  },
+  {
     version: '3.155',
     date: '21 Desember 2026',
     title: 'Konfigurasi PWA Full Screen iOS (Dynamic Island & Safe Area)',

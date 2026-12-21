@@ -191,10 +191,15 @@ export default function RuangHatiView({
 
   useEffect(() => {
     return () => {
+      const wasPlannedExit = isClosingRef.current;
       isClosingRef.current = true;
       clearTimers();
-      // Controlled click-free 1.1s fade-out & full teardown on unmount (never hard-cut audible nodes)
-      stopProgressiveAmbient(1.1, { includeSfx: true, includeResolving: true });
+      if (wasPlannedExit) {
+        // Smooth exit fade-out was already initiated by handleCloseRuangHati
+        return;
+      }
+      // Abrupt unmount: stop & disconnect every oscillator/LFO/node cleanly
+      velvetAudioEngine.disposeImmediate();
     };
   }, [clearTimers]);
 

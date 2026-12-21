@@ -84,6 +84,12 @@ export default function App() {
       // Ignore query parse error
     }
   }, []);
+
+  useEffect(() => {
+    return () => {
+      velvetAudioEngine.disposeImmediate();
+    };
+  }, []);
   const [selectedGlobalDoaId, setSelectedGlobalDoaId] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedNoteIdForEditor, setSelectedNoteIdForEditor] = useState<string | null>(null);
