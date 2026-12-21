@@ -14,6 +14,17 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.124',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Sistem Audio Ambient AI Progresif 6-Tahap Berkelanjutan',
+    category: 'Pembaruan',
+    changes: [
+      'Merancang ulang total audio Ruang Hati menjadi SATU soundscape ambient AI futuristik berkelanjutan pada satu graf Web Audio API yang sama dari pertanyaan pertama hingga panduan doa siap — tanpa jeda, tanpa restart antar pertanyaan, dan tanpa pergantian suara kasar',
+      'Meningkatkan kejernihan dan kehadiran bass hangat sejak Pertanyaan 1 (~35% kekayaan suara) agar langsung terdengar jelas di speaker ponsel maupun headphone, lalu terus berevolusi secara progresif melalui penambahan lapisan harmoni konsonan Cmaj9 di Pertanyaan 2 (~42%), Pertanyaan 3 (~50%), Pertanyaan 4 (~60%), hingga puncak pemrosesan doa (~72%)',
+      'Menyempurnakan resolusi akhir saat panduan doa muncul dengan pelepasan harmoni Cmaj9 yang menenangkan, penurunan hangat sub-bass, serta fade-out halus 1,65 detik yang tersinkronisasi dengan transisi bentuk penuh layar'
+    ]
+  },
+  {
     version: '3.123',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Transisi Shape 4-Lapisan Referensi & Penyempurnaan Total Desain Audio AI',

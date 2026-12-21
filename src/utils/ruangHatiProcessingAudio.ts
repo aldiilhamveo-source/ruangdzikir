@@ -1,20 +1,19 @@
 /**
- * Ruang Hati — Refined Dual-Identity Futuristic AI Audio Engine
+ * Ruang Hati — Unified Progressive AI Ambient Sound System
  *
- * Implements two distinct, ultra-smooth, warm, deep, and comfortable audio experiences
- * synthesized locally via Web Audio API (zero harshness, zero sawtooth grit, zero distortion,
- * zero loud impacts, single shared AudioContext, zero duplicate/overlapping loops):
+ * ONE continuous, smoothly evolving futuristic AI ambient soundscape running on a single
+ * persistent Web Audio API graph from Question 1 through Prayer Generation and Guide Reveal:
  *
- * 1. MOOD SELECTION — CONTINUOUS AMBIENT AI LOOP
- *    - startMoodAmbient() / stopMoodAmbient(fadeSec?)
- *    - Warm floating synthesizer pad ("Woooooo... ooooo... woooom...") with pure sine sub-bass,
- *      soft triangle warmth, slow organic beating, gentle low-pass breathing, and airy texture.
- *    - Plays seamlessly across all mood/need/intention/duration questions without restarting.
+ * - Stage 1 (q1 — ~35% richness): Clearly audible warm sine sub-bass + floating triangle/sine body + subtle air
+ * - Stage 2 (q2 — ~42% richness): Stronger rounded bass presence + warm open fifth/ninth harmonic layer + gentle modulation
+ * - Stage 3 (q3 — ~50% richness): Deeper bass resonance + smooth electronic octave/third synth layer + immersive depth
+ * - Stage 4 (q4 — ~60% richness): Fuller low-frequency presence + lush layered harmonic veil + anticipatory shimmer hint
+ * - Stage 5 (generating — ~72% richness): Natural seamless climax of the SAME soundscape — deeper cinematic bass,
+ *   richer warm resonance, smooth low-pass sweep, delicate pure-sine shimmer, spacious atmosphere
+ * - Stage 6 (resolve): Warm serene Cmaj9 harmonic resolution, gentle bass warmth descent, velvety 1.65s fade-out
  *
- * 2. PRAYER GENERATION — AI PROCESSING ATMOSPHERE
- *    - startPrayerGenerationSound() / updateGenerationSound(intensity) / stopPrayerGenerationSound(mode)
- *    - More technologically expressive yet refined warm electronic resonance, smooth sub-bass,
- *      evolving filter sweep, delicate pure-sine crystalline shimmer, and serene tonal resolution.
+ * Strictly zero sawtooth waves, zero square waves, zero harsh distortion, zero resonant filter peaks,
+ * zero sudden impacts, zero restarts between questions, and zero overlapping instances.
  */
 
 import {
@@ -22,10 +21,130 @@ import {
   getSharedRuangHatiAudioContext,
 } from './ruangHatiAudio';
 
-interface ContinuousAudioGraph {
+export type ProgressiveAudioStage = 'q1' | 'q2' | 'q3' | 'q4' | 'generating';
+
+interface StageAudioPreset {
+  masterGain: number;
+  subGain: number;
+  bodyGain: number;
+  lowFilterFreq: number;
+  layer2Gain: number;
+  layer3Gain: number;
+  midFilterFreq: number;
+  layer4Gain: number;
+  shimmerGain: number;
+  airNoiseGain: number;
+  pitchLfoDepth: number;
+  filterLfoDepth: number;
+  stereoWidth: number;
+}
+
+/**
+ * Calibrated progression across all 5 active stages.
+ * Richness grows primarily via layered consonant harmonics, filter warmth, bass depth,
+ * and spatial shimmer — never by simply cranking master gain or adding harsh distortion.
+ */
+const STAGE_PRESETS: Record<ProgressiveAudioStage, StageAudioPreset> = {
+  // Stage 1 — First Question (~35% relative richness, clearly audible & warm from frame 1)
+  q1: {
+    masterGain: 0.42,
+    subGain: 0.44,
+    bodyGain: 0.36,
+    lowFilterFreq: 330,
+    layer2Gain: 0.11,
+    layer3Gain: 0.0001,
+    midFilterFreq: 460,
+    layer4Gain: 0.0001,
+    shimmerGain: 0.022,
+    airNoiseGain: 0.016,
+    pitchLfoDepth: 0.42,
+    filterLfoDepth: 55,
+    stereoWidth: 0.14,
+  },
+  // Stage 2 — Second Question (~42% relative richness)
+  q2: {
+    masterGain: 0.46,
+    subGain: 0.50,
+    bodyGain: 0.41,
+    lowFilterFreq: 410,
+    layer2Gain: 0.27,
+    layer3Gain: 0.055,
+    midFilterFreq: 520,
+    layer4Gain: 0.0001,
+    shimmerGain: 0.04,
+    airNoiseGain: 0.02,
+    pitchLfoDepth: 0.58,
+    filterLfoDepth: 72,
+    stereoWidth: 0.18,
+  },
+  // Stage 3 — Third Question (~50% relative richness)
+  q3: {
+    masterGain: 0.50,
+    subGain: 0.56,
+    bodyGain: 0.46,
+    lowFilterFreq: 500,
+    layer2Gain: 0.35,
+    layer3Gain: 0.26,
+    midFilterFreq: 620,
+    layer4Gain: 0.08,
+    shimmerGain: 0.068,
+    airNoiseGain: 0.025,
+    pitchLfoDepth: 0.72,
+    filterLfoDepth: 90,
+    stereoWidth: 0.22,
+  },
+  // Stage 4 — Final Question (~60% relative richness)
+  q4: {
+    masterGain: 0.55,
+    subGain: 0.64,
+    bodyGain: 0.52,
+    lowFilterFreq: 610,
+    layer2Gain: 0.42,
+    layer3Gain: 0.36,
+    midFilterFreq: 760,
+    layer4Gain: 0.22,
+    shimmerGain: 0.11,
+    airNoiseGain: 0.03,
+    pitchLfoDepth: 0.86,
+    filterLfoDepth: 110,
+    stereoWidth: 0.26,
+  },
+  // Stage 5 — Prayer Generation Base (~72% relative richness, climbs further via updateGenerationProgress)
+  generating: {
+    masterGain: 0.62,
+    subGain: 0.72,
+    bodyGain: 0.58,
+    lowFilterFreq: 740,
+    layer2Gain: 0.47,
+    layer3Gain: 0.44,
+    midFilterFreq: 940,
+    layer4Gain: 0.34,
+    shimmerGain: 0.19,
+    airNoiseGain: 0.036,
+    pitchLfoDepth: 0.96,
+    filterLfoDepth: 130,
+    stereoWidth: 0.30,
+  },
+};
+
+interface ProgressiveAudioGraph {
   id: number;
   ctx: AudioContext;
   masterGain: GainNode;
+  subGain: GainNode;
+  bodyGain: GainNode;
+  lowFilter: BiquadFilterNode;
+  layer2Gain: GainNode;
+  layer3Gain: GainNode;
+  midFilter: BiquadFilterNode;
+  layer4Gain: GainNode;
+  shimmerGain: GainNode;
+  airNoiseGain: GainNode;
+  pitchLfoSubGain: GainNode;
+  pitchLfoBodyGain: GainNode;
+  filterLfoGain: GainNode;
+  panDepthGain: GainNode | null;
+  subOsc: OscillatorNode;
   oscillators: OscillatorNode[];
   bufferSources: AudioBufferSourceNode[];
   nodes: AudioNode[];
@@ -33,35 +152,41 @@ interface ContinuousAudioGraph {
   stopping: boolean;
 }
 
-interface GenerationAudioGraph extends ContinuousAudioGraph {
-  lowpass: BiquadFilterNode;
-  shimmerBus: GainNode;
-  subOsc: OscillatorNode;
-  bodyOscA: OscillatorNode;
-  bodyOscB: OscillatorNode;
-  fifthOsc: OscillatorNode;
-  octaveOsc: OscillatorNode;
-  shimmerOscs: OscillatorNode[];
+let activeGraph: ProgressiveAudioGraph | null = null;
+let pendingStart = false;
+let desiredStage: ProgressiveAudioStage = 'q1';
+let graphSeqId = 0;
+
+let gentleWarmthCurveCache: Float32Array<ArrayBuffer> | null = null;
+let softPinkNoiseCache: AudioBuffer | null = null;
+
+/**
+ * Ultra-gentle analog warmth curve (drive = 1.18 -> virtually pure linear at low levels,
+ * gently rounds peaks and adds barely-there 2nd/3rd warmth for phone speaker audibility
+ * with ZERO audible distortion or fuzz).
+ */
+function getGentleWarmthCurve(): Float32Array<ArrayBuffer> {
+  if (gentleWarmthCurveCache) return gentleWarmthCurveCache;
+  const samples = 1024;
+  const buffer = new ArrayBuffer(samples * 4);
+  const curve = new Float32Array(buffer);
+  const drive = 1.18;
+  const norm = Math.tanh(drive);
+  for (let i = 0; i < samples; i++) {
+    const x = (i * 2) / samples - 1;
+    curve[i] = Math.tanh(x * drive) / norm;
+  }
+  gentleWarmthCurveCache = curve;
+  return curve;
 }
 
-let activeMoodGraph: ContinuousAudioGraph | null = null;
-let moodPendingStart = false;
-let moodSequenceId = 0;
-
-let activeGenerationGraph: GenerationAudioGraph | null = null;
-let generationPendingStart = false;
-let generationSequenceId = 0;
-
-let pinkNoiseBufferCache: AudioBuffer | null = null;
-
-function getSoftAirNoiseBuffer(ctx: AudioContext): AudioBuffer {
-  if (pinkNoiseBufferCache && pinkNoiseBufferCache.sampleRate === ctx.sampleRate) {
-    return pinkNoiseBufferCache;
+function getSoftPinkNoiseBuffer(ctx: AudioContext): AudioBuffer {
+  if (softPinkNoiseCache && softPinkNoiseCache.sampleRate === ctx.sampleRate) {
+    return softPinkNoiseCache;
   }
-  const length = Math.floor(ctx.sampleRate * 3.0);
+  const length = Math.floor(ctx.sampleRate * 3.2);
   const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
   const data = buffer.getChannelData(0);
-  // Warm pink-tinted noise for ultra-soft airy atmosphere
   let b0 = 0;
   let b1 = 0;
   let b2 = 0;
@@ -69,17 +194,14 @@ function getSoftAirNoiseBuffer(ctx: AudioContext): AudioBuffer {
     const white = Math.random() * 2 - 1;
     b0 = 0.997 * b0 + white * 0.025;
     b1 = 0.985 * b1 + white * 0.028;
-    b2 = 0.950 * b2 + white * 0.040;
+    b2 = 0.950 * b2 + white * 0.04;
     data[i] = (b0 + b1 + b2) * 0.55;
   }
-  pinkNoiseBufferCache = buffer;
+  softPinkNoiseCache = buffer;
   return buffer;
 }
 
-function teardownGraph(
-  graph: ContinuousAudioGraph,
-  kind: 'mood' | 'generation'
-): void {
+function teardownGraph(graph: ProgressiveAudioGraph): void {
   if (graph.cleanupTimer !== null) {
     window.clearTimeout(graph.cleanupTimer);
     graph.cleanupTimer = null;
@@ -119,46 +241,47 @@ function teardownGraph(
     }
   });
 
-  if (kind === 'mood' && activeMoodGraph && activeMoodGraph.id === graph.id) {
-    activeMoodGraph = null;
-  }
-  if (
-    kind === 'generation' &&
-    activeGenerationGraph &&
-    activeGenerationGraph.id === graph.id
-  ) {
-    activeGenerationGraph = null;
+  if (activeGraph && activeGraph.id === graph.id) {
+    activeGraph = null;
   }
 }
 
-function createGentleLimiter(
-  ctx: AudioContext,
-  now: number,
-  trackNode: <T extends AudioNode>(n: T) => T
-): DynamicsCompressorNode {
-  const comp = trackNode(ctx.createDynamicsCompressor());
-  comp.threshold.setValueAtTime(-10, now);
-  comp.knee.setValueAtTime(24, now);
-  comp.ratio.setValueAtTime(2.2, now);
-  comp.attack.setValueAtTime(0.025, now);
-  comp.release.setValueAtTime(0.32, now);
-  comp.connect(ctx.destination);
-  return comp;
+function applyPresetSmoothly(
+  graph: ProgressiveAudioGraph,
+  preset: StageAudioPreset,
+  timeConstant = 0.52
+): void {
+  if (graph.stopping) return;
+  const now = graph.ctx.currentTime;
+
+  graph.masterGain.gain.setTargetAtTime(preset.masterGain, now, timeConstant);
+  graph.subGain.gain.setTargetAtTime(preset.subGain, now, timeConstant);
+  graph.bodyGain.gain.setTargetAtTime(preset.bodyGain, now, timeConstant);
+  graph.lowFilter.frequency.setTargetAtTime(preset.lowFilterFreq, now, timeConstant * 1.15);
+  graph.layer2Gain.gain.setTargetAtTime(preset.layer2Gain, now, timeConstant * 1.1);
+  graph.layer3Gain.gain.setTargetAtTime(preset.layer3Gain, now, timeConstant * 1.15);
+  graph.midFilter.frequency.setTargetAtTime(preset.midFilterFreq, now, timeConstant * 1.15);
+  graph.layer4Gain.gain.setTargetAtTime(preset.layer4Gain, now, timeConstant * 1.2);
+  graph.shimmerGain.gain.setTargetAtTime(preset.shimmerGain, now, timeConstant * 1.2);
+  graph.airNoiseGain.gain.setTargetAtTime(preset.airNoiseGain, now, timeConstant);
+  graph.pitchLfoSubGain.gain.setTargetAtTime(preset.pitchLfoDepth * 0.55, now, timeConstant);
+  graph.pitchLfoBodyGain.gain.setTargetAtTime(preset.pitchLfoDepth, now, timeConstant);
+  graph.filterLfoGain.gain.setTargetAtTime(preset.filterLfoDepth, now, timeConstant);
+  if (graph.panDepthGain) {
+    graph.panDepthGain.gain.setTargetAtTime(preset.stereoWidth, now, timeConstant);
+  }
 }
 
-/* ============================================================================
-   1. MOOD SELECTION — CONTINUOUS AMBIENT AI LOOP
-   Soft, floating, warm futuristic ambient pad ("Woooooo... ooooo... woooom...")
-   ============================================================================ */
-
-function buildAndStartMoodAmbient(ctx: AudioContext): void {
-  // Never restart or overlap if already playing cleanly
-  if (activeMoodGraph && !activeMoodGraph.stopping) {
+function buildAndStartGraph(ctx: AudioContext, initialStage: ProgressiveAudioStage): void {
+  // Never recreate if already running cleanly — smoothly transition stage instead
+  if (activeGraph && !activeGraph.stopping) {
+    applyPresetSmoothly(activeGraph, STAGE_PRESETS[initialStage], 0.5);
     return;
   }
 
   const now = ctx.currentTime + 0.02;
-  const id = ++moodSequenceId;
+  const id = ++graphSeqId;
+  const preset = STAGE_PRESETS[initialStage];
   const oscillators: OscillatorNode[] = [];
   const bufferSources: AudioBufferSourceNode[] = [];
   const nodes: AudioNode[] = [];
@@ -176,152 +299,293 @@ function buildAndStartMoodAmbient(ctx: AudioContext): void {
     return src;
   };
 
-  const limiter = createGentleLimiter(ctx, now, trackNode);
+  // Smooth transparent mastering limiter (prevents any clipping while keeping bass plush & clear)
+  const compressor = trackNode(ctx.createDynamicsCompressor());
+  compressor.threshold.setValueAtTime(-12, now);
+  compressor.knee.setValueAtTime(24, now);
+  compressor.ratio.setValueAtTime(2.4, now);
+  compressor.attack.setValueAtTime(0.022, now);
+  compressor.release.setValueAtTime(0.30, now);
+  compressor.connect(ctx.destination);
 
-  // Comfortable, soft, warm master volume with long gentle fade-in (1.25s)
+  // Master envelope with silky slow attack (1.15s fade-in, zero clicks)
   const masterGain = trackNode(ctx.createGain());
   masterGain.gain.setValueAtTime(0.0001, now);
-  masterGain.gain.linearRampToValueAtTime(0.24, now + 1.25);
-  masterGain.connect(limiter);
+  masterGain.gain.linearRampToValueAtTime(preset.masterGain, now + 1.15);
+  masterGain.connect(compressor);
 
-  // Subtle slow stereo width drift (if supported)
+  // Gentle stereo spaciousness (graceful mono fallback if unsupported)
   let spatialDest: AudioNode = masterGain;
+  let panDepthGain: GainNode | null = null;
   if (typeof ctx.createStereoPanner === 'function') {
     const panner = trackNode(ctx.createStereoPanner());
     panner.pan.setValueAtTime(0, now);
     panner.connect(masterGain);
 
     const panLfo = trackOsc(ctx.createOscillator());
-    const panDepth = trackNode(ctx.createGain());
+    panDepthGain = trackNode(ctx.createGain());
     panLfo.type = 'sine';
-    panLfo.frequency.setValueAtTime(0.08, now);
-    panDepth.gain.setValueAtTime(0.16, now);
-    panLfo.connect(panDepth);
-    panDepth.connect(panner.pan);
+    panLfo.frequency.setValueAtTime(0.095, now); // ~10.5s gentle spacious drift
+    panDepthGain.gain.setValueAtTime(preset.stereoWidth, now);
+    panLfo.connect(panDepthGain);
+    panDepthGain.connect(panner.pan);
     panLfo.start(now);
 
     spatialDest = panner;
   }
 
-  // 1. Soft, rounded pure sine sub-bass (65.41Hz C2)
-  const subOsc = trackOsc(ctx.createOscillator());
+  // =========================================================================
+  // LAYER 1: ROUNDED SINE SUB-BASS + SOFT TRIANGLE/SINE FLOATING WARM BODY
+  // (Clean C2 = 65.41Hz & C3 = 130.81Hz — zero muddy overlapping lows)
+  // =========================================================================
+  const subLowpass = trackNode(ctx.createBiquadFilter());
+  subLowpass.type = 'lowpass';
+  subLowpass.frequency.setValueAtTime(210, now);
+  subLowpass.Q.setValueAtTime(0.55, now);
+
   const subGain = trackNode(ctx.createGain());
+  subGain.gain.setValueAtTime(preset.subGain, now);
+
+  const subOsc = trackOsc(ctx.createOscillator());
   subOsc.type = 'sine';
-  subOsc.frequency.setValueAtTime(65.41, now);
-  subGain.gain.setValueAtTime(0.36, now);
-  subOsc.connect(subGain);
-  subGain.connect(masterGain);
+  subOsc.frequency.setValueAtTime(65.41, now); // C2 deep rounded sub
+  subOsc.connect(subLowpass);
+  subLowpass.connect(subGain);
+  subGain.connect(masterGain); // Mono centered sub-bass for maximum clarity
   subOsc.start(now);
 
-  // Gentle low-pass filter (low Q = 0.62 -> zero resonant harshness)
-  const warmFilter = trackNode(ctx.createBiquadFilter());
-  warmFilter.type = 'lowpass';
-  warmFilter.frequency.setValueAtTime(320, now);
-  warmFilter.Q.setValueAtTime(0.62, now);
-  warmFilter.connect(spatialDest);
+  // Ultra-gentle analog warmth shaper + velvety low-pass (Q = 0.64 -> zero harsh peak)
+  const warmShaper = trackNode(ctx.createWaveShaper());
+  warmShaper.curve = getGentleWarmthCurve();
+  warmShaper.oversample = '2x';
 
-  // 2. Warm rounded bass body (triangle 130.81Hz + gently detuned sine 131.14Hz for slow floating waves)
+  const lowFilter = trackNode(ctx.createBiquadFilter());
+  lowFilter.type = 'lowpass';
+  lowFilter.frequency.setValueAtTime(preset.lowFilterFreq, now);
+  lowFilter.Q.setValueAtTime(0.64, now);
+
+  const bodyGain = trackNode(ctx.createGain());
+  bodyGain.gain.setValueAtTime(preset.bodyGain, now);
+
+  bodyGain.connect(warmShaper);
+  warmShaper.connect(lowFilter);
+  lowFilter.connect(spatialDest);
+
+  // Soft triangle core (130.81Hz C3) + gently detuned sine twin (131.08Hz -> slow 3.7s floating wave)
   const bodyTri = trackOsc(ctx.createOscillator());
-  const bodyTriGain = trackNode(ctx.createGain());
+  const bodyTriMix = trackNode(ctx.createGain());
   bodyTri.type = 'triangle';
   bodyTri.frequency.setValueAtTime(130.81, now);
-  bodyTriGain.gain.setValueAtTime(0.20, now);
-  bodyTri.connect(bodyTriGain);
-  bodyTriGain.connect(warmFilter);
+  bodyTriMix.gain.setValueAtTime(0.56, now);
+  bodyTri.connect(bodyTriMix);
+  bodyTriMix.connect(bodyGain);
   bodyTri.start(now);
 
   const bodySine = trackOsc(ctx.createOscillator());
-  const bodySineGain = trackNode(ctx.createGain());
+  const bodySineMix = trackNode(ctx.createGain());
   bodySine.type = 'sine';
-  bodySine.frequency.setValueAtTime(131.14, now);
-  bodySineGain.gain.setValueAtTime(0.16, now);
-  bodySine.connect(bodySineGain);
-  bodySineGain.connect(warmFilter);
+  bodySine.frequency.setValueAtTime(131.08, now);
+  bodySineMix.gain.setValueAtTime(0.44, now);
+  bodySine.connect(bodySineMix);
+  bodySineMix.connect(bodyGain);
   bodySine.start(now);
 
-  // Open warm fifth (196.00Hz G3) pure sine
+  // =========================================================================
+  // LAYER 2: WARM HARMONIC BED (Open Fifth G3 196Hz + Soft Ninth D4 293.66Hz)
+  // Blooms smoothly from Stage 2 onward
+  // =========================================================================
+  const layer2Filter = trackNode(ctx.createBiquadFilter());
+  layer2Filter.type = 'lowpass';
+  layer2Filter.frequency.setValueAtTime(640, now);
+  layer2Filter.Q.setValueAtTime(0.58, now);
+
+  const layer2Gain = trackNode(ctx.createGain());
+  layer2Gain.gain.setValueAtTime(preset.layer2Gain, now);
+  layer2Filter.connect(layer2Gain);
+  layer2Gain.connect(spatialDest);
+
   const fifthOsc = trackOsc(ctx.createOscillator());
-  const fifthGain = trackNode(ctx.createGain());
+  const fifthMix = trackNode(ctx.createGain());
   fifthOsc.type = 'sine';
-  fifthOsc.frequency.setValueAtTime(196.0, now);
-  fifthGain.gain.setValueAtTime(0.11, now);
-  fifthOsc.connect(fifthGain);
-  fifthGain.connect(warmFilter);
+  fifthOsc.frequency.setValueAtTime(196.0, now); // G3
+  fifthMix.gain.setValueAtTime(0.62, now);
+  fifthOsc.connect(fifthMix);
+  fifthMix.connect(layer2Filter);
   fifthOsc.start(now);
 
-  // 3. Floating futuristic harmonic veil (D4 293.66Hz + G4 392.00Hz slowly breathing)
-  const airFilter = trackNode(ctx.createBiquadFilter());
-  airFilter.type = 'lowpass';
-  airFilter.frequency.setValueAtTime(860, now);
-  airFilter.Q.setValueAtTime(0.55, now);
+  const ninthOsc = trackOsc(ctx.createOscillator());
+  const ninthMix = trackNode(ctx.createGain());
+  ninthOsc.type = 'triangle';
+  ninthOsc.frequency.setValueAtTime(293.66, now); // D4
+  ninthMix.gain.setValueAtTime(0.32, now);
+  ninthOsc.connect(ninthMix);
+  ninthMix.connect(layer2Filter);
+  ninthOsc.start(now);
 
-  const airBreathGain = trackNode(ctx.createGain());
-  airBreathGain.gain.setValueAtTime(0.048, now);
-  airFilter.connect(airBreathGain);
-  airBreathGain.connect(spatialDest);
+  // =========================================================================
+  // LAYER 3: IMMERSIVE ELECTRONIC RESONANCE (C4 261.63Hz + Detuned Twin + E4 329.63Hz)
+  // Blooms smoothly from Stage 3 onward
+  // =========================================================================
+  const midFilter = trackNode(ctx.createBiquadFilter());
+  midFilter.type = 'lowpass';
+  midFilter.frequency.setValueAtTime(preset.midFilterFreq, now);
+  midFilter.Q.setValueAtTime(0.62, now);
 
-  [293.66, 392.0].forEach((freq, idx) => {
+  const layer3Gain = trackNode(ctx.createGain());
+  layer3Gain.gain.setValueAtTime(preset.layer3Gain, now);
+  midFilter.connect(layer3Gain);
+  layer3Gain.connect(spatialDest);
+
+  const octOscA = trackOsc(ctx.createOscillator());
+  const octMixA = trackNode(ctx.createGain());
+  octOscA.type = 'triangle';
+  octOscA.frequency.setValueAtTime(261.63, now); // C4
+  octMixA.gain.setValueAtTime(0.42, now);
+  octOscA.connect(octMixA);
+  octMixA.connect(midFilter);
+  octOscA.start(now);
+
+  const octOscB = trackOsc(ctx.createOscillator());
+  const octMixB = trackNode(ctx.createGain());
+  octOscB.type = 'sine';
+  octOscB.frequency.setValueAtTime(262.02, now); // Gentle floating twin
+  octMixB.gain.setValueAtTime(0.32, now);
+  octOscB.connect(octMixB);
+  octMixB.connect(midFilter);
+  octOscB.start(now);
+
+  const thirdOsc = trackOsc(ctx.createOscillator());
+  const thirdMix = trackNode(ctx.createGain());
+  thirdOsc.type = 'sine';
+  thirdOsc.frequency.setValueAtTime(329.63, now); // E4 warm major third
+  thirdMix.gain.setValueAtTime(0.28, now);
+  thirdOsc.connect(thirdMix);
+  thirdMix.connect(midFilter);
+  thirdOsc.start(now);
+
+  // =========================================================================
+  // LAYER 4: SPACIOUS ANTICIPATION & CINEMATIC HALO (G4 392Hz + B4 493.88Hz)
+  // Blooms smoothly in Stage 4 & reaches richest depth in Stage 5
+  // =========================================================================
+  const haloFilter = trackNode(ctx.createBiquadFilter());
+  haloFilter.type = 'lowpass';
+  haloFilter.frequency.setValueAtTime(1080, now);
+  haloFilter.Q.setValueAtTime(0.55, now);
+
+  const layer4Gain = trackNode(ctx.createGain());
+  layer4Gain.gain.setValueAtTime(preset.layer4Gain, now);
+  haloFilter.connect(layer4Gain);
+  layer4Gain.connect(spatialDest);
+
+  [
+    { freq: 392.0, weight: 0.56 }, // G4
+    { freq: 493.88, weight: 0.34 }, // B4 luminous major-7th halo
+  ].forEach(({ freq, weight }) => {
     const osc = trackOsc(ctx.createOscillator());
     const g = trackNode(ctx.createGain());
     osc.type = 'sine';
     osc.frequency.setValueAtTime(freq, now);
-    g.gain.setValueAtTime(idx === 0 ? 0.62 : 0.38, now);
+    g.gain.setValueAtTime(weight, now);
     osc.connect(g);
-    g.connect(airFilter);
+    g.connect(haloFilter);
     osc.start(now);
   });
 
-  // 4. Slow asynchronous LFOs so the ambient loop organically evolves without obvious repetition
+  // =========================================================================
+  // LAYER 5: DELICATE FUTURISTIC SHIMMER (Pure Sine D5 587.33Hz + G5 783.99Hz)
+  // + Whisper-soft pink airy atmosphere (zero metallic harshness)
+  // =========================================================================
+  const shimmerFilter = trackNode(ctx.createBiquadFilter());
+  shimmerFilter.type = 'lowpass';
+  shimmerFilter.frequency.setValueAtTime(1420, now);
+  shimmerFilter.Q.setValueAtTime(0.52, now);
+
+  const shimmerGain = trackNode(ctx.createGain());
+  shimmerGain.gain.setValueAtTime(preset.shimmerGain, now);
+  shimmerFilter.connect(shimmerGain);
+  shimmerGain.connect(spatialDest);
+
+  [
+    { freq: 587.33, weight: 0.55 }, // D5
+    { freq: 783.99, weight: 0.35 }, // G5
+  ].forEach(({ freq, weight }) => {
+    const osc = trackOsc(ctx.createOscillator());
+    const g = trackNode(ctx.createGain());
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    g.gain.setValueAtTime(weight, now);
+    osc.connect(g);
+    g.connect(shimmerFilter);
+    osc.start(now);
+  });
+
+  // Soft airy pink noise mist
+  const noise = trackBuf(ctx.createBufferSource());
+  noise.buffer = getSoftPinkNoiseBuffer(ctx);
+  noise.loop = true;
+  const noiseBand = trackNode(ctx.createBiquadFilter());
+  noiseBand.type = 'bandpass';
+  noiseBand.frequency.setValueAtTime(600, now);
+  noiseBand.Q.setValueAtTime(0.65, now);
+  const airNoiseGain = trackNode(ctx.createGain());
+  airNoiseGain.gain.setValueAtTime(preset.airNoiseGain, now);
+  noise.connect(noiseBand);
+  noiseBand.connect(airNoiseGain);
+  airNoiseGain.connect(spatialDest);
+  noise.start(now);
+
+  // =========================================================================
+  // ASYNCHRONOUS ORGANIC MODULATION LFOs (Continuous living float, zero loops)
+  // =========================================================================
   const pitchLfo = trackOsc(ctx.createOscillator());
-  const pitchLfoSub = trackNode(ctx.createGain());
-  const pitchLfoBody = trackNode(ctx.createGain());
+  const pitchLfoSubGain = trackNode(ctx.createGain());
+  const pitchLfoBodyGain = trackNode(ctx.createGain());
   pitchLfo.type = 'sine';
-  pitchLfo.frequency.setValueAtTime(0.11, now); // ~9s gentle float
-  pitchLfoSub.gain.setValueAtTime(0.45, now);
-  pitchLfoBody.gain.setValueAtTime(0.9, now);
-  pitchLfo.connect(pitchLfoSub);
-  pitchLfo.connect(pitchLfoBody);
-  pitchLfoSub.connect(subOsc.frequency);
-  pitchLfoBody.connect(bodyTri.frequency);
+  pitchLfo.frequency.setValueAtTime(0.12, now); // ~8.3s silky float
+  pitchLfoSubGain.gain.setValueAtTime(preset.pitchLfoDepth * 0.55, now);
+  pitchLfoBodyGain.gain.setValueAtTime(preset.pitchLfoDepth, now);
+  pitchLfo.connect(pitchLfoSubGain);
+  pitchLfo.connect(pitchLfoBodyGain);
+  pitchLfoSubGain.connect(subOsc.frequency);
+  pitchLfoBodyGain.connect(bodyTri.frequency);
   pitchLfo.start(now);
 
   const filterLfo = trackOsc(ctx.createOscillator());
   const filterLfoGain = trackNode(ctx.createGain());
   filterLfo.type = 'sine';
-  filterLfo.frequency.setValueAtTime(0.15, now); // ~6.7s soft warmth swell
-  filterLfoGain.gain.setValueAtTime(85, now);
+  filterLfo.frequency.setValueAtTime(0.16, now); // ~6.25s warm lowpass wave
+  filterLfoGain.gain.setValueAtTime(preset.filterLfoDepth, now);
   filterLfo.connect(filterLfoGain);
-  filterLfoGain.connect(warmFilter.frequency);
+  filterLfoGain.connect(lowFilter.frequency);
   filterLfo.start(now);
 
-  const airLfo = trackOsc(ctx.createOscillator());
-  const airLfoGain = trackNode(ctx.createGain());
-  airLfo.type = 'sine';
-  airLfo.frequency.setValueAtTime(0.09, now); // ~11s airy float
-  airLfoGain.gain.setValueAtTime(0.024, now);
-  airLfo.connect(airLfoGain);
-  airLfoGain.connect(airBreathGain.gain);
-  airLfo.start(now);
+  const shimmerLfo = trackOsc(ctx.createOscillator());
+  const shimmerLfoGain = trackNode(ctx.createGain());
+  shimmerLfo.type = 'sine';
+  shimmerLfo.frequency.setValueAtTime(0.21, now); // ~4.8s gentle atmospheric shimmer swell
+  shimmerLfoGain.gain.setValueAtTime(0.014, now);
+  shimmerLfo.connect(shimmerLfoGain);
+  shimmerLfoGain.connect(shimmerGain.gain);
+  shimmerLfo.start(now);
 
-  // 5. Barely-audible airy mist texture for modern AI assistant space
-  const noise = trackBuf(ctx.createBufferSource());
-  noise.buffer = getSoftAirNoiseBuffer(ctx);
-  noise.loop = true;
-  const noiseBand = trackNode(ctx.createBiquadFilter());
-  noiseBand.type = 'bandpass';
-  noiseBand.frequency.setValueAtTime(560, now);
-  noiseBand.Q.setValueAtTime(0.65, now);
-  const noiseGain = trackNode(ctx.createGain());
-  noiseGain.gain.setValueAtTime(0.014, now);
-  noise.connect(noiseBand);
-  noiseBand.connect(noiseGain);
-  noiseGain.connect(spatialDest);
-  noise.start(now);
-
-  activeMoodGraph = {
+  activeGraph = {
     id,
     ctx,
     masterGain,
+    subGain,
+    bodyGain,
+    lowFilter,
+    layer2Gain,
+    layer3Gain,
+    midFilter,
+    layer4Gain,
+    shimmerGain,
+    airNoiseGain,
+    pitchLfoSubGain,
+    pitchLfoBodyGain,
+    filterLfoGain,
+    panDepthGain,
+    subOsc,
     oscillators,
     bufferSources,
     nodes,
@@ -331,470 +595,229 @@ function buildAndStartMoodAmbient(ctx: AudioContext): void {
 }
 
 /**
- * Starts the continuous, soft, floating ambient AI loop for Mood/Question selection.
- * Safe to call repeatedly — will never duplicate or restart if already running.
+ * Starts (or seamlessly continues) the single persistent Progressive AI Ambient Soundscape.
+ * Safe to call repeatedly — never duplicates or restarts the audio.
  */
-export function startMoodAmbient(): void {
+export function startProgressiveAmbient(stage: ProgressiveAudioStage = 'q1'): void {
+  desiredStage = stage;
   if (!getRuangHatiSoundEnabled()) return;
-  if (activeMoodGraph && !activeMoodGraph.stopping) return;
+
+  if (activeGraph && !activeGraph.stopping) {
+    applyPresetSmoothly(activeGraph, STAGE_PRESETS[stage], 0.52);
+    return;
+  }
 
   try {
     const ctx = getSharedRuangHatiAudioContext();
     if (!ctx) return;
 
-    moodPendingStart = true;
+    pendingStart = true;
 
     if (ctx.state === 'suspended') {
       ctx
         .resume()
         .then(() => {
-          if (moodPendingStart && getRuangHatiSoundEnabled()) {
-            moodPendingStart = false;
-            buildAndStartMoodAmbient(ctx);
+          if (pendingStart && getRuangHatiSoundEnabled()) {
+            pendingStart = false;
+            buildAndStartGraph(ctx, desiredStage);
           }
         })
         .catch(() => {
-          // Will start automatically once a user gesture unlocks AudioContext
+          // Will unlock smoothly on first pointer interaction
         });
       return;
     }
 
-    moodPendingStart = false;
-    buildAndStartMoodAmbient(ctx);
+    pendingStart = false;
+    buildAndStartGraph(ctx, desiredStage);
   } catch {
     // Graceful silent fallback
   }
 }
 
 /**
- * Smoothly fades out and tears down the mood-selection ambient loop.
+ * Smoothly transitions harmonic layers, bass depth, low-pass warmth, and spatial depth
+ * to the target stage WITHOUT restarting or recreating the audio graph.
  */
-export function stopMoodAmbient(fadeOutSec = 0.85): void {
-  moodPendingStart = false;
-  const graph = activeMoodGraph;
-  if (!graph || graph.stopping) return;
-
-  graph.stopping = true;
-  const { ctx } = graph;
-  const now = ctx.currentTime;
-  const duration = Math.max(0.12, fadeOutSec);
-
-  try {
-    graph.masterGain.gain.cancelScheduledValues(now);
-    const currentGain = Math.max(0.0008, graph.masterGain.gain.value);
-    graph.masterGain.gain.setValueAtTime(currentGain, now);
-    graph.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-    graph.cleanupTimer = window.setTimeout(() => {
-      teardownGraph(graph, 'mood');
-    }, Math.ceil((duration + 0.08) * 1000));
-  } catch {
-    teardownGraph(graph, 'mood');
-  }
-}
-
-/* ============================================================================
-   2. PRAYER GENERATION SOUND — AI PROCESSING ATMOSPHERE
-   Distinct, refined, warm electronic resonance + delicate pure-sine shimmer
-   ============================================================================ */
-
-function buildAndStartGenerationGraph(ctx: AudioContext): void {
-  // Prevent overlapping generation audio instances
-  if (activeGenerationGraph) {
-    stopPrayerGenerationSound('abort');
-  }
-
-  const now = ctx.currentTime + 0.02;
-  const id = ++generationSequenceId;
-  const oscillators: OscillatorNode[] = [];
-  const bufferSources: AudioBufferSourceNode[] = [];
-  const nodes: AudioNode[] = [];
-
-  const trackNode = <T extends AudioNode>(node: T): T => {
-    nodes.push(node);
-    return node;
-  };
-  const trackOsc = (osc: OscillatorNode): OscillatorNode => {
-    oscillators.push(osc);
-    return osc;
-  };
-  const trackBuf = (src: AudioBufferSourceNode): AudioBufferSourceNode => {
-    bufferSources.push(src);
-    return src;
-  };
-
-  const limiter = createGentleLimiter(ctx, now, trackNode);
-
-  // Smooth warm fade-in (0.80s) for seamless crossfade from mood ambient
-  const masterGain = trackNode(ctx.createGain());
-  masterGain.gain.setValueAtTime(0.0001, now);
-  masterGain.gain.linearRampToValueAtTime(0.27, now + 0.80);
-  masterGain.connect(limiter);
-
-  // Gentle stereo spatial motion
-  let spatialDest: AudioNode = masterGain;
-  if (typeof ctx.createStereoPanner === 'function') {
-    const panner = trackNode(ctx.createStereoPanner());
-    panner.pan.setValueAtTime(0, now);
-    panner.connect(masterGain);
-
-    const panLfo = trackOsc(ctx.createOscillator());
-    const panDepth = trackNode(ctx.createGain());
-    panLfo.type = 'sine';
-    panLfo.frequency.setValueAtTime(0.19, now);
-    panDepth.gain.setValueAtTime(0.18, now);
-    panLfo.connect(panDepth);
-    panDepth.connect(panner.pan);
-    panLfo.start(now);
-
-    spatialDest = panner;
-  }
-
-  // Smooth, non-resonant lowpass filter (Q = 0.72 -> velvety warm electronic tone, zero harshness)
-  const lowpass = trackNode(ctx.createBiquadFilter());
-  lowpass.type = 'lowpass';
-  lowpass.frequency.setValueAtTime(240, now);
-  lowpass.frequency.exponentialRampToValueAtTime(450, now + 0.85);
-  lowpass.Q.setValueAtTime(0.72, now);
-  lowpass.connect(spatialDest);
-
-  // 1. Deep, smooth, rounded sine sub-bass (65.41Hz C2 — zero boom, pure warmth)
-  const subOsc = trackOsc(ctx.createOscillator());
-  const subGain = trackNode(ctx.createGain());
-  subOsc.type = 'sine';
-  subOsc.frequency.setValueAtTime(65.41, now);
-  subGain.gain.setValueAtTime(0.34, now);
-  subOsc.connect(subGain);
-  subGain.connect(masterGain);
-  subOsc.start(now);
-
-  // 2. Warm layered synthesizer body (soft triangle + pure sine harmonics, ZERO sawtooth/distortion)
-  const bodyOscA = trackOsc(ctx.createOscillator());
-  const bodyGainA = trackNode(ctx.createGain());
-  bodyOscA.type = 'triangle';
-  bodyOscA.frequency.setValueAtTime(130.81, now); // C3
-  bodyGainA.gain.setValueAtTime(0.20, now);
-  bodyOscA.connect(bodyGainA);
-  bodyGainA.connect(lowpass);
-  bodyOscA.start(now);
-
-  const bodyOscB = trackOsc(ctx.createOscillator());
-  const bodyGainB = trackNode(ctx.createGain());
-  bodyOscB.type = 'sine';
-  bodyOscB.frequency.setValueAtTime(131.24, now); // Gentle organic slow chorus movement
-  bodyGainB.gain.setValueAtTime(0.14, now);
-  bodyOscB.connect(bodyGainB);
-  bodyGainB.connect(lowpass);
-  bodyOscB.start(now);
-
-  const fifthOsc = trackOsc(ctx.createOscillator());
-  const fifthGain = trackNode(ctx.createGain());
-  fifthOsc.type = 'triangle';
-  fifthOsc.frequency.setValueAtTime(196.0, now); // G3
-  fifthGain.gain.setValueAtTime(0.11, now);
-  fifthOsc.connect(fifthGain);
-  fifthGain.connect(lowpass);
-  fifthOsc.start(now);
-
-  const octaveOsc = trackOsc(ctx.createOscillator());
-  const octaveGain = trackNode(ctx.createGain());
-  octaveOsc.type = 'sine';
-  octaveOsc.frequency.setValueAtTime(261.63, now); // C4
-  octaveGain.gain.setValueAtTime(0.068, now);
-  octaveOsc.connect(octaveGain);
-  octaveGain.connect(lowpass);
-  octaveOsc.start(now);
-
-  // 3. Smooth evolving LFOs (gentle pitch breath + warm filter wave, zero loud pulses)
-  const pitchLfo = trackOsc(ctx.createOscillator());
-  const pitchSubDepth = trackNode(ctx.createGain());
-  const pitchBodyDepth = trackNode(ctx.createGain());
-  pitchLfo.type = 'sine';
-  pitchLfo.frequency.setValueAtTime(0.23, now);
-  pitchSubDepth.gain.setValueAtTime(0.62, now);
-  pitchBodyDepth.gain.setValueAtTime(1.25, now);
-  pitchLfo.connect(pitchSubDepth);
-  pitchLfo.connect(pitchBodyDepth);
-  pitchSubDepth.connect(subOsc.frequency);
-  pitchBodyDepth.connect(bodyOscA.frequency);
-  pitchLfo.start(now);
-
-  const filterLfo = trackOsc(ctx.createOscillator());
-  const filterLfoGain = trackNode(ctx.createGain());
-  filterLfo.type = 'sine';
-  filterLfo.frequency.setValueAtTime(0.31, now);
-  filterLfoGain.gain.setValueAtTime(92, now);
-  filterLfo.connect(filterLfoGain);
-  filterLfoGain.connect(lowpass.frequency);
-  filterLfo.start(now);
-
-  // 4. Delicate futuristic digital shimmer (pure sine overtones through velvety lowpass — zero metallic clang)
-  const shimmerFilter = trackNode(ctx.createBiquadFilter());
-  shimmerFilter.type = 'lowpass';
-  shimmerFilter.frequency.setValueAtTime(1750, now);
-  shimmerFilter.Q.setValueAtTime(0.55, now);
-
-  const shimmerBus = trackNode(ctx.createGain());
-  shimmerBus.gain.setValueAtTime(0.0001, now);
-  shimmerBus.gain.linearRampToValueAtTime(0.032, now + 0.9);
-  shimmerFilter.connect(shimmerBus);
-  shimmerBus.connect(spatialDest);
-
-  const shimmerFreqs = [587.33, 783.99, 1046.5]; // D5, G5, C6 luminous open suspension
-  const shimmerWeights = [0.46, 0.34, 0.20];
-  const shimmerOscs: OscillatorNode[] = [];
-
-  shimmerFreqs.forEach((freq, idx) => {
-    const osc = trackOsc(ctx.createOscillator());
-    const g = trackNode(ctx.createGain());
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now);
-    g.gain.setValueAtTime(shimmerWeights[idx], now);
-    osc.connect(g);
-    g.connect(shimmerFilter);
-    osc.start(now);
-    shimmerOscs.push(osc);
-  });
-
-  // Gentle shimmer breath LFO
-  const shimmerLfo = trackOsc(ctx.createOscillator());
-  const shimmerLfoGain = trackNode(ctx.createGain());
-  shimmerLfo.type = 'sine';
-  shimmerLfo.frequency.setValueAtTime(0.42, now);
-  shimmerLfoGain.gain.setValueAtTime(0.012, now);
-  shimmerLfo.connect(shimmerLfoGain);
-  shimmerLfoGain.connect(shimmerBus.gain);
-  shimmerLfo.start(now);
-
-  // Subtle spacious airy breath bed
-  const noise = trackBuf(ctx.createBufferSource());
-  noise.buffer = getSoftAirNoiseBuffer(ctx);
-  noise.loop = true;
-  const noiseBand = trackNode(ctx.createBiquadFilter());
-  noiseBand.type = 'bandpass';
-  noiseBand.frequency.setValueAtTime(760, now);
-  noiseBand.Q.setValueAtTime(0.75, now);
-  const noiseGain = trackNode(ctx.createGain());
-  noiseGain.gain.setValueAtTime(0.014, now);
-  noise.connect(noiseBand);
-  noiseBand.connect(noiseGain);
-  noiseGain.connect(spatialDest);
-  noise.start(now);
-
-  activeGenerationGraph = {
-    id,
-    ctx,
-    masterGain,
-    lowpass,
-    shimmerBus,
-    subOsc,
-    bodyOscA,
-    bodyOscB,
-    fifthOsc,
-    octaveOsc,
-    shimmerOscs,
-    oscillators,
-    bufferSources,
-    nodes,
-    cleanupTimer: null,
-    stopping: false,
-  };
-}
-
-/**
- * Starts the expressive yet soft and warm AI prayer generation atmosphere.
- */
-export function startPrayerGenerationSound(): void {
+export function setProgressiveAudioStage(stage: ProgressiveAudioStage): void {
+  desiredStage = stage;
   if (!getRuangHatiSoundEnabled()) return;
 
+  if (!activeGraph || activeGraph.stopping) {
+    startProgressiveAmbient(stage);
+    return;
+  }
+
   try {
-    const ctx = getSharedRuangHatiAudioContext();
-    if (!ctx) return;
-
-    generationPendingStart = true;
-
-    if (ctx.state === 'suspended') {
-      ctx
-        .resume()
-        .then(() => {
-          if (generationPendingStart && getRuangHatiSoundEnabled()) {
-            generationPendingStart = false;
-            buildAndStartGenerationGraph(ctx);
-          }
-        })
-        .catch(() => {});
-      return;
-    }
-
-    generationPendingStart = false;
-    buildAndStartGenerationGraph(ctx);
+    // Slightly gentler glide when entering generation climax, crisp-smooth between questions
+    const timeConstant = stage === 'generating' ? 0.68 : 0.48;
+    applyPresetSmoothly(activeGraph, STAGE_PRESETS[stage], timeConstant);
   } catch {
-    // Graceful silent fallback
+    // Ignore transient scheduling errors
   }
 }
 
 /**
- * Smoothly evolves pitch warmth, filter sweep, and delicate digital shimmer
- * across the generation sequence (intensity: 0.0 -> 1.0).
+ * Smoothly develops Stage 5 (Prayer Generation) across progress 0.0 -> 1.0,
+ * expanding bass depth, harmonic richness, filter warmth, and delicate shimmer
+ * as a natural climax of the established ambient soundscape.
  */
-export function updateGenerationSound(rawIntensity: number): void {
-  const graph = activeGenerationGraph;
+export function updateGenerationSound(rawProgress: number): void {
+  const graph = activeGraph;
   if (!graph || graph.stopping) return;
 
   try {
-    const clamped = Math.max(0, Math.min(1, rawIntensity));
+    const p = Math.max(0, Math.min(1, rawProgress));
+    const base = STAGE_PRESETS.generating;
     const now = graph.ctx.currentTime;
-    const smoothTime = 0.22;
+    const tc = 0.24;
 
-    // Gentle, graceful pitch elevation (+4.5% smooth lift — warm, never sharp)
-    const pitchFactor = 1 + clamped * 0.045;
-    graph.subOsc.frequency.setTargetAtTime(65.41 * pitchFactor, now, smoothTime);
-    graph.bodyOscA.frequency.setTargetAtTime(130.81 * pitchFactor, now, smoothTime);
-    graph.bodyOscB.frequency.setTargetAtTime(131.24 * pitchFactor, now, smoothTime);
-    graph.fifthOsc.frequency.setTargetAtTime(196.0 * pitchFactor, now, smoothTime);
-    graph.octaveOsc.frequency.setTargetAtTime(261.63 * pitchFactor, now, smoothTime);
-
-    const baseShimmerFreqs = [587.33, 783.99, 1046.5];
-    graph.shimmerOscs.forEach((osc, idx) => {
-      osc.frequency.setTargetAtTime(
-        baseShimmerFreqs[idx] * pitchFactor,
-        now,
-        smoothTime
-      );
-    });
-
-    // Smooth low-pass warmth opening (440Hz -> 920Hz) & delicate shimmer glow
-    graph.lowpass.frequency.setTargetAtTime(440 + clamped * 480, now, smoothTime);
-    graph.shimmerBus.gain.setTargetAtTime(0.032 + clamped * 0.036, now, smoothTime);
-    graph.masterGain.gain.setTargetAtTime(0.27 + clamped * 0.06, now, smoothTime);
+    // Smoothly evolve toward full cinematic peak (~72% target richness, zero harshness)
+    graph.masterGain.gain.setTargetAtTime(base.masterGain + p * 0.07, now, tc);
+    graph.subGain.gain.setTargetAtTime(base.subGain + p * 0.08, now, tc);
+    graph.bodyGain.gain.setTargetAtTime(base.bodyGain + p * 0.06, now, tc);
+    graph.lowFilter.frequency.setTargetAtTime(base.lowFilterFreq + p * 180, now, tc);
+    graph.layer2Gain.gain.setTargetAtTime(base.layer2Gain + p * 0.05, now, tc);
+    graph.layer3Gain.gain.setTargetAtTime(base.layer3Gain + p * 0.07, now, tc);
+    graph.midFilter.frequency.setTargetAtTime(base.midFilterFreq + p * 220, now, tc);
+    graph.layer4Gain.gain.setTargetAtTime(base.layer4Gain + p * 0.10, now, tc);
+    graph.shimmerGain.gain.setTargetAtTime(base.shimmerGain + p * 0.13, now, tc);
+    graph.airNoiseGain.gain.setTargetAtTime(base.airNoiseGain + p * 0.012, now, tc);
   } catch {
     // Ignore transient scheduling issues
   }
 }
 
 /**
- * Stops the prayer generation sound cleanly:
- * - 'resolve': gentle serene tonal resolution + delicate shimmering tail + gradual bass fade-out
- * - 'abort': quick click-free fade-out on navigation away / mute / cancellation
+ * Stage 6 — Personalized Guide Reveal:
+ * Gently resolves the synthesizer harmonics into a warm serene Cmaj9 release,
+ * lets the bass warmth descend smoothly, and fades out cleanly over ~1.65s.
  */
-export function stopPrayerGenerationSound(
-  mode: 'resolve' | 'abort' = 'resolve'
-): void {
-  generationPendingStart = false;
-  const graph = activeGenerationGraph;
+export function resolveProgressiveAmbient(): void {
+  pendingStart = false;
+  const graph = activeGraph;
   if (!graph || graph.stopping) return;
 
   graph.stopping = true;
   const { ctx } = graph;
   const now = ctx.currentTime;
+  const resolveDuration = 1.65;
 
   try {
-    if (mode === 'resolve') {
-      const resolveDuration = 1.35;
+    // 1. Gently lower bass presence and descend filter warmth smoothly
+    graph.lowFilter.frequency.cancelScheduledValues(now);
+    graph.lowFilter.frequency.setTargetAtTime(160, now, 0.42);
 
-      // Gently settle bass pitch home and soften lowpass warmth
-      graph.subOsc.frequency.cancelScheduledValues(now);
-      graph.subOsc.frequency.setTargetAtTime(65.41, now, 0.18);
-      graph.bodyOscA.frequency.cancelScheduledValues(now);
-      graph.bodyOscA.frequency.setTargetAtTime(130.81, now, 0.18);
-      graph.bodyOscB.frequency.cancelScheduledValues(now);
-      graph.bodyOscB.frequency.setTargetAtTime(130.81, now, 0.20);
-      graph.fifthOsc.frequency.cancelScheduledValues(now);
-      graph.fifthOsc.frequency.setTargetAtTime(196.0, now, 0.18);
-      graph.octaveOsc.frequency.cancelScheduledValues(now);
-      graph.octaveOsc.frequency.setTargetAtTime(261.63, now, 0.18);
+    graph.midFilter.frequency.cancelScheduledValues(now);
+    graph.midFilter.frequency.setTargetAtTime(220, now, 0.38);
 
-      graph.lowpass.frequency.cancelScheduledValues(now);
-      graph.lowpass.frequency.setTargetAtTime(210, now + 0.06, 0.34);
+    // Subtle dignified sub-bass settle (tiny smooth downward relax as volume fades)
+    graph.subOsc.frequency.cancelScheduledValues(now);
+    graph.subOsc.frequency.setValueAtTime(65.41, now);
+    graph.subOsc.frequency.exponentialRampToValueAtTime(58.27, now + resolveDuration);
 
-      // Gentle serene Cmaj9 tonal resolution + delicate high shimmer
-      const resolveMaster = ctx.createGain();
-      resolveMaster.gain.setValueAtTime(0.0001, now);
-      resolveMaster.gain.linearRampToValueAtTime(0.14, now + 0.22);
-      resolveMaster.gain.exponentialRampToValueAtTime(
-        0.0001,
-        now + resolveDuration
-      );
-      resolveMaster.connect(ctx.destination);
-      graph.nodes.push(resolveMaster);
+    // 2. Warm serene Cmaj9 tonal release halo (pure sine voices, slow soft attack, long tail)
+    const releaseBus = ctx.createGain();
+    releaseBus.gain.setValueAtTime(0.0001, now);
+    releaseBus.gain.linearRampToValueAtTime(0.18, now + 0.28);
+    releaseBus.gain.exponentialRampToValueAtTime(0.0001, now + resolveDuration);
+    releaseBus.connect(ctx.destination);
+    graph.nodes.push(releaseBus);
 
-      const chordNotes = [
-        { freq: 261.63, delay: 0.0, weight: 0.34 }, // C4
-        { freq: 329.63, delay: 0.04, weight: 0.28 }, // E4
-        { freq: 392.0, delay: 0.08, weight: 0.24 }, // G4
-        { freq: 587.33, delay: 0.12, weight: 0.18 }, // D5
-        { freq: 1174.66, delay: 0.16, weight: 0.09 }, // D6 delicate shimmer
-      ];
+    const resolveChord = [
+      { freq: 261.63, delay: 0.0, weight: 0.34 }, // C4
+      { freq: 329.63, delay: 0.045, weight: 0.28 }, // E4
+      { freq: 392.0, delay: 0.09, weight: 0.24 }, // G4
+      { freq: 587.33, delay: 0.14, weight: 0.16 }, // D5
+      { freq: 1046.5, delay: 0.18, weight: 0.075 }, // C6 delicate high shimmer
+    ];
 
-      chordNotes.forEach(({ freq, delay, weight }) => {
-        const startAt = now + delay;
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, startAt);
-        g.gain.setValueAtTime(0.0001, startAt);
-        g.gain.linearRampToValueAtTime(weight, startAt + 0.20);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + resolveDuration);
-        osc.connect(g);
-        g.connect(resolveMaster);
-        osc.start(startAt);
-        osc.stop(now + resolveDuration + 0.05);
-        graph.oscillators.push(osc);
-        graph.nodes.push(g);
-      });
+    resolveChord.forEach(({ freq, delay, weight }) => {
+      const startAt = now + delay;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, startAt);
+      g.gain.setValueAtTime(0.0001, startAt);
+      g.gain.linearRampToValueAtTime(weight, startAt + 0.26);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + resolveDuration);
+      osc.connect(g);
+      g.connect(releaseBus);
+      osc.start(startAt);
+      osc.stop(now + resolveDuration + 0.06);
+      graph.oscillators.push(osc);
+      graph.nodes.push(g);
+    });
 
-      // Gradually lower bass & drone intensity smoothly into silence
-      graph.masterGain.gain.cancelScheduledValues(now);
-      const currentMaster = Math.max(0.001, graph.masterGain.gain.value);
-      graph.masterGain.gain.setValueAtTime(currentMaster, now);
-      graph.masterGain.gain.exponentialRampToValueAtTime(
-        0.0001,
-        now + resolveDuration
-      );
+    // 3. Smoothly fade out the continuous ambient bed to silence (zero sudden drop)
+    graph.masterGain.gain.cancelScheduledValues(now);
+    const currentMaster = Math.max(0.001, graph.masterGain.gain.value);
+    graph.masterGain.gain.setValueAtTime(currentMaster, now);
+    graph.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + resolveDuration);
 
-      graph.cleanupTimer = window.setTimeout(() => {
-        teardownGraph(graph, 'generation');
-      }, Math.ceil((resolveDuration + 0.12) * 1000));
-    } else {
-      const abortDuration = 0.18;
-      graph.masterGain.gain.cancelScheduledValues(now);
-      const currentMaster = Math.max(0.001, graph.masterGain.gain.value);
-      graph.masterGain.gain.setValueAtTime(currentMaster, now);
-      graph.masterGain.gain.exponentialRampToValueAtTime(
-        0.0001,
-        now + abortDuration
-      );
-
-      graph.cleanupTimer = window.setTimeout(() => {
-        teardownGraph(graph, 'generation');
-      }, 230);
-    }
+    graph.cleanupTimer = window.setTimeout(() => {
+      teardownGraph(graph);
+    }, Math.ceil((resolveDuration + 0.14) * 1000));
   } catch {
-    teardownGraph(graph, 'generation');
+    teardownGraph(graph);
   }
 }
 
 /**
- * Immediately stops and releases both Mood Ambient and Prayer Generation audio graphs.
- * Safe to call on unmount or abrupt exit.
+ * Smoothly fades out and stops the progressive ambient soundscape (for mute / exit / skip).
  */
-export function disposeProcessingAudio(): void {
-  moodPendingStart = false;
-  generationPendingStart = false;
+export function stopProgressiveAmbient(fadeOutSec = 0.55): void {
+  pendingStart = false;
+  const graph = activeGraph;
+  if (!graph || graph.stopping) return;
 
-  if (activeMoodGraph) {
-    const g = activeMoodGraph;
-    activeMoodGraph = null;
-    teardownGraph(g, 'mood');
-  }
-  if (activeGenerationGraph) {
-    const g = activeGenerationGraph;
-    activeGenerationGraph = null;
-    teardownGraph(g, 'generation');
+  graph.stopping = true;
+  const { ctx } = graph;
+  const now = ctx.currentTime;
+  const duration = Math.max(0.14, fadeOutSec);
+
+  try {
+    graph.masterGain.gain.cancelScheduledValues(now);
+    const currentMaster = Math.max(0.0008, graph.masterGain.gain.value);
+    graph.masterGain.gain.setValueAtTime(currentMaster, now);
+    graph.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    graph.cleanupTimer = window.setTimeout(() => {
+      teardownGraph(graph);
+    }, Math.ceil((duration + 0.08) * 1000));
+  } catch {
+    teardownGraph(graph);
   }
 }
 
-// Clean aliases matching previous exports if referenced elsewhere
-export const startProcessingSound = startPrayerGenerationSound;
-export const updateProcessingIntensity = updateGenerationSound;
-export const stopProcessingSound = stopPrayerGenerationSound;
+/**
+ * Immediately stops and releases all audio nodes & timers on component unmount.
+ */
+export function disposeProcessingAudio(): void {
+  pendingStart = false;
+  if (!activeGraph) return;
+  const g = activeGraph;
+  activeGraph = null;
+  teardownGraph(g);
+}
+
+// Clean semantic aliases wired onto the unified progressive engine
+export function startMoodAmbient(): void {
+  startProgressiveAmbient(desiredStage === 'generating' ? 'q1' : desiredStage);
+}
+
+export function stopMoodAmbient(fadeOutSec = 0.55): void {
+  stopProgressiveAmbient(fadeOutSec);
+}
+
+export function startPrayerGenerationSound(): void {
+  setProgressiveAudioStage('generating');
+}
+
+export function stopPrayerGenerationSound(mode: 'resolve' | 'abort' = 'resolve'): void {
+  if (mode === 'resolve') {
+    resolveProgressiveAmbient();
+  } else {
+    stopProgressiveAmbient(0.2);
+  }
+}

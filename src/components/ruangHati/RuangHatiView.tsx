@@ -39,11 +39,12 @@ import {
   playCompletionClosing,
 } from '../../utils/ruangHatiAudio';
 import {
-  startMoodAmbient,
-  stopMoodAmbient,
-  startPrayerGenerationSound,
+  ProgressiveAudioStage,
+  startProgressiveAmbient,
+  setProgressiveAudioStage,
   updateGenerationSound,
-  stopPrayerGenerationSound,
+  resolveProgressiveAmbient,
+  stopProgressiveAmbient,
   disposeProcessingAudio,
 } from '../../utils/ruangHatiProcessingAudio';
 import { RuangHatiAurora, AuroraPhase } from './RuangHatiAurora';
@@ -71,6 +72,13 @@ const EMPTY_ANSWERS: RuangHatiAnswers = {
   intention: null,
   duration: null,
 };
+
+const STEP_AUDIO_STAGES: readonly ProgressiveAudioStage[] = ['q1', 'q2', 'q3', 'q4'];
+
+function getQuestionAudioStage(step: number): ProgressiveAudioStage {
+  const clamped = Math.max(0, Math.min(STEP_AUDIO_STAGES.length - 1, step));
+  return STEP_AUDIO_STAGES[clamped];
+}
 
 export default function RuangHatiView({
   onClose,
@@ -135,21 +143,25 @@ export default function RuangHatiView({
     };
   }, [clearTimers]);
 
-  // Continuous Mood Selection ambient loop:
-  // - Fades in gently on Question 1 and plays seamlessly across all questions without restarting
-  // - Smoothly fades out when entering generation, result/guided/complete, or when muted
+  // Unified Progressive AI Ambient Soundscape:
+  // - Starts smoothly on Question 1 and evolves continuously across Q1 -> Q2 -> Q3 -> Q4 -> Generating
+  // - Never restarts or cuts between steps; smoothly dials back if navigating to an earlier question
+  // - Fades out gently if leaving personalization directly (or lets Stage 6 resolve finish cleanly)
   useEffect(() => {
-    if (phase === 'questions' && soundEnabled) {
-      startMoodAmbient();
-    } else if (phase === 'generating') {
-      // Smooth 0.85s crossfade out as the Prayer Generation sound fades in
-      stopMoodAmbient(0.85);
-    } else if (!soundEnabled) {
-      stopMoodAmbient(0.18);
-    } else {
-      stopMoodAmbient(0.65);
+    if (!soundEnabled) {
+      stopProgressiveAmbient(0.18);
+      return;
     }
-  }, [phase, soundEnabled]);
+
+    if (phase === 'questions') {
+      setProgressiveAudioStage(getQuestionAudioStage(questionStep));
+    } else if (phase === 'generating') {
+      setProgressiveAudioStage('generating');
+    } else {
+      // Safe no-op if Stage 6 resolveProgressiveAmbient() is already fading out gracefully
+      stopProgressiveAmbient(0.65);
+    }
+  }, [phase, questionStep, soundEnabled]);
 
   const handleToggleSound = () => {
     unlockRuangHatiAudio();
@@ -157,12 +169,11 @@ export default function RuangHatiView({
     setSoundEnabled(next);
     setRuangHatiSoundEnabled(next);
     if (!next) {
-      stopMoodAmbient(0.18);
-      stopPrayerGenerationSound('abort');
+      stopProgressiveAmbient(0.18);
     } else if (phase === 'questions') {
-      startMoodAmbient();
+      startProgressiveAmbient(getQuestionAudioStage(questionStep));
     } else if (phase === 'generating') {
-      startPrayerGenerationSound();
+      startProgressiveAmbient('generating');
       updateGenerationSound(processingIntensityRef.current);
     } else {
       playChoiceSelect();
@@ -172,7 +183,7 @@ export default function RuangHatiView({
   const handleSelectChoice = (field: keyof RuangHatiAnswers, value: string | number) => {
     unlockRuangHatiAudio();
     if (soundEnabled && phase === 'questions') {
-      startMoodAmbient();
+      startProgressiveAmbient(getQuestionAudioStage(questionStep));
     }
     playChoiceSelect();
     clearTimers();
@@ -203,10 +214,9 @@ export default function RuangHatiView({
         setRevealedFromLiquid(false);
         processingIntensityRef.current = 0.08;
 
-        // Seamless crossfade: gently fade out Mood Ambient while introducing Prayer Generation atmosphere
-        stopMoodAmbient(0.85);
+        // Seamless Stage 5 evolution on the EXACT same running ambient soundscape (zero cut/restart)
         setPhase('generating');
-        startPrayerGenerationSound();
+        setProgressiveAudioStage('generating');
 
         setSavedSession({
           answers: builtGuide.answers,
@@ -250,7 +260,7 @@ export default function RuangHatiView({
   };
 
   const handleLiquidExpansionClimax = useCallback(() => {
-    stopPrayerGenerationSound('resolve');
+    resolveProgressiveAmbient();
   }, []);
 
   const handleLiquidScreenCovered = useCallback(() => {
@@ -270,7 +280,6 @@ export default function RuangHatiView({
   const handlePreviousQuestion = () => {
     unlockRuangHatiAudio();
     clearTimers();
-    stopPrayerGenerationSound('abort');
     setLiquidTransitionActive(false);
     setRevealedFromLiquid(false);
     processingIntensityRef.current = 0;
@@ -281,7 +290,7 @@ export default function RuangHatiView({
       setQuestionVisitId((v) => v + 1);
       playStepBack();
     } else {
-      stopMoodAmbient(0.22);
+      stopProgressiveAmbient(0.22);
       onClose();
     }
   };
@@ -289,7 +298,6 @@ export default function RuangHatiView({
   const handleBackControl = () => {
     unlockRuangHatiAudio();
     clearTimers();
-    stopPrayerGenerationSound('abort');
     setLiquidTransitionActive(false);
     setRevealedFromLiquid(false);
     processingIntensityRef.current = 0;
@@ -300,6 +308,7 @@ export default function RuangHatiView({
       return;
     }
     if (phase === 'generating') {
+      // Keep the same ambient running and let useEffect smoothly glide Stage 5 -> Stage 4
       setPhase('questions');
       setQuestionStep(TOTAL_QUESTION_STEPS - 1);
       setQuestionVisitId((v) => v + 1);
@@ -478,9 +487,11 @@ export default function RuangHatiView({
   return (
     <div
       onPointerDown={() => {
-        if (phase === 'questions' && soundEnabled) {
+        if ((phase === 'questions' || phase === 'generating') && soundEnabled) {
           unlockRuangHatiAudio();
-          startMoodAmbient();
+          startProgressiveAmbient(
+            phase === 'generating' ? 'generating' : getQuestionAudioStage(questionStep)
+          );
         }
       }}
       className="fixed inset-0 z-[70] flex flex-col w-full h-[100dvh] max-h-[100dvh] overflow-hidden overflow-x-hidden select-none"
@@ -612,8 +623,7 @@ export default function RuangHatiView({
               type="button"
               onClick={() => {
                 clearTimers();
-                stopMoodAmbient(0.2);
-                stopPrayerGenerationSound('abort');
+                stopProgressiveAmbient(0.2);
                 onClose();
               }}
               aria-label="Keluar dari Ruang Hati"
