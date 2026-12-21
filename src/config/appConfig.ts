@@ -14,6 +14,17 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.125',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Optimasi Transisi Shape Bebas Blank/Black Screen & Pembersihan Ikon',
+    category: 'Perbaikan',
+    changes: [
+      'Menghilangkan seluruh layar hitam, layar putih, dan blank frame pada setiap perpindahan layar Ruang Hati dengan sistem pre-render layar tujuan dua-lapis serta overlay transisi shape persisten tersinkronisasi paint frame (3-frame GPU commit gate sebelum veil melarut)',
+      'Menerapkan transisi shape yang sama secara langsung sejak menekan "Mulai perjalanan" dari Beranda, saat beralih dari layar "Merangkai panduan untukmu..." ke panduan doa, saat masuk ke mode bacaan terpandu (Arab, Latin, arti, dan navigasi sudah siap tampil), saat membuka panduan terakhir, hingga layar penutup — dalam mode Terang maupun Gelap',
+      'Menghapus ikon bintang/blink pada tombol "Buka panduan terakhirmu" agar tampil lebih bersih dan tenang'
+    ]
+  },
+  {
     version: '3.124',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Sistem Audio Ambient AI Progresif 6-Tahap Berkelanjutan',

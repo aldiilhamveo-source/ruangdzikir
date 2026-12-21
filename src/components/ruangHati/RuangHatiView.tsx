@@ -64,6 +64,10 @@ interface RuangHatiViewProps {
   onClose: () => void;
   themeColor: 'blue' | 'pink';
   isDarkMode: boolean;
+  /** When false, RuangHatiView is pre-mounted underneath an active opening Shape Transition */
+  isVisible?: boolean;
+  /** True when opened via the App-level Shape Transition so Question 1 is pre-rendered ready */
+  enteredViaShapeTransition?: boolean;
 }
 
 const EMPTY_ANSWERS: RuangHatiAnswers = {
@@ -84,6 +88,8 @@ export default function RuangHatiView({
   onClose,
   themeColor,
   isDarkMode,
+  isVisible = true,
+  enteredViaShapeTransition = false,
 }: RuangHatiViewProps) {
   const [savedSession, setSavedSession] = useLocalStorage<SavedSession | null>(
     'ruangDzikir_ruangHatiSession_v1',
@@ -91,8 +97,13 @@ export default function RuangHatiView({
   );
 
   const [phase, setPhase] = useState<ScreenPhase>('questions');
+  // Pre-rendered destination screen kept mounted underneath the outgoing screen & Shape Transition
+  const [pendingPhase, setPendingPhase] = useState<ScreenPhase | null>(null);
   const [questionStep, setQuestionStep] = useState<number>(0);
   const [questionVisitId, setQuestionVisitId] = useState<number>(0);
+  const [questionInstantReveal, setQuestionInstantReveal] = useState<boolean>(
+    () => enteredViaShapeTransition
+  );
   const [direction, setDirection] = useState<1 | -1>(1);
   const [answers, setAnswers] = useState<RuangHatiAnswers>(EMPTY_ANSWERS);
   const [justSelected, setJustSelected] = useState<{ visitId: number; id: string | number } | null>(
@@ -110,7 +121,12 @@ export default function RuangHatiView({
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => getRuangHatiSoundEnabled());
   const processingIntensityRef = useRef<number>(0);
   const [liquidTransitionActive, setLiquidTransitionActive] = useState<boolean>(false);
-  const [revealedFromLiquid, setRevealedFromLiquid] = useState<boolean>(false);
+  const [liquidTransitionRunId, setLiquidTransitionRunId] = useState<number>(0);
+  const pendingTransitionRef = useRef<{
+    target: ScreenPhase;
+    onClimax?: () => void;
+    onCommit?: () => void;
+  } | null>(null);
 
   const advanceTimerRef = useRef<number | null>(null);
   const generateTimerRef = useRef<number | null>(null);
@@ -180,6 +196,36 @@ export default function RuangHatiView({
     }
   };
 
+  /**
+   * Triggers the persistent 4-layer Shape Transition while pre-rendering the destination
+   * screen behind the outgoing view so there is zero blank/black/white frame on reveal.
+   */
+  const triggerShapeTransition = useCallback(
+    (
+      target: ScreenPhase,
+      options?: {
+        onClimax?: () => void;
+        onCommit?: () => void;
+      }
+    ) => {
+      pendingTransitionRef.current = {
+        target,
+        onClimax: options?.onClimax,
+        onCommit: options?.onCommit,
+      };
+      setPendingPhase(target);
+      setLiquidTransitionRunId((n) => n + 1);
+      setLiquidTransitionActive(true);
+    },
+    []
+  );
+
+  const cancelShapeTransition = useCallback(() => {
+    pendingTransitionRef.current = null;
+    setPendingPhase(null);
+    setLiquidTransitionActive(false);
+  }, []);
+
   const handleSelectChoice = (field: keyof RuangHatiAnswers, value: string | number) => {
     unlockRuangHatiAudio();
     if (soundEnabled && phase === 'questions') {
@@ -187,6 +233,7 @@ export default function RuangHatiView({
     }
     playChoiceSelect();
     clearTimers();
+    setQuestionInstantReveal(false);
 
     // Deterministically update & reconcile downstream answers if an earlier answer changed
     const nextAnswers = reconcileAnswersAfterChange(answers, field, value);
@@ -203,7 +250,7 @@ export default function RuangHatiView({
         playStepForward();
       }, 260);
     } else {
-      // Signature Continuous AI Processing Experience + Synchronized Fluid Aurora Bloom
+      // Signature Continuous AI Processing Experience + Pre-Rendered Destination Guide
       advanceTimerRef.current = window.setTimeout(() => {
         const builtGuide = generateRuangHatiGuide(nextAnswers);
         setGuide(builtGuide);
@@ -211,11 +258,12 @@ export default function RuangHatiView({
         setPracticeCounts({});
         setIsPaused(false);
         setLiquidTransitionActive(false);
-        setRevealedFromLiquid(false);
         processingIntensityRef.current = 0.08;
 
-        // Seamless Stage 5 evolution on the EXACT same running ambient soundscape (zero cut/restart)
+        // Mount & pre-render the complete Prayer Guide screen immediately behind 'generating'
+        // so title, description, practices, and controls are 100% painted before the shape expands.
         setPhase('generating');
+        setPendingPhase('result');
         setProgressiveAudioStage('generating');
 
         setSavedSession({
@@ -249,18 +297,19 @@ export default function RuangHatiView({
 
         processingRafRef.current = window.requestAnimationFrame(stepIntensity);
 
-        // Launch reference-matched 4-layer telescoping shape transition.
-        // Its expansion climax triggers stopPrayerGenerationSound('resolve'), and full-screen
-        // cover seamlessly mounts the personalized worship guide underneath before dissolving.
+        // Launch the persistent 4-layer telescoping Shape Transition while keeping 'generating'
+        // visible on screen until the shape reaches 100% theme cover.
         generateTimerRef.current = window.setTimeout(() => {
-          setLiquidTransitionActive(true);
+          triggerShapeTransition('result', {
+            onClimax: () => resolveProgressiveAmbient(),
+          });
         }, 1480);
       }, 280);
     }
   };
 
   const handleLiquidExpansionClimax = useCallback(() => {
-    resolveProgressiveAmbient();
+    pendingTransitionRef.current?.onClimax?.();
   }, []);
 
   const handleLiquidScreenCovered = useCallback(() => {
@@ -269,19 +318,25 @@ export default function RuangHatiView({
       processingRafRef.current = null;
     }
     processingIntensityRef.current = 0;
-    setRevealedFromLiquid(true);
-    setPhase('result');
+
+    const pending = pendingTransitionRef.current;
+    if (pending) {
+      pending.onCommit?.();
+      setPhase(pending.target);
+      setPendingPhase(null);
+    }
   }, []);
 
   const handleLiquidTransitionComplete = useCallback(() => {
+    pendingTransitionRef.current = null;
     setLiquidTransitionActive(false);
   }, []);
 
   const handlePreviousQuestion = () => {
     unlockRuangHatiAudio();
     clearTimers();
-    setLiquidTransitionActive(false);
-    setRevealedFromLiquid(false);
+    cancelShapeTransition();
+    setQuestionInstantReveal(false);
     processingIntensityRef.current = 0;
     setJustSelected(null);
     if (questionStep > 0) {
@@ -298,8 +353,8 @@ export default function RuangHatiView({
   const handleBackControl = () => {
     unlockRuangHatiAudio();
     clearTimers();
-    setLiquidTransitionActive(false);
-    setRevealedFromLiquid(false);
+    cancelShapeTransition();
+    setQuestionInstantReveal(false);
     processingIntensityRef.current = 0;
     setJustSelected(null);
 
@@ -338,9 +393,10 @@ export default function RuangHatiView({
   const validSavedAnswers = sanitizeSavedAnswers(savedSession?.answers);
 
   const handleResumeSavedGuide = () => {
-    if (!savedSession || !validSavedAnswers) return;
+    if (!savedSession || !validSavedAnswers || liquidTransitionActive) return;
     unlockRuangHatiAudio();
     playChoiceSelect();
+    clearTimers();
     setJustSelected(null);
     const restored = generateRuangHatiGuide(validSavedAnswers);
     setAnswers(validSavedAnswers);
@@ -348,19 +404,25 @@ export default function RuangHatiView({
     setGuidedIndex(Math.min(savedSession.guidedStep || 0, Math.max(0, restored.practices.length - 1)));
     setPracticeCounts(savedSession.practiceCounts || {});
     setIsPaused(false);
-    setPhase('result');
+    triggerShapeTransition('result', {
+      onClimax: () => stopProgressiveAmbient(0.65),
+    });
   };
 
-  const handleStartGuided = () => {
-    if (!guide) return;
+  const handleStartGuided = (startIndex?: number) => {
+    if (!guide || liquidTransitionActive) return;
     unlockRuangHatiAudio();
     playStepForward();
+    if (typeof startIndex === 'number') {
+      setGuidedIndex(startIndex);
+    }
     setIsPaused(false);
     setShowOptionalCounter(false);
-    setPhase('guided');
+    triggerShapeTransition('guided');
   };
 
   const handleRestartQuestions = () => {
+    if (liquidTransitionActive) return;
     unlockRuangHatiAudio();
     playStepBack();
     clearTimers();
@@ -368,30 +430,33 @@ export default function RuangHatiView({
     setDirection(-1);
     setQuestionStep(0);
     setQuestionVisitId((v) => v + 1);
+    setQuestionInstantReveal(true);
     setAnswers(EMPTY_ANSWERS);
-    setGuide(null);
-    setGuidedIndex(0);
-    setPracticeCounts({});
     setIsPaused(false);
-    setPhase('questions');
+    triggerShapeTransition('questions', {
+      onCommit: () => {
+        setGuide(null);
+        setGuidedIndex(0);
+        setPracticeCounts({});
+      },
+    });
   };
 
   const handleRepeatGuide = () => {
+    if (!guide || liquidTransitionActive) return;
     unlockRuangHatiAudio();
     playStepForward();
     setGuidedIndex(0);
     setPracticeCounts({});
     setIsPaused(false);
     setShowOptionalCounter(false);
-    if (guide) {
-      setSavedSession({
-        answers: guide.answers,
-        guidedStep: 0,
-        practiceCounts: {},
-        updatedAt: Date.now(),
-      });
-    }
-    setPhase('guided');
+    setSavedSession({
+      answers: guide.answers,
+      guidedStep: 0,
+      practiceCounts: {},
+      updatedAt: Date.now(),
+    });
+    triggerShapeTransition('guided');
   };
 
   const persistGuidedProgress = useCallback(
@@ -408,7 +473,7 @@ export default function RuangHatiView({
   );
 
   const handleGuidedNext = () => {
-    if (!guide) return;
+    if (!guide || liquidTransitionActive) return;
     unlockRuangHatiAudio();
     setShowOptionalCounter(false);
 
@@ -419,10 +484,11 @@ export default function RuangHatiView({
       persistGuidedProgress(nextIdx, practiceCounts);
       playStepForward();
     } else {
-      persistGuidedProgress(0, {});
-      setPhase('complete');
       const closingAtmo = getCompletionAtmosphereForMood(guide.answers.emotion);
-      playCompletionClosing(closingAtmo.audioProfile);
+      triggerShapeTransition('complete', {
+        onClimax: () => playCompletionClosing(closingAtmo.audioProfile),
+        onCommit: () => persistGuidedProgress(0, {}),
+      });
     }
   };
 
@@ -484,6 +550,12 @@ export default function RuangHatiView({
   const currentPractice = guide ? guide.practices[guidedIndex] : null;
   const currentPracticeCount = currentPractice ? practiceCounts[currentPractice.id] || 0 : 0;
 
+  const isPhaseMounted = (target: ScreenPhase) => phase === target || pendingPhase === target;
+  const getPhaseLayerClass = (target: ScreenPhase) =>
+    phase === target
+      ? 'absolute inset-0 z-10 flex flex-col min-h-0 w-full opacity-100 pointer-events-auto'
+      : 'absolute inset-0 z-0 flex flex-col min-h-0 w-full opacity-0 pointer-events-none';
+
   return (
     <div
       onPointerDown={() => {
@@ -494,7 +566,9 @@ export default function RuangHatiView({
           );
         }
       }}
-      className="fixed inset-0 z-[70] flex flex-col w-full h-[100dvh] max-h-[100dvh] overflow-hidden overflow-x-hidden select-none"
+      className={`fixed inset-0 z-[70] flex flex-col w-full h-[100dvh] max-h-[100dvh] overflow-hidden overflow-x-hidden select-none ${
+        isVisible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+      }`}
       style={{
         background: isDarkMode
           ? themeColor === 'pink'
@@ -639,41 +713,45 @@ export default function RuangHatiView({
         </div>
       </header>
 
-      {/* Main Immersive Stage */}
-      <div className="relative z-20 flex-1 min-h-0 w-full flex flex-col overflow-hidden">
-        <AnimatePresence mode="wait">
-          {/* ================================================================
-              STAGE 1: STEP-BY-STEP PERSONALIZATION WITH STAGGERED ENTRANCE
-             ================================================================ */}
-          {phase === 'questions' && currentQuestion && (
-            <RuangHatiQuestionStage
-              key={`q-${currentQuestion.step}-${questionVisitId}-${currentQuestion.title}`}
-              question={currentQuestion}
-              selectedValue={answers[currentQuestion.field]}
-              justSelectedId={
-                justSelected && justSelected.visitId === questionVisitId ? justSelected.id : null
-              }
-              direction={direction}
-              isDarkMode={isDarkMode}
-              questionStep={questionStep}
-              hasSavedGuide={Boolean(validSavedAnswers)}
-              isInitialMount={questionVisitId === 0 && questionStep === 0}
-              onSelectChoice={handleSelectChoice}
-              onPreviousQuestion={handlePreviousQuestion}
-              onResumeSavedGuide={handleResumeSavedGuide}
-            />
-          )}
+      {/* Main Immersive Stage — Dual-Layer Pre-Rendered Slots (zero blank/black frames) */}
+      <div className="relative z-20 flex-1 min-h-0 w-full overflow-hidden">
+        {/* ================================================================
+            STAGE 1: STEP-BY-STEP PERSONALIZATION WITH STAGGERED ENTRANCE
+           ================================================================ */}
+        {isPhaseMounted('questions') && currentQuestion && (
+          <div className={getPhaseLayerClass('questions')} aria-hidden={phase !== 'questions'}>
+            <AnimatePresence initial={false} mode="wait">
+              <RuangHatiQuestionStage
+                key={`q-${currentQuestion.step}-${questionVisitId}-${currentQuestion.title}`}
+                question={currentQuestion}
+                selectedValue={answers[currentQuestion.field]}
+                justSelectedId={
+                  justSelected && justSelected.visitId === questionVisitId ? justSelected.id : null
+                }
+                direction={direction}
+                isDarkMode={isDarkMode}
+                questionStep={questionStep}
+                hasSavedGuide={Boolean(validSavedAnswers)}
+                isInitialMount={questionVisitId === 0 && questionStep === 0}
+                instantReveal={questionInstantReveal && questionStep === 0}
+                onSelectChoice={handleSelectChoice}
+                onPreviousQuestion={handlePreviousQuestion}
+                onResumeSavedGuide={handleResumeSavedGuide}
+              />
+            </AnimatePresence>
+          </div>
+        )}
 
-          {/* ================================================================
-              STAGE 2: SIGNATURE GENERATING TRANSITION
-             ================================================================ */}
-          {phase === 'generating' && (
+        {/* ================================================================
+            STAGE 2: SIGNATURE GENERATING TRANSITION
+           ================================================================ */}
+        {isPhaseMounted('generating') && (
+          <div className={getPhaseLayerClass('generating')} aria-hidden={phase !== 'generating'}>
             <motion.div
               key="generating-stage"
               initial={{ opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, transition: { duration: 0.01 } }}
-              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
               className="flex-1 flex flex-col items-center justify-center text-center px-8 pb-16 max-w-xl mx-auto"
             >
               <div
@@ -706,23 +784,15 @@ export default function RuangHatiView({
                 Menyiapkan dzikir dan doa sesuai kebutuhan hatimu.
               </p>
             </motion.div>
-          )}
+          </div>
+        )}
 
-          {/* ================================================================
-              STAGE 3: PERSONALIZED GUIDE RESULT
-             ================================================================ */}
-          {phase === 'result' && guide && (
-            <motion.div
-              key="result-stage"
-              initial={revealedFromLiquid ? { opacity: 0, scale: 0.992 } : { opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{
-                duration: revealedFromLiquid ? 0.62 : 0.42,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-              className="flex-1 flex flex-col min-h-0 w-full"
-            >
+        {/* ================================================================
+            STAGE 3: PERSONALIZED GUIDE RESULT (Pre-rendered underneath Shape Transition)
+           ================================================================ */}
+        {isPhaseMounted('result') && guide && (
+          <div className={getPhaseLayerClass('result')} aria-hidden={phase !== 'result'}>
+            <div className="relative flex-1 flex flex-col min-h-0 w-full">
               <div
                 className="flex-1 overflow-y-auto scrollbar-none px-6 sm:px-8 pt-4 w-full max-w-2xl mx-auto"
                 style={{ paddingBottom: 'calc(112px + env(safe-area-inset-bottom, 0px))' }}
@@ -815,13 +885,7 @@ export default function RuangHatiView({
                       <button
                         key={item.id}
                         type="button"
-                        onClick={() => {
-                          unlockRuangHatiAudio();
-                          playChoiceSelect();
-                          setGuidedIndex(idx);
-                          setIsPaused(false);
-                          setPhase('guided');
-                        }}
+                        onClick={() => handleStartGuided(idx)}
                         className="w-full text-left p-4.5 rounded-[22px] transition-transform active:scale-[0.985] cursor-pointer flex items-start gap-3.5"
                         style={{
                           background: isDarkMode
@@ -884,37 +948,32 @@ export default function RuangHatiView({
                 </div>
               </div>
 
-              {/* Floating Primary Action CTA */}
+              {/* Floating Primary Action CTA (scoped to this pre-render layer) */}
               <div
-                className="fixed inset-x-0 bottom-0 z-30 px-6 flex justify-center pointer-events-none"
+                className="absolute inset-x-0 bottom-0 z-20 px-6 flex justify-center pointer-events-none"
                 style={{
                   paddingBottom: 'calc(18px + env(safe-area-inset-bottom, 0px))',
                 }}
               >
                 <button
                   type="button"
-                  onClick={handleStartGuided}
+                  onClick={() => handleStartGuided()}
                   className="pointer-events-auto w-full max-w-md h-[54px] rounded-full bg-gradient-blue-active text-white font-extrabold text-[14px] tracking-wide shadow-glow-blue flex items-center justify-center gap-2 transition-transform active:scale-[0.98] cursor-pointer"
                 >
                   <span>{guidedIndex > 0 ? 'Lanjutkan panduan' : 'Mulai panduan'}</span>
                   <ArrowRight className="w-4 h-4" strokeWidth={2.5} />
                 </button>
               </div>
-            </motion.div>
-          )}
+            </div>
+          </div>
+        )}
 
-          {/* ================================================================
-              STAGE 4: GUIDED WORSHIP MODE (Focused Single-Activity Reading)
-             ================================================================ */}
-          {phase === 'guided' && guide && currentPractice && (
-            <motion.div
-              key="guided-wrapper"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.25 }}
-              className="flex-1 flex flex-col min-h-0 w-full relative"
-            >
+        {/* ================================================================
+            STAGE 4: GUIDED WORSHIP MODE (Pre-rendered underneath Shape Transition)
+           ================================================================ */}
+        {isPhaseMounted('guided') && guide && currentPractice && (
+          <div className={getPhaseLayerClass('guided')} aria-hidden={phase !== 'guided'}>
+            <div className="flex-1 flex flex-col min-h-0 w-full relative">
               {/* Subtle Overall Progress Bar + Pause/Resume Control */}
               <div className="shrink-0 w-full max-w-2xl mx-auto px-6 sm:px-8 pt-1 pb-2 flex items-center gap-3">
                 <div
@@ -964,7 +1023,7 @@ export default function RuangHatiView({
                 className="flex-1 overflow-y-auto scrollbar-none px-6 sm:px-8 pt-4 w-full max-w-2xl mx-auto"
                 style={{ paddingBottom: 'calc(112px + env(safe-area-inset-bottom, 0px))' }}
               >
-                <AnimatePresence mode="wait">
+                <AnimatePresence initial={false} mode="wait">
                   {isPaused ? (
                     <motion.div
                       key="paused-state"
@@ -1200,10 +1259,10 @@ export default function RuangHatiView({
                 </AnimatePresence>
               </div>
 
-              {/* Bottom Previous & Next Navigation Controls */}
+              {/* Bottom Previous & Next Navigation Controls (scoped to this pre-render layer) */}
               {!isPaused && (
                 <div
-                  className="fixed inset-x-0 bottom-0 z-30 px-6 flex justify-center pointer-events-none"
+                  className="absolute inset-x-0 bottom-0 z-20 px-6 flex justify-center pointer-events-none"
                   style={{
                     paddingBottom: 'calc(18px + env(safe-area-inset-bottom, 0px))',
                   }}
@@ -1242,21 +1301,16 @@ export default function RuangHatiView({
                   </div>
                 </div>
               )}
-            </motion.div>
-          )}
+            </div>
+          </div>
+        )}
 
-          {/* ================================================================
-              STAGE 5: DYNAMIC PERSONALIZED COMPLETION & CLOSING EXPERIENCE
-             ================================================================ */}
-          {phase === 'complete' && completion && (
-            <motion.div
-              key="complete-stage"
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
-              className="flex-1 overflow-y-auto scrollbar-none w-full"
-            >
+        {/* ================================================================
+            STAGE 5: DYNAMIC PERSONALIZED COMPLETION & CLOSING EXPERIENCE
+           ================================================================ */}
+        {isPhaseMounted('complete') && completion && (
+          <div className={getPhaseLayerClass('complete')} aria-hidden={phase !== 'complete'}>
+            <div className="flex-1 overflow-y-auto scrollbar-none w-full">
               <div
                 className="min-h-full flex flex-col items-center justify-center text-center px-6 sm:px-8 max-w-lg mx-auto"
                 style={{
@@ -1265,10 +1319,7 @@ export default function RuangHatiView({
                 }}
               >
                 {/* Calm Luminous Presence Emblem (Theme-Colored, Soft Breathing Halo) */}
-                <motion.div
-                  initial={{ scale: 0.88, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={{ duration: 0.55, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
+                <div
                   className="relative w-14 h-14 rounded-full flex items-center justify-center mb-6"
                   style={{
                     background: isDarkMode
@@ -1285,48 +1336,36 @@ export default function RuangHatiView({
                       fill="currentColor"
                     />
                   </svg>
-                </motion.div>
+                </div>
 
                 {/* Dynamic Mood-Attuned Title */}
-                <motion.h1
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.45, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+                <h1
                   className="text-[26px] sm:text-[31px] font-extrabold tracking-[-0.025em] leading-[1.18]"
                   style={{ color: 'var(--text-primary)' }}
                 >
                   {completion.title}
-                </motion.h1>
+                </h1>
 
                 {/* Personalized Supporting Message */}
-                <motion.p
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.48, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                <p
                   className="text-[14.5px] sm:text-[15px] font-medium leading-relaxed mt-3.5 max-w-md"
                   style={{ color: 'var(--text-secondary)' }}
                 >
                   {completion.message}
-                </motion.p>
+                </p>
 
                 {/* Contextual Need & Personal Intention Continuation */}
                 {completion.contextualDetail && (
-                  <motion.p
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.48, delay: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                  <p
                     className="text-[13.5px] font-medium leading-relaxed mt-2.5 max-w-md"
                     style={{ color: 'var(--text-muted)' }}
                   >
                     {completion.contextualDetail}
-                  </motion.p>
+                  </p>
                 )}
 
                 {/* Closing Reflection & Grounded Suggested Next Action Card */}
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, delay: 0.34, ease: [0.22, 1, 0.36, 1] }}
+                <div
                   className="w-full mt-6 rounded-[24px] p-5 text-left flex flex-col gap-4"
                   style={{
                     background: isDarkMode
@@ -1386,26 +1425,18 @@ export default function RuangHatiView({
                       </p>
                     </div>
                   </div>
-                </motion.div>
+                </div>
 
                 {/* Quiet Sequence Acknowledgment */}
-                <motion.p
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.45, delay: 0.42 }}
+                <p
                   className="text-[11.5px] font-medium leading-relaxed mt-4 px-2"
                   style={{ color: 'var(--text-muted)' }}
                 >
                   {completion.sequenceSummary}
-                </motion.p>
+                </p>
 
                 {/* Calm Closing Navigation Actions */}
-                <motion.div
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.45, delay: 0.46 }}
-                  className="flex flex-col sm:flex-row items-center justify-center gap-3 mt-7 w-full"
-                >
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mt-7 w-full">
                   <button
                     type="button"
                     onClick={handleRepeatGuide}
@@ -1428,7 +1459,7 @@ export default function RuangHatiView({
                   >
                     Kembali ke Ruang Hati
                   </button>
-                </motion.div>
+                </div>
 
                 <button
                   type="button"
@@ -1439,16 +1470,18 @@ export default function RuangHatiView({
                   Kembali ke Beranda
                 </button>
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Organic Liquid Shape Morph Transition (Processing -> Personalized Guide) */}
+      {/* Persistent Organic Liquid Shape Morph Transition Overlay (always mounted for zero-delay start) */}
       <RuangHatiLiquidTransition
         active={liquidTransitionActive}
+        runId={liquidTransitionRunId}
         themeColor={themeColor}
         isDarkMode={isDarkMode}
+        positionClass="absolute inset-0 z-40"
         onExpansionClimax={handleLiquidExpansionClimax}
         onScreenCovered={handleLiquidScreenCovered}
         onComplete={handleLiquidTransitionComplete}

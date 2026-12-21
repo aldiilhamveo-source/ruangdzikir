@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { ChevronLeft, Sparkles } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { RuangHatiAnswers, RuangHatiQuestion } from '../../data/ruangHatiData';
 
 const EXIT_EASE: [number, number, number, number] = [0.4, 0, 0.2, 1];
@@ -15,6 +15,8 @@ interface RuangHatiQuestionStageProps {
   hasSavedGuide: boolean;
   /** True on initial cold entry to Question 1 so iOS finishes route layout before launching stagger */
   isInitialMount?: boolean;
+  /** True when pre-rendered behind an active Shape Transition so content is 100% ready upon reveal */
+  instantReveal?: boolean;
   onSelectChoice: (field: keyof RuangHatiAnswers, value: string | number) => void;
   onPreviousQuestion: () => void;
   onResumeSavedGuide: () => void;
@@ -41,15 +43,16 @@ export const RuangHatiQuestionStage: React.FC<RuangHatiQuestionStageProps> = ({
   questionStep,
   hasSavedGuide,
   isInitialMount = false,
+  instantReveal = false,
   onSelectChoice,
   onPreviousQuestion,
   onResumeSavedGuide,
 }) => {
   const prefersReducedMotion = useReducedMotion();
-  const [isStageReady, setIsStageReady] = useState<boolean>(() => !isInitialMount);
+  const [isStageReady, setIsStageReady] = useState<boolean>(() => instantReveal || !isInitialMount);
 
   useEffect(() => {
-    if (isStageReady) return;
+    if (isStageReady || instantReveal) return;
     let raf2 = 0;
     const raf1 = window.requestAnimationFrame(() => {
       raf2 = window.requestAnimationFrame(() => {
@@ -86,7 +89,7 @@ export const RuangHatiQuestionStage: React.FC<RuangHatiQuestionStageProps> = ({
             }
       }
       className={`flex-1 overflow-y-auto scrollbar-none px-6 sm:px-8 flex flex-col justify-start md:justify-center w-full max-w-2xl mx-auto ${
-        isStageReady ? 'rh-stage-ready' : 'rh-stage-pending'
+        instantReveal ? 'rh-stage-instant' : isStageReady ? 'rh-stage-ready' : 'rh-stage-pending'
       }`}
       style={{
         paddingTop: 'clamp(28px, 8vh, 84px)',
@@ -216,10 +219,9 @@ export const RuangHatiQuestionStage: React.FC<RuangHatiQuestionStageProps> = ({
           <button
             type="button"
             onClick={onResumeSavedGuide}
-            className="inline-flex items-center gap-2 text-[12.5px] font-semibold transition-opacity hover:opacity-85 cursor-pointer py-1.5"
+            className="inline-flex items-center text-[12.5px] font-semibold transition-opacity hover:opacity-85 cursor-pointer py-1.5"
             style={{ color: 'var(--text-accent)' }}
           >
-            <Sparkles className="w-3.5 h-3.5" strokeWidth={2.1} />
             <span>Buka panduan terakhirmu</span>
           </button>
         ) : (

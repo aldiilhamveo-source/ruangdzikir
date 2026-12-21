@@ -28,6 +28,7 @@ import AmalanMalamView from './components/AmalanMalamView';
 import PesanDeveloperView from './components/PesanDeveloperView';
 import KiblatView from './components/KiblatView';
 import RuangHatiView from './components/ruangHati/RuangHatiView';
+import { RuangHatiLiquidTransition } from './components/ruangHati/RuangHatiLiquidTransition';
 import { PwaUpdateBanner } from './components/PwaUpdateBanner';
 import DailyDzikirReminderModal from './components/DailyDzikirReminderModal';
 import BaqarahNightReminderModal from './components/BaqarahNightReminderModal';
@@ -44,6 +45,11 @@ export default function App() {
   const [themeColor, setThemeColor] = useLocalStorage<'blue' | 'pink'>('themeColor', 'blue');
   const [themeMode, setThemeMode] = useLocalStorage<'light' | 'dark' | 'auto'>('ruangDzikir_themeMode', 'auto');
   const [activeTab, setActiveTab] = useState<ActiveTab>('beranda');
+  const [ruangHatiStage, setRuangHatiStage] = useState<'closed' | 'entering' | 'open'>('closed');
+  const [ruangHatiTransitionActive, setRuangHatiTransitionActive] = useState<boolean>(false);
+  const [ruangHatiTransitionRunId, setRuangHatiTransitionRunId] = useState<number>(0);
+  const ruangHatiStageRef = useRef(ruangHatiStage);
+  ruangHatiStageRef.current = ruangHatiStage;
 
   const isEmbeddedPreview = (() => {
     if (typeof window === 'undefined') return false;
@@ -195,7 +201,12 @@ export default function App() {
         const catParam = params.get('cat');
 
         if (tabParam) {
-          setActiveTab(tabParam as ActiveTab);
+          if (tabParam === 'ruang-hati') {
+            setRuangHatiStage('open');
+            setRuangHatiTransitionActive(false);
+          } else {
+            setActiveTab(tabParam as ActiveTab);
+          }
           setSelectedGlobalDoaId(null);
           if (catParam) {
             setSelectedCategory(catParam);
@@ -325,11 +336,20 @@ export default function App() {
 
     const handlePopState = (event: PopStateEvent) => {
       if (event.state) {
+        if (event.state.tab === 'ruang-hati') {
+          setRuangHatiStage('open');
+          setRuangHatiTransitionActive(false);
+          return;
+        }
+        setRuangHatiStage('closed');
+        setRuangHatiTransitionActive(false);
         setActiveTab(event.state.tab || 'beranda');
         setSelectedGlobalDoaId(event.state.doaId || null);
         setSelectedCategory(event.state.category || null);
         setSelectedNoteIdForEditor(event.state.noteId || null);
       } else {
+        setRuangHatiStage('closed');
+        setRuangHatiTransitionActive(false);
         setActiveTab('beranda');
         setSelectedGlobalDoaId(null);
         setSelectedCategory(null);
@@ -395,8 +415,46 @@ export default function App() {
     }
   };
 
+  const openRuangHatiWithShapeTransition = (pushHistory: boolean = true) => {
+    if (ruangHatiStageRef.current !== 'closed') return;
+    if (pushHistory) {
+      pushCurrentToStack();
+      try {
+        window.history.pushState(
+          { tab: 'ruang-hati', doaId: null, category: null, noteId: null },
+          '',
+          window.location.href
+        );
+      } catch {
+        // Ignore history restrictions in sandboxed environments
+      }
+    }
+    // Pre-mount RuangHatiView underneath while keeping the current view visible,
+    // and trigger the persistent Shape Transition immediately on Frame 0.
+    setRuangHatiStage('entering');
+    setRuangHatiTransitionRunId((n) => n + 1);
+    setRuangHatiTransitionActive(true);
+  };
+
+  const handleCloseRuangHati = () => {
+    setRuangHatiStage('closed');
+    setRuangHatiTransitionActive(false);
+    if (navStackRef.current.length > 0) {
+      const prev = navStackRef.current.pop()!;
+      try {
+        window.history.replaceState(prev, '', window.location.href);
+      } catch {
+        // Ignore history restrictions
+      }
+    }
+  };
+
   const navigateTo = (tab: string, category: string | null = null, pushHistory: boolean = true) => {
     const nextTab = tab as ActiveTab;
+    if (nextTab === 'ruang-hati') {
+      openRuangHatiWithShapeTransition(pushHistory);
+      return;
+    }
     if (pushHistory) {
       pushCurrentToStack();
       try {
@@ -405,6 +463,8 @@ export default function App() {
         // Ignore history restrictions in sandboxed environments
       }
     }
+    setRuangHatiStage('closed');
+    setRuangHatiTransitionActive(false);
     setActiveTab(nextTab);
     setSelectedGlobalDoaId(null);
     setSelectedCategory(category);
@@ -564,17 +624,13 @@ export default function App() {
       case 'kiblat':
         return <KiblatView onBack={() => handleSafeBack('beranda')} themeColor={themeColor} />;
       case 'ruang-hati':
-        return (
-          <RuangHatiView
-            onClose={() => handleSafeBack('beranda')}
-            themeColor={themeColor}
-            isDarkMode={isDarkMode}
-          />
-        );
       default:
         return <HomeView navigateTo={navigateTo} openDoaDetail={handleOpenDoa} userName={userName} themeColor={themeColor} />;
     }
   };
+
+  const isRuangHatiMounted = ruangHatiStage !== 'closed';
+  const isRuangHatiVisible = ruangHatiStage === 'open';
 
   const showBottomNav =
     !selectedGlobalDoaId &&
@@ -582,6 +638,7 @@ export default function App() {
 
   const isScrollLocked =
     !!selectedGlobalDoaId ||
+    isRuangHatiVisible ||
     ['setelah-sholat', 'tasbih', 'custom-doa', 'baca-custom-doa', 'riwayat-pembaruan', 'amalan-malam', 'pesan-developer', 'kiblat', 'ruang-hati'].includes(activeTab);
 
   return (
@@ -592,13 +649,13 @@ export default function App() {
     >
       <PwaUpdateBanner />
       <DailyDzikirReminderModal
-        isOpen={showDailyReminder && !reminderSnoozed && activeTab !== 'tasbih' && activeTab !== 'ruang-hati'}
+        isOpen={showDailyReminder && !reminderSnoozed && activeTab !== 'tasbih' && !isRuangHatiMounted}
         onClose={handleCloseDailyReminder}
         onSnooze={handleSnoozeDailyReminder}
         themeColor={themeColor}
       />
       <BaqarahNightReminderModal
-        isOpen={showBaqarahReminder && !reminderSnoozed && activeTab !== 'tasbih' && activeTab !== 'ruang-hati'}
+        isOpen={showBaqarahReminder && !reminderSnoozed && activeTab !== 'tasbih' && !isRuangHatiMounted}
         onClose={() => setShowBaqarahReminder(false)}
         onSnooze={handleSnoozeBaqarahReminder}
         themeColor={themeColor}
@@ -671,6 +728,31 @@ export default function App() {
           />
         </nav>
       )}
+      {/* Pre-rendered Ruang Hati full-screen experience layer (never flashes or unmounts HomeView prematurely) */}
+      {isRuangHatiMounted && (
+        <RuangHatiView
+          onClose={handleCloseRuangHati}
+          themeColor={themeColor}
+          isDarkMode={isDarkMode}
+          isVisible={isRuangHatiVisible}
+          enteredViaShapeTransition={ruangHatiTransitionRunId > 0}
+        />
+      )}
+
+      {/* Persistent App-Level Shape Transition Overlay for seamless entry into Ruang Hati */}
+      <RuangHatiLiquidTransition
+        active={ruangHatiTransitionActive}
+        runId={ruangHatiTransitionRunId}
+        themeColor={themeColor}
+        isDarkMode={isDarkMode}
+        positionClass="fixed inset-0 z-[95]"
+        onScreenCovered={() => {
+          setRuangHatiStage('open');
+        }}
+        onComplete={() => {
+          setRuangHatiTransitionActive(false);
+        }}
+      />
     </div>
     </MotionConfig>
   );

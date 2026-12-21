@@ -1885,6 +1885,16 @@ button, select, a, div {
   animation: none !important;
 }
 
+/* Immediate ready state when pre-rendered underneath an active Shape Transition */
+.rh-stage-instant .rh-word-enter,
+.rh-stage-instant .rh-subtitle-enter,
+.rh-stage-instant .rh-chip-slot,
+.rh-stage-instant .rh-footer-enter {
+  opacity: 1 !important;
+  transform: translate3d(0, 0, 0) !important;
+  animation: none !important;
+}
+
 .rh-stage-ready .rh-word-enter {
   display: inline-block;
   -webkit-backface-visibility: hidden;
