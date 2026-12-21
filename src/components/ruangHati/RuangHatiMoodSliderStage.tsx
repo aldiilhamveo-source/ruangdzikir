@@ -542,9 +542,10 @@ export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> =
         <button
           type="button"
           onClick={() => onConfirmMood(activeSpec.id)}
-          className="w-full h-[52px] rounded-full text-white font-extrabold text-[14.5px] tracking-wide flex items-center justify-center gap-2 transition-transform active:scale-[0.98] cursor-pointer"
+          className="w-full h-[52px] rounded-full font-extrabold text-[14.5px] tracking-wide flex items-center justify-center gap-2 transition-transform active:scale-[0.98] cursor-pointer"
           style={{
             background: liveUiTokens.buttonGradient,
+            color: liveUiTokens.buttonTextColor,
             boxShadow: liveUiTokens.buttonShadow,
           }}
         >

@@ -106,13 +106,13 @@ function buildAuroraGradientsFromPalette(
   palette: MoodCloudPalette,
   isDarkMode: boolean
 ): AuroraThemeGradients {
-  const crown = boostSaturation(palette.crown, isDarkMode ? 1.24 : 1.38);
-  const mid = boostSaturation(palette.mid, isDarkMode ? 1.22 : 1.36);
-  const lower = boostSaturation(palette.lower, isDarkMode ? 1.18 : 1.32);
+  const crown = boostSaturation(palette.crown, isDarkMode ? 1.16 : 1.24);
+  const mid = boostSaturation(palette.mid, isDarkMode ? 1.14 : 1.22);
+  const lower = boostSaturation(palette.lower, isDarkMode ? 1.12 : 1.18);
 
   if (isDarkMode) {
-    const luminousMist: RGB = lerpRgb(crown, [222, 236, 255], 0.22);
-    const pearlCore: RGB = lerpRgb(crown, [244, 248, 255], 0.34);
+    const luminousMist: RGB = lerpRgb(crown, [242, 242, 246], 0.2);
+    const pearlCore: RGB = lerpRgb(crown, [250, 250, 252], 0.32);
     const crownMid: RGB = lerpRgb(crown, mid, 0.42);
     const canopyTone: RGB = lerpRgb(crown, mid, 0.28);
 

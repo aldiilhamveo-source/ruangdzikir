@@ -178,7 +178,7 @@ export const RuangHatiQuestionStage: React.FC<RuangHatiQuestionStageProps> = ({
                   isSelected
                     ? {
                         background: uiTokens.buttonGradient,
-                        color: '#ffffff',
+                        color: uiTokens.buttonTextColor,
                         boxShadow: uiTokens.buttonShadow,
                       }
                     : {

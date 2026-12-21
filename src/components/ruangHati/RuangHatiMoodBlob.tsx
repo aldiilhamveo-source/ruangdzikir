@@ -44,21 +44,21 @@ export interface MoodVisualSpec {
 }
 
 /**
- * Ordered emotional spectrum from heavy/tender (left) -> calm/reflective (center) -> bright/grateful (right).
- * Default initial index is 8 ('bahagia'), showcasing the signature happy periwinkle-lavender blob
- * matching the reference aesthetic while allowing smooth sliding across all 10 Ruang Hati moods.
+ * Ordered emotional spectrum from heavy/tender (left) -> calm/reflective (center) -> bright/grateful (right):
+ * Abu-abu (Sedih) -> Biru (Kosong, Kesepian) -> Ungu (Cemas, Gelisah, Lelah) -> Kuning (Ingin tenang, Butuh semangat) -> Hijau (Bahagia, Bersyukur).
  */
 export const MOOD_SLIDER_SPECS: ReadonlyArray<MoodVisualSpec> = [
   {
+    // 0: Paling Sedih — Abu-abu lembut (Misty Dove Silver-Gray)
     id: 'sedih',
     label: 'Sedih',
     caption: 'Hati terasa berat dan butuh pelukan ketenangan',
-    crownLight: [82, 128, 212],
-    midLight: [138, 174, 236],
-    lowerLight: [212, 228, 252],
-    crownDark: [84, 134, 224],
-    midDark: [64, 102, 184],
-    lowerDark: [42, 68, 136],
+    crownLight: [122, 130, 144],
+    midLight: [166, 174, 188],
+    lowerLight: [220, 226, 234],
+    crownDark: [138, 148, 166],
+    midDark: [96, 106, 124],
+    lowerDark: [62, 70, 84],
     scaleX: 1.05,
     scaleY: 0.95,
     blobTilt: -4,
@@ -73,15 +73,16 @@ export const MOOD_SLIDER_SPECS: ReadonlyArray<MoodVisualSpec> = [
     mouth: [87, 107, 94, 96, 106, 96, 113, 107],
   },
   {
+    // 1: Abu-abu ke Biru — Misty Slate-Blue
     id: 'kosong',
     label: 'Merasa kosong',
     caption: 'Terasa hampa, hening, dan seperti kehilangan arah',
-    crownLight: [112, 146, 218],
-    midLight: [164, 186, 238],
-    lowerLight: [222, 232, 252],
-    crownDark: [112, 146, 222],
-    midDark: [82, 108, 178],
-    lowerDark: [54, 72, 128],
+    crownLight: [104, 136, 174],
+    midLight: [154, 180, 212],
+    lowerLight: [216, 230, 246],
+    crownDark: [114, 150, 194],
+    midDark: [78, 108, 148],
+    lowerDark: [48, 70, 102],
     scaleX: 1.02,
     scaleY: 0.97,
     blobTilt: -1,
@@ -96,15 +97,16 @@ export const MOOD_SLIDER_SPECS: ReadonlyArray<MoodVisualSpec> = [
     mouth: [89, 101, 96, 101, 104, 101, 111, 101],
   },
   {
+    // 2: Biru Tenang — Soft Cerulean Sky Blue
     id: 'kesepian',
     label: 'Kesepian',
     caption: 'Merasa sendiri dan ingin ditemani dengan lembut',
-    crownLight: [114, 114, 218],
-    midLight: [168, 166, 240],
-    lowerLight: [230, 224, 252],
-    crownDark: [120, 116, 232],
-    midDark: [88, 86, 184],
-    lowerDark: [56, 54, 132],
+    crownLight: [82, 148, 222],
+    midLight: [142, 192, 244],
+    lowerLight: [214, 236, 254],
+    crownDark: [88, 160, 238],
+    midDark: [58, 116, 194],
+    lowerDark: [36, 76, 138],
     scaleX: 0.97,
     scaleY: 1.02,
     blobTilt: -5,
@@ -119,15 +121,16 @@ export const MOOD_SLIDER_SPECS: ReadonlyArray<MoodVisualSpec> = [
     mouth: [89, 104, 96, 98, 104, 98, 111, 104],
   },
   {
+    // 3: Biru ke Ungu — Soft Periwinkle-Indigo
     id: 'cemas',
     label: 'Sedang cemas',
     caption: 'Pikiran terasa penuh dan khawatir pada apa yang terjadi',
-    crownLight: [122, 98, 228],
-    midLight: [172, 154, 244],
-    lowerLight: [236, 224, 252],
-    crownDark: [138, 106, 246],
-    midDark: [96, 76, 194],
-    lowerDark: [62, 48, 138],
+    crownLight: [108, 120, 228],
+    midLight: [164, 172, 246],
+    lowerLight: [226, 228, 254],
+    crownDark: [118, 132, 246],
+    midDark: [84, 94, 196],
+    lowerDark: [52, 60, 140],
     scaleX: 0.95,
     scaleY: 1.04,
     blobTilt: 3,
@@ -142,15 +145,16 @@ export const MOOD_SLIDER_SPECS: ReadonlyArray<MoodVisualSpec> = [
     mouth: [88, 105, 95, 96, 105, 96, 112, 105],
   },
   {
+    // 4: Ungu Lembut — Soft Amethyst Violet
     id: 'gelisah',
     label: 'Merasa gelisah',
     caption: 'Batin terasa tidak tenang dan sulit diam sejenak',
-    crownLight: [152, 106, 224],
-    midLight: [198, 162, 242],
-    lowerLight: [244, 226, 250],
-    crownDark: [168, 114, 240],
-    midDark: [118, 80, 188],
-    lowerDark: [78, 50, 132],
+    crownLight: [148, 106, 224],
+    midLight: [192, 162, 244],
+    lowerLight: [238, 226, 254],
+    crownDark: [166, 118, 244],
+    midDark: [118, 82, 196],
+    lowerDark: [76, 50, 138],
     scaleX: 1.03,
     scaleY: 0.97,
     blobTilt: 4,
@@ -165,15 +169,16 @@ export const MOOD_SLIDER_SPECS: ReadonlyArray<MoodVisualSpec> = [
     mouth: [86, 102, 94, 96, 106, 107, 114, 100],
   },
   {
+    // 5: Ungu Muda Hangat — Soft Orchid Lavender
     id: 'lelah',
     label: 'Lelah',
     caption: 'Energi terasa habis dan ingin menghela napas lega',
-    crownLight: [142, 128, 222],
-    midLight: [194, 180, 244],
-    lowerLight: [244, 232, 250],
-    crownDark: [144, 130, 228],
-    midDark: [102, 92, 180],
-    lowerDark: [68, 60, 128],
+    crownLight: [182, 124, 210],
+    midLight: [218, 178, 238],
+    lowerLight: [248, 232, 250],
+    crownDark: [194, 134, 226],
+    midDark: [140, 92, 176],
+    lowerDark: [90, 58, 122],
     scaleX: 1.06,
     scaleY: 0.93,
     blobTilt: -3,
@@ -188,15 +193,16 @@ export const MOOD_SLIDER_SPECS: ReadonlyArray<MoodVisualSpec> = [
     mouth: [91, 102, 96, 105, 104, 105, 109, 102],
   },
   {
+    // 6: Kuning Mentega Lembut — Warm Soft Honey-Butter
     id: 'ingin-tenang',
     label: 'Ingin tenang',
     caption: 'Mencari ruang teduh agar hati kembali lapang',
-    crownLight: [78, 158, 224],
-    midLight: [146, 198, 242],
-    lowerLight: [226, 244, 252],
-    crownDark: [72, 168, 238],
-    midDark: [52, 124, 194],
-    lowerDark: [34, 82, 144],
+    crownLight: [232, 184, 84],
+    midLight: [246, 214, 138],
+    lowerLight: [254, 244, 214],
+    crownDark: [238, 190, 88],
+    midDark: [186, 142, 56],
+    lowerDark: [126, 92, 34],
     scaleX: 1.02,
     scaleY: 0.99,
     blobTilt: -2,
@@ -211,15 +217,16 @@ export const MOOD_SLIDER_SPECS: ReadonlyArray<MoodVisualSpec> = [
     mouth: [88, 99, 95, 108, 105, 108, 112, 99],
   },
   {
+    // 7: Kuning Cerah Hangat — Soft Luminous Sunbeam Gold
     id: 'butuh-semangat',
     label: 'Butuh semangat',
     caption: 'Ingin kembali dikuatkan dan melangkah dengan yakin',
-    crownLight: [108, 138, 242],
-    midLight: [164, 178, 248],
-    lowerLight: [238, 230, 252],
-    crownDark: [108, 146, 252],
-    midDark: [78, 108, 208],
-    lowerDark: [50, 72, 154],
+    crownLight: [236, 192, 56],
+    midLight: [250, 220, 118],
+    lowerLight: [255, 246, 206],
+    crownDark: [246, 200, 64],
+    midDark: [194, 152, 42],
+    lowerDark: [132, 100, 24],
     scaleX: 0.98,
     scaleY: 1.03,
     blobTilt: 4,
@@ -234,16 +241,16 @@ export const MOOD_SLIDER_SPECS: ReadonlyArray<MoodVisualSpec> = [
     mouth: [86, 97, 94, 110, 106, 110, 114, 97],
   },
   {
-    // Exact signature reference aesthetic: rich periwinkle-indigo crown melting into dreamy lilac-blush + cute ^ ^ U smile
+    // 8: Hijau Muda Segar — Soft Fresh Sage-Mint Green
     id: 'bahagia',
     label: 'Bahagia',
     caption: 'Hati terasa hangat, ringan, dan penuh cahaya',
-    crownLight: [90, 116, 234],
-    midLight: [158, 162, 242],
-    lowerLight: [244, 228, 246],
-    crownDark: [98, 126, 248],
-    midDark: [122, 118, 222],
-    lowerDark: [82, 72, 166],
+    crownLight: [108, 192, 114],
+    midLight: [164, 224, 162],
+    lowerLight: [224, 248, 220],
+    crownDark: [116, 206, 124],
+    midDark: [76, 152, 86],
+    lowerDark: [46, 102, 56],
     scaleX: 1.02,
     scaleY: 1.0,
     blobTilt: -6,
@@ -258,15 +265,16 @@ export const MOOD_SLIDER_SPECS: ReadonlyArray<MoodVisualSpec> = [
     mouth: [84, 94, 92, 116, 112, 114, 118, 92],
   },
   {
+    // 9: Hijau Zamrud Teduh — Serene Emerald-Jade Green
     id: 'bersyukur',
     label: 'Bersyukur',
     caption: 'Merasakan nikmat Allah dengan hati yang lapang',
-    crownLight: [158, 112, 232],
-    midLight: [212, 166, 242],
-    lowerLight: [252, 230, 244],
-    crownDark: [184, 122, 246],
-    midDark: [148, 94, 212],
-    lowerDark: [98, 58, 156],
+    crownLight: [64, 174, 136],
+    midLight: [130, 212, 180],
+    lowerLight: [212, 246, 232],
+    crownDark: [72, 194, 154],
+    midDark: [46, 142, 110],
+    lowerDark: [28, 94, 74],
     scaleX: 1.03,
     scaleY: 1.0,
     blobTilt: -4,
@@ -356,9 +364,23 @@ export function boostSaturation(rgb: RGB, factor: number): RGB {
   ];
 }
 
+export function scaleRgb(rgb: RGB, factor: number): RGB {
+  return [
+    clampByte(rgb[0] * factor),
+    clampByte(rgb[1] * factor),
+    clampByte(rgb[2] * factor),
+  ];
+}
+
+function perceptualLuma(rgb: RGB): number {
+  return (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
+}
+
 export interface MoodUiTokens {
   /** Velvety soft cloud-harmonized primary button gradient */
   buttonGradient: string;
+  /** WCAG-legible text color on primary cloud button (crisp dark amber on luminous yellow, white on deeper hues) */
+  buttonTextColor: string;
   /** Gentle diffused ambient shadow for primary cloud buttons */
   buttonShadow: string;
   /** Soft translucent cloud-tinted glass surface for secondary pills & chips */
@@ -384,16 +406,19 @@ export function getMoodUiTokensFromPalette(
   const { crown, mid, lower } = palette;
 
   if (isDarkMode) {
-    const btnStart = lerpRgb(crown, [235, 240, 255], 0.1);
-    const btnEnd = lerpRgb(mid, crown, 0.55);
-    const accent = lerpRgb(crown, [242, 246, 255], 0.36);
-    const canvasTop = lerpRgb([8, 12, 28], lower, 0.24);
-    const canvasMid = lerpRgb([11, 16, 36], lower, 0.3);
-    const canvasBot = lerpRgb([13, 18, 42], mid, 0.22);
+    const btnStart = lerpRgb(crown, [248, 248, 250], 0.08);
+    const btnEnd = lerpRgb(mid, crown, 0.58);
+    const avgLuma = (perceptualLuma(btnStart) + perceptualLuma(btnEnd)) * 0.5;
+    const buttonTextColor = avgLuma > 0.64 ? '#2B1F06' : '#FFFFFF';
+    const accent = lerpRgb(crown, [248, 248, 250], 0.36);
+    const canvasTop = lerpRgb([11, 12, 16], lower, 0.28);
+    const canvasMid = lerpRgb([14, 15, 20], lower, 0.34);
+    const canvasBot = lerpRgb([16, 17, 23], mid, 0.24);
 
     return {
-      buttonGradient: `linear-gradient(135deg, rgba(${btnStart[0]}, ${btnStart[1]}, ${btnStart[2]}, 0.92) 0%, rgba(${btnEnd[0]}, ${btnEnd[1]}, ${btnEnd[2]}, 0.94) 100%)`,
-      buttonShadow: `0 10px 28px -8px rgba(${crown[0]}, ${crown[1]}, ${crown[2]}, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.24)`,
+      buttonGradient: `linear-gradient(135deg, rgba(${btnStart[0]}, ${btnStart[1]}, ${btnStart[2]}, 0.92) 0%, rgba(${btnEnd[0]}, ${btnEnd[1]}, ${btnEnd[2]}, 0.95) 100%)`,
+      buttonTextColor,
+      buttonShadow: `0 10px 28px -8px rgba(${crown[0]}, ${crown[1]}, ${crown[2]}, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.24)`,
       softSurfaceBg: `rgba(${crown[0]}, ${crown[1]}, ${crown[2]}, 0.14)`,
       softSurfaceShadow: `inset 0 1px 0 rgba(255, 255, 255, 0.09)`,
       softBadgeBg: `rgba(${crown[0]}, ${crown[1]}, ${crown[2]}, 0.22)`,
@@ -404,20 +429,23 @@ export function getMoodUiTokensFromPalette(
     };
   }
 
-  // Light mode — velvety, soft, powdery cloud-harmonized gradient (zero harsh electric saturation)
-  const btnStart = lerpRgb(crown, mid, 0.22);
-  const btnEnd = lerpRgb(crown, [46, 54, 108], 0.14);
-  const accent = lerpRgb(crown, [32, 42, 86], 0.24);
-  const canvasTop = lerpRgb([252, 253, 255], lower, 0.34);
-  const canvasMid = lerpRgb([248, 250, 255], lower, 0.48);
-  const canvasBot = lerpRgb([244, 246, 255], mid, 0.22);
+  // Light mode — velvety, soft, powdery cloud-harmonized gradient true to every hue (gray -> blue -> purple -> yellow -> green)
+  const btnStart = lerpRgb(crown, mid, 0.18);
+  const btnEnd = scaleRgb(crown, 0.86);
+  const avgLuma = (perceptualLuma(btnStart) + perceptualLuma(btnEnd)) * 0.5;
+  const buttonTextColor = avgLuma > 0.64 ? '#3A2805' : '#FFFFFF';
+  const accent = scaleRgb(crown, avgLuma > 0.64 ? 0.56 : 0.68);
+  const canvasTop = lerpRgb([252, 252, 253], lower, 0.36);
+  const canvasMid = lerpRgb([249, 250, 251], lower, 0.52);
+  const canvasBot = lerpRgb([245, 246, 248], mid, 0.24);
 
   return {
-    buttonGradient: `linear-gradient(135deg, rgba(${btnStart[0]}, ${btnStart[1]}, ${btnStart[2]}, 0.90) 0%, rgba(${btnEnd[0]}, ${btnEnd[1]}, ${btnEnd[2]}, 0.94) 100%)`,
+    buttonGradient: `linear-gradient(135deg, rgba(${btnStart[0]}, ${btnStart[1]}, ${btnStart[2]}, 0.92) 0%, rgba(${btnEnd[0]}, ${btnEnd[1]}, ${btnEnd[2]}, 0.96) 100%)`,
+    buttonTextColor,
     buttonShadow: `0 10px 26px -8px rgba(${crown[0]}, ${crown[1]}, ${crown[2]}, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.38)`,
-    softSurfaceBg: `linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(${lower[0]}, ${lower[1]}, ${lower[2]}, 0.56) 100%)`,
+    softSurfaceBg: `linear-gradient(180deg, rgba(255, 255, 255, 0.84) 0%, rgba(${lower[0]}, ${lower[1]}, ${lower[2]}, 0.58) 100%)`,
     softSurfaceShadow: `0 3px 14px -4px rgba(${crown[0]}, ${crown[1]}, ${crown[2]}, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.92)`,
-    softBadgeBg: `rgba(${crown[0]}, ${crown[1]}, ${crown[2]}, 0.13)`,
+    softBadgeBg: `rgba(${crown[0]}, ${crown[1]}, ${crown[2]}, 0.14)`,
     accentText: `rgb(${accent[0]}, ${accent[1]}, ${accent[2]})`,
     accentGlow: `rgba(${crown[0]}, ${crown[1]}, ${crown[2]}, 0.30)`,
     progressFill: `linear-gradient(90deg, rgb(${btnStart[0]}, ${btnStart[1]}, ${btnStart[2]}) 0%, rgb(${btnEnd[0]}, ${btnEnd[1]}, ${btnEnd[2]}) 100%)`,
@@ -451,6 +479,7 @@ function rgba(rgb: RGB, alpha: number): string {
 /**
  * Multi-stop Gaussian radial gradient matching an organic airbrushed cloud edge
  * with ZERO CSS filter: blur() (100% GPU compositor smooth, zero Android WebView flicker).
+ * Reaches exact 0 alpha at 92% so container bounding boxes can NEVER show visible edges.
  */
 export function gaussianCloud(
   rgb: RGB,
@@ -462,11 +491,11 @@ export function gaussianCloud(
 ): string {
   return `radial-gradient(${sizeX} ${sizeY} at ${posX} ${posY}, ${rgba(rgb, peakAlpha)} 0%, ${rgba(
     rgb,
-    +(peakAlpha * 0.86).toFixed(3)
-  )} 24%, ${rgba(rgb, +(peakAlpha * 0.58).toFixed(3))} 46%, ${rgba(
+    +(peakAlpha * 0.84).toFixed(3)
+  )} 22%, ${rgba(rgb, +(peakAlpha * 0.54).toFixed(3))} 44%, ${rgba(
     rgb,
-    +(peakAlpha * 0.25).toFixed(3)
-  )} 68%, ${rgba(rgb, +(peakAlpha * 0.06).toFixed(3))} 85%, ${rgba(rgb, 0)} 100%)`;
+    +(peakAlpha * 0.22).toFixed(3)
+  )} 65%, ${rgba(rgb, +(peakAlpha * 0.05).toFixed(3))} 80%, ${rgba(rgb, 0)} 92%)`;
 }
 
 interface BlurredCloudBodyProps {
@@ -483,8 +512,7 @@ interface BlurredCloudBodyProps {
 /**
  * Multi-puff feathered blurred cloud silhouette built purely with layered Gaussian radial gradients
  * (ZERO CSS filter: blur(), 100% GPU compositor smooth & flicker-free on iOS and Android).
- * Features independent left, right, and upper crown blurred cloud puffs each drifting on its own
- * asynchronous organic cycle around the central fluffy body.
+ * Every gradient stays strictly inside [4%, 96%] of its box so ZERO square edge can ever appear.
  */
 const BlurredCloudBody: React.FC<BlurredCloudBodyProps> = ({
   crown,
@@ -502,24 +530,24 @@ const BlurredCloudBody: React.FC<BlurredCloudBodyProps> = ({
   const rightPuffMist = lerpRgb(lower, mid, 0.25);
 
   const centerCloudBg = [
-    gaussianCloud(crown, isDarkMode ? 0.9 : 0.93, '52%', '36%', '46%', '40%'),
-    gaussianCloud(mid, isDarkMode ? 0.85 : 0.9, '50%', '52%', '50%', '44%'),
-    gaussianCloud(lower, isDarkMode ? 0.7 : 0.86, '50%', '68%', '50%', '34%'),
+    gaussianCloud(crown, isDarkMode ? 0.9 : 0.93, '52%', '38%', '42%', '36%'),
+    gaussianCloud(mid, isDarkMode ? 0.85 : 0.9, '50%', '52%', '45%', '41%'),
+    gaussianCloud(lower, isDarkMode ? 0.7 : 0.86, '50%', '62%', '45%', '33%'),
   ].join(', ');
 
   const topPuffBg = [
-    gaussianCloud(crown, isDarkMode ? 0.88 : 0.92, '50%', '46%', '50%', '46%'),
-    gaussianCloud(mid, isDarkMode ? 0.65 : 0.72, '50%', '58%', '48%', '40%'),
+    gaussianCloud(crown, isDarkMode ? 0.88 : 0.92, '50%', '48%', '45%', '43%'),
+    gaussianCloud(mid, isDarkMode ? 0.65 : 0.72, '50%', '56%', '44%', '38%'),
   ].join(', ');
 
   const leftPuffBg = [
-    gaussianCloud(leftPuffCore, isDarkMode ? 0.84 : 0.88, '50%', '46%', '48%', '46%'),
-    gaussianCloud(leftPuffMist, isDarkMode ? 0.72 : 0.84, '46%', '62%', '48%', '40%'),
+    gaussianCloud(leftPuffCore, isDarkMode ? 0.84 : 0.88, '50%', '48%', '45%', '43%'),
+    gaussianCloud(leftPuffMist, isDarkMode ? 0.72 : 0.84, '48%', '58%', '44%', '37%'),
   ].join(', ');
 
   const rightPuffBg = [
-    gaussianCloud(rightPuffCore, isDarkMode ? 0.86 : 0.9, '50%', '44%', '48%', '46%'),
-    gaussianCloud(rightPuffMist, isDarkMode ? 0.72 : 0.84, '54%', '62%', '48%', '40%'),
+    gaussianCloud(rightPuffCore, isDarkMode ? 0.86 : 0.9, '50%', '46%', '45%', '43%'),
+    gaussianCloud(rightPuffMist, isDarkMode ? 0.72 : 0.84, '52%', '58%', '44%', '37%'),
   ].join(', ');
 
   const livelyCls = lively ? ' is-lively' : '';
@@ -907,48 +935,19 @@ export const RuangHatiCraftingBlob: React.FC<RuangHatiCraftingBlobProps> = ({
   }, []);
 
   const moodSpec = MOOD_SLIDER_SPECS[getMoodIndexById(mood)];
-  // Blend user's chosen mood gently with luminous ethereal crafting aura so it feels magical & cohesive
-  const craftCrownTarget: RGB =
-    themeColor === 'pink'
-      ? isDarkMode
-        ? [196, 118, 240]
-        : [176, 114, 232]
-      : isDarkMode
-      ? [102, 134, 250]
-      : [94, 122, 238];
-  const craftMidTarget: RGB =
-    themeColor === 'pink'
-      ? isDarkMode
-        ? [144, 88, 206]
-        : [214, 168, 244]
-      : isDarkMode
-      ? [118, 120, 224]
-      : [164, 168, 244];
-  const craftLowerTarget: RGB =
-    themeColor === 'pink'
-      ? isDarkMode
-        ? [92, 54, 148]
-        : [252, 228, 244]
-      : isDarkMode
-      ? [76, 72, 164]
-      : [242, 228, 248];
+  // Gently breathe luminously within the user's chosen mood hue (preserving gray, blue, purple, yellow & green faithfully)
+  const baseCrown = isDarkMode ? moodSpec.crownDark : moodSpec.crownLight;
+  const baseMid = isDarkMode ? moodSpec.midDark : moodSpec.midLight;
+  const baseLower = isDarkMode ? moodSpec.lowerDark : moodSpec.lowerLight;
 
-  const pulseMix = 0.42 + 0.14 * Math.sin(elapsedSec * 2.4);
-  const crown = lerpRgb(
-    isDarkMode ? moodSpec.crownDark : moodSpec.crownLight,
-    craftCrownTarget,
-    pulseMix
-  );
-  const mid = lerpRgb(
-    isDarkMode ? moodSpec.midDark : moodSpec.midLight,
-    craftMidTarget,
-    pulseMix
-  );
-  const lower = lerpRgb(
-    isDarkMode ? moodSpec.lowerDark : moodSpec.lowerLight,
-    craftLowerTarget,
-    pulseMix
-  );
+  const luminousCrown = lerpRgb(baseCrown, [252, 252, 254], isDarkMode ? 0.16 : 0.12);
+  const luminousMid = lerpRgb(baseMid, baseCrown, 0.24);
+  const luminousLower = lerpRgb(baseLower, baseMid, 0.18);
+
+  const pulseMix = 0.22 + 0.2 * (0.5 + 0.5 * Math.sin(elapsedSec * 2.4));
+  const crown = lerpRgb(baseCrown, luminousCrown, pulseMix);
+  const mid = lerpRgb(baseMid, luminousMid, pulseMix);
+  const lower = lerpRgb(baseLower, luminousLower, pulseMix);
 
   const frame = sampleCraftingFrame(elapsedSec);
   const leftEyePath = `M ${frame.leftEye[0].toFixed(1)} ${frame.leftEye[1].toFixed(

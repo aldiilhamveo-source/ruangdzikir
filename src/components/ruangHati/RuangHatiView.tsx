@@ -1092,7 +1092,7 @@ export default function RuangHatiView({
                             isCompletedStep
                               ? {
                                   background: moodUi.buttonGradient,
-                                  color: '#ffffff',
+                                  color: moodUi.buttonTextColor,
                                 }
                               : {
                                   background: moodUi.softBadgeBg,
@@ -1148,9 +1148,10 @@ export default function RuangHatiView({
                 <button
                   type="button"
                   onClick={() => handleStartGuided()}
-                  className="pointer-events-auto w-full max-w-md h-[54px] rounded-full text-white font-extrabold text-[14px] tracking-wide flex items-center justify-center gap-2 transition-transform active:scale-[0.98] cursor-pointer"
+                  className="pointer-events-auto w-full max-w-md h-[54px] rounded-full font-extrabold text-[14px] tracking-wide flex items-center justify-center gap-2 transition-transform active:scale-[0.98] cursor-pointer"
                   style={{
                     background: moodUi.buttonGradient,
+                    color: moodUi.buttonTextColor,
                     boxShadow: moodUi.buttonShadow,
                   }}
                 >
@@ -1253,9 +1254,10 @@ export default function RuangHatiView({
                           playChoiceSelect();
                           setIsPaused(false);
                         }}
-                        className="mt-2 px-6 py-3 rounded-full text-white font-bold text-[13px] inline-flex items-center gap-2 active:scale-95 transition-transform cursor-pointer"
+                        className="mt-2 px-6 py-3 rounded-full font-bold text-[13px] inline-flex items-center gap-2 active:scale-95 transition-transform cursor-pointer"
                         style={{
                           background: moodUi.buttonGradient,
+                          color: moodUi.buttonTextColor,
                           boxShadow: moodUi.buttonShadow,
                         }}
                       >
@@ -1395,9 +1397,10 @@ export default function RuangHatiView({
                                 currentPractice.recommendedCount !== null &&
                                 currentPracticeCount >= currentPractice.recommendedCount
                               }
-                              className="h-10 px-4.5 rounded-full text-white text-[12.5px] font-extrabold tabular-nums active:scale-95 transition-transform cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5"
+                              className="h-10 px-4.5 rounded-full text-[12.5px] font-extrabold tabular-nums active:scale-95 transition-transform cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5"
                               style={{
                                 background: moodUi.buttonGradient,
+                                color: moodUi.buttonTextColor,
                                 boxShadow: moodUi.buttonShadow,
                               }}
                             >
@@ -1488,9 +1491,10 @@ export default function RuangHatiView({
                     <button
                       type="button"
                       onClick={handleGuidedNext}
-                      className="h-[50px] px-6 rounded-full text-white font-extrabold text-[13.5px] inline-flex items-center gap-2 transition-transform active:scale-95 cursor-pointer"
+                      className="h-[50px] px-6 rounded-full font-extrabold text-[13.5px] inline-flex items-center gap-2 transition-transform active:scale-95 cursor-pointer"
                       style={{
                         background: moodUi.buttonGradient,
+                        color: moodUi.buttonTextColor,
                         boxShadow: moodUi.buttonShadow,
                       }}
                     >
@@ -1646,9 +1650,10 @@ export default function RuangHatiView({
                   <button
                     type="button"
                     onClick={handleRepeatGuide}
-                    className="w-full sm:w-auto px-6 h-[48px] rounded-full text-white font-extrabold text-[13.5px] inline-flex items-center justify-center gap-2 transition-transform active:scale-95 cursor-pointer"
+                    className="w-full sm:w-auto px-6 h-[48px] rounded-full font-extrabold text-[13.5px] inline-flex items-center justify-center gap-2 transition-transform active:scale-95 cursor-pointer"
                     style={{
                       background: moodUi.buttonGradient,
+                      color: moodUi.buttonTextColor,
                       boxShadow: moodUi.buttonShadow,
                     }}
                   >

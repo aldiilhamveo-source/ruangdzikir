@@ -14,6 +14,17 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.137',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Riak Napas Bulat Murni Bebas Kotak & Spektrum Warna Abu-abu hingga Hijau',
+    category: 'Perbaikan',
+    changes: [
+      'Membangun ulang efek riak panduan napas menggunakan cincin vektor SVG konsentris murni (overflow-visible) serta merapikan batas gradien awan dan halo sehingga benar-benar bulat halus tanpa garis tepi kotak terpotong di ukuran layar mana pun',
+      'Memperluas palet warna seluruh 10 suasana hati Ruang Hati secara berurutan dari Abu-abu lembut (Sedih) -> Biru (Merasa kosong, Kesepian) -> Ungu (Sedang cemas, Merasa gelisah, Lelah) -> Kuning hangat (Ingin tenang, Butuh semangat) -> Hijau segar & zamrud (Bahagia, Bersyukur)',
+      'Menyesuaikan warna Aurora, karakter awan saat merangkai panduan, transisi Shape, dan kontras teks tombol secara otomatis agar setiap warna dari abu-abu hingga hijau tetap serasi, lembut, dan mudah dibaca di mode Terang maupun Gelap'
+    ]
+  },
+  {
     version: '3.136',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Aba-Aba Atur Napas, Efek Riak, Ekspresi Awan Tenang & Keselarasan Warna Lembut',

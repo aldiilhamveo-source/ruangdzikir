@@ -5,6 +5,7 @@ import {
   getMoodCloudPalette,
   lerpRgb,
   RGB,
+  scaleRgb,
 } from './RuangHatiMoodBlob';
 
 interface RuangHatiLiquidTransitionProps {
@@ -57,17 +58,17 @@ function getPortalShapePalette(
 ): PortalShapePalette {
   if (mood) {
     const raw = getMoodCloudPalette(mood, isDarkMode);
-    const crown = boostSaturation(raw.crown, isDarkMode ? 1.15 : 1.2);
-    const mid = boostSaturation(raw.mid, isDarkMode ? 1.12 : 1.18);
-    const lower = boostSaturation(raw.lower, isDarkMode ? 1.1 : 1.15);
+    const crown = boostSaturation(raw.crown, isDarkMode ? 1.1 : 1.14);
+    const mid = boostSaturation(raw.mid, isDarkMode ? 1.08 : 1.12);
+    const lower = boostSaturation(raw.lower, isDarkMode ? 1.06 : 1.1);
 
     if (isDarkMode) {
       return {
-        circleStart: rgbToCss(lerpRgb(crown, [230, 238, 255], 0.24)),
+        circleStart: rgbToCss(lerpRgb(crown, [246, 246, 248], 0.22)),
         circleEnd: rgbToCss(crown),
-        diamondStart: rgbToCss(lerpRgb(lower, [10, 14, 30], 0.52)),
-        diamondEnd: rgbToCss(lerpRgb(lower, [6, 10, 22], 0.72)),
-        scallopStart: rgbToCss(lerpRgb(crown, [235, 240, 255], 0.14)),
+        diamondStart: rgbToCss(lerpRgb(scaleRgb(lower, 0.56), [12, 13, 18], 0.46)),
+        diamondEnd: rgbToCss(lerpRgb(scaleRgb(lower, 0.38), [8, 9, 13], 0.64)),
+        scallopStart: rgbToCss(lerpRgb(crown, [248, 248, 250], 0.14)),
         scallopEnd: rgbToCss(mid),
       };
     }
@@ -75,8 +76,8 @@ function getPortalShapePalette(
     return {
       circleStart: rgbToCss(lower),
       circleEnd: rgbToCss(mid),
-      diamondStart: rgbToCss(lerpRgb(crown, [28, 36, 74], 0.42)),
-      diamondEnd: rgbToCss(lerpRgb(crown, [18, 24, 54], 0.6)),
+      diamondStart: rgbToCss(scaleRgb(crown, 0.52)),
+      diamondEnd: rgbToCss(scaleRgb(crown, 0.36)),
       scallopStart: rgbToCss(mid),
       scallopEnd: rgbToCss(crown),
     };
