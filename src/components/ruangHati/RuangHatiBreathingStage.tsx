@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { EmotionId } from '../../data/ruangHatiContextEngine';
@@ -163,6 +163,7 @@ export const RuangHatiBreathingIntroStage: React.FC<RuangHatiBreathingIntroStage
   onSkip,
 }) => {
   const prefersReducedMotion = useReducedMotion();
+  const introWaveGradId = useId();
   const orbGradients = useBreathingOrbGradients(mood, isDarkMode);
   const uiTokens = useMemo(() => getMoodUiTokens(mood, isDarkMode), [mood, isDarkMode]);
 
@@ -193,15 +194,15 @@ export const RuangHatiBreathingIntroStage: React.FC<RuangHatiBreathingIntroStage
         </p>
       </div>
 
-      {/* 2. Center Focal Anchor — Serene Blurred Cloud Character with Clean Circular Resting Ripple */}
+      {/* 2. Center Focal Anchor — Plump Blurred Cloud Character with Smooth Full-Screen Soft Waves */}
       <div className="flex-1 flex flex-col items-center justify-center w-full min-h-[240px] py-2">
         <div
-          className="relative flex items-center justify-center w-[256px] h-[256px] sm:w-[294px] sm:h-[294px] pointer-events-none select-none"
+          className="relative flex items-center justify-center w-[248px] h-[248px] sm:w-[286px] sm:h-[286px] pointer-events-none select-none"
           aria-hidden="true"
         >
           {/* Wide soft ambient halo (100% clipped-edge free) */}
           <div
-            className="absolute -inset-[42%] pointer-events-none rh-mood-blob-breath"
+            className="absolute -inset-[44%] pointer-events-none rh-mood-blob-breath"
             style={{
               backgroundImage: orbGradients.haloBg,
               opacity: 0.62,
@@ -210,50 +211,59 @@ export const RuangHatiBreathingIntroStage: React.FC<RuangHatiBreathingIntroStage
             }}
           />
 
-          {/* True mathematical SVG circular invitation ripple (ZERO square clipping possible) */}
+          {/* Silky full-screen feathered radial-gradient wave rings (overflow-visible SVG, zero thin line, zero box edges) */}
           <svg
             viewBox="-220 -220 440 440"
-            className="absolute inset-0 w-full h-full overflow-visible pointer-events-none rh-breath-intro-ripple"
+            className="absolute inset-0 w-full h-full overflow-visible pointer-events-none"
           >
-            <g>
-              <circle
-                cx="0"
-                cy="0"
-                r="132"
-                fill={orbGradients.rippleFillTint}
-                fillOpacity={isDarkMode ? 0.045 : 0.05}
-              />
-              <circle
-                cx="0"
-                cy="0"
-                r="132"
-                fill="none"
-                stroke={orbGradients.rippleStrokeSoft}
-                strokeWidth="9"
-                strokeOpacity={isDarkMode ? 0.11 : 0.13}
-              />
-              <circle
-                cx="0"
-                cy="0"
-                r="132"
-                fill="none"
-                stroke={orbGradients.rippleStrokePrimary}
-                strokeWidth="1.5"
-                strokeOpacity={isDarkMode ? 0.42 : 0.48}
-              />
-            </g>
+            <defs>
+              <radialGradient id={introWaveGradId} cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor={orbGradients.rippleStrokeSoft} stopOpacity="0" />
+                <stop offset="76%" stopColor={orbGradients.rippleStrokeSoft} stopOpacity="0" />
+                <stop
+                  offset="85%"
+                  stopColor={orbGradients.rippleStrokeSoft}
+                  stopOpacity={isDarkMode ? 0.09 : 0.11}
+                />
+                <stop
+                  offset="91%"
+                  stopColor={orbGradients.rippleStrokePrimary}
+                  stopOpacity={isDarkMode ? 0.24 : 0.28}
+                />
+                <stop
+                  offset="95%"
+                  stopColor={orbGradients.rippleStrokeSoft}
+                  stopOpacity={isDarkMode ? 0.08 : 0.1}
+                />
+                <stop offset="100%" stopColor={orbGradients.rippleStrokeSoft} stopOpacity="0" />
+              </radialGradient>
+            </defs>
+            <circle
+              cx="0"
+              cy="0"
+              r="150"
+              fill={`url(#${introWaveGradId})`}
+              className="rh-breath-intro-ripple"
+            />
+            <circle
+              cx="0"
+              cy="0"
+              r="150"
+              fill={`url(#${introWaveGradId})`}
+              className="rh-breath-intro-ripple-delayed"
+            />
           </svg>
 
-          {/* Fluffy feathered cloud-blob body */}
+          {/* Plump organic blurred cloud-blob body (diagonally tucked puffs — never wide horizontally) */}
           <div
-            className="relative w-[224px] h-[196px] sm:w-[254px] sm:h-[222px] flex items-center justify-center rh-mood-blob-breath"
+            className="relative w-[216px] h-[208px] sm:w-[246px] sm:h-[236px] flex items-center justify-center rh-mood-blob-breath"
             style={{
               WebkitBackfaceVisibility: 'hidden',
               backfaceVisibility: 'hidden',
             }}
           >
             <div
-              className="absolute -left-[15%] top-[21%] w-[64%] h-[62%] rh-cloud-puff-left"
+              className="absolute -left-[4%] top-[6%] w-[58%] h-[58%] rh-cloud-puff-left"
               style={{
                 backgroundImage: orbGradients.leftPuffBg,
                 WebkitBackfaceVisibility: 'hidden',
@@ -261,7 +271,7 @@ export const RuangHatiBreathingIntroStage: React.FC<RuangHatiBreathingIntroStage
               }}
             />
             <div
-              className="absolute -right-[15%] top-[19%] w-[66%] h-[64%] rh-cloud-puff-right"
+              className="absolute -right-[5%] top-[16%] w-[60%] h-[58%] rh-cloud-puff-right"
               style={{
                 backgroundImage: orbGradients.rightPuffBg,
                 WebkitBackfaceVisibility: 'hidden',
@@ -269,7 +279,7 @@ export const RuangHatiBreathingIntroStage: React.FC<RuangHatiBreathingIntroStage
               }}
             />
             <div
-              className="absolute left-[18%] -top-[7%] w-[64%] h-[58%] rh-cloud-puff-top"
+              className="absolute left-[21%] -top-[10%] w-[58%] h-[56%] rh-cloud-puff-top"
               style={{
                 backgroundImage: orbGradients.topPuffBg,
                 WebkitBackfaceVisibility: 'hidden',
@@ -385,17 +395,20 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
   onProceed,
 }) => {
   const prefersReducedMotion = useReducedMotion();
+  const activeWaveGradPrimaryId = useId();
+  const activeWaveGradSoftId = useId();
 
   const [breathPhase, setBreathPhase] = useState<BreathPhase>('countdown');
   const [countdownNum, setCountdownNum] = useState<number>(3);
   const [cycleNumber, setCycleNumber] = useState<number>(1);
   const [isReady, setIsReady] = useState<boolean>(false);
 
-  // Direct GPU-composited DOM refs so 60/120fps breathing, circular ripples & calm face cause ZERO React re-renders
+  // Direct GPU-composited DOM refs so 60/120fps breathing, full-screen feathered waves & calm face cause ZERO React re-renders
   const ambientHaloRef = useRef<HTMLDivElement | null>(null);
-  const ripple1Ref = useRef<SVGGElement | null>(null);
-  const ripple2Ref = useRef<SVGGElement | null>(null);
-  const ripple3Ref = useRef<SVGGElement | null>(null);
+  const ripple1Ref = useRef<SVGCircleElement | null>(null);
+  const ripple2Ref = useRef<SVGCircleElement | null>(null);
+  const ripple3Ref = useRef<SVGCircleElement | null>(null);
+  const ripple4Ref = useRef<SVGCircleElement | null>(null);
   const orbCoreRef = useRef<HTMLDivElement | null>(null);
   const leftPuffRef = useRef<HTMLDivElement | null>(null);
   const rightPuffRef = useRef<HTMLDivElement | null>(null);
@@ -474,7 +487,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
   };
 
   const applyRippleRing = (
-    el: SVGGElement | null,
+    el: SVGCircleElement | null,
     scale: number,
     opacity: number
   ) => {
@@ -484,86 +497,58 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
     el.setAttribute('opacity', clampedOp.toFixed(3));
   };
 
-  const applyRipplesForPhase = (
+  /**
+   * 4 continuous overlapping silky feathered waves sweeping gracefully across the ENTIRE viewport.
+   * Because `wavePhase` advances monotonically across phases (never resets at phase boundaries),
+   * the waves glide with hypnotic, seamless calm — gently swelling on Inhale, floating almost
+   * weightlessly on Pause, and expanding effortlessly across the full screen on Exhale.
+   */
+  const applyFullScreenWaves = (
+    wavePhase: number,
     mode: BreathPhase | 'ready',
-    phaseProgress: number,
-    breath: number,
-    nowSec: number
+    breath: number
   ) => {
-    if (mode === 'countdown') {
-      // Gentle single preparatory water ripple on each 3..2..1 pulse
-      const beatFrac = (phaseProgress * COUNTDOWN_STEPS) % 1;
-      const eased = 1 - Math.pow(1 - beatFrac, 2);
-      const s1 = 0.88 + eased * 0.42;
-      const o1 = Math.sin(beatFrac * Math.PI) * 0.58;
-      applyRippleRing(ripple1Ref.current, s1, o1);
-      applyRippleRing(ripple2Ref.current, 0.9, 0);
-      applyRippleRing(ripple3Ref.current, 0.9, 0);
-      return;
-    }
+    const waveRefs = [ripple1Ref.current, ripple2Ref.current, ripple3Ref.current, ripple4Ref.current];
+    const intensityBoost =
+      mode === 'countdown'
+        ? 0.62
+        : mode === 'inhale'
+        ? 0.88 + breath * 0.14
+        : mode === 'pause'
+        ? 0.96
+        : mode === 'exhale'
+        ? 0.8 + breath * 0.18
+        : 0.66;
 
-    if (mode === 'inhale') {
-      // Three delicate, luminous concentric water-like ripples blooming cleanly outward during the 4s inhale
-      const p1 = Math.min(1, phaseProgress * 1.08);
-      const p2 = Math.max(0, Math.min(1, (phaseProgress - 0.25) * 1.28));
-      const p3 = Math.max(0, Math.min(1, (phaseProgress - 0.5) * 1.6));
+    waveRefs.forEach((el, idx) => {
+      const t = (wavePhase + idx * 0.25) % 1;
+      // Gentle ease-out radial travel from around the cloud (0.82) all the way past viewport corners (5.45)
+      const travel = Math.pow(t, 0.92);
+      const scale = 0.82 + travel * 4.63;
 
-      const e1 = 1 - Math.pow(1 - p1, 2);
-      const e2 = 1 - Math.pow(1 - p2, 2);
-      const e3 = 1 - Math.pow(1 - p3, 2);
+      // Velvety smooth fade-in (0 -> 0.16), lush luminous glide across screen, silk fade-out to 0 near edge
+      const fadeIn = Math.min(1, t / 0.16);
+      const fadeInSmooth = fadeIn * fadeIn * (3 - 2 * fadeIn);
+      const fadeOut = t <= 0.16 ? 1 : Math.pow(1 - (t - 0.16) / 0.84, 1.38);
+      const opacity = fadeInSmooth * fadeOut * intensityBoost;
 
-      applyRippleRing(ripple1Ref.current, 0.84 + e1 * 0.86, Math.sin(p1 * Math.PI) * 0.85);
-      applyRippleRing(ripple2Ref.current, 0.82 + e2 * 0.74, Math.sin(p2 * Math.PI) * 0.72);
-      applyRippleRing(ripple3Ref.current, 0.84 + e3 * 0.56, Math.sin(p3 * Math.PI) * 0.6);
-      return;
-    }
-
-    if (mode === 'pause') {
-      // Serene floating concentric rings gently hovering during the 2s hold
-      const shimmer = 0.5 + 0.5 * Math.sin(phaseProgress * Math.PI * 2);
-      applyRippleRing(ripple1Ref.current, 1.46 + shimmer * 0.04, 0.4 + shimmer * 0.16);
-      applyRippleRing(ripple2Ref.current, 1.24 + shimmer * 0.03, 0.52 + shimmer * 0.14);
-      applyRippleRing(ripple3Ref.current, 1.06 + shimmer * 0.02, 0.34);
-      return;
-    }
-
-    if (mode === 'exhale') {
-      // Wide calm concentric rings gliding slowly outward & dissolving cleanly over 6s
-      const easeOut = 1 - Math.pow(1 - phaseProgress, 2.2);
-      const w2 = Math.max(0, Math.min(1, (phaseProgress - 0.16) / 0.84));
-      const w3 = Math.max(0, Math.min(1, (phaseProgress - 0.36) / 0.64));
-
-      applyRippleRing(ripple1Ref.current, 1.22 + easeOut * 0.82, (1 - phaseProgress) * 0.72);
-      applyRippleRing(ripple2Ref.current, 1.04 + w2 * 0.74, Math.sin(w2 * Math.PI) * 0.58);
-      applyRippleRing(ripple3Ref.current, 0.9 + w3 * 0.62, Math.sin(w3 * Math.PI) * 0.48);
-      return;
-    }
-
-    // Ready state: gentle soft serene resting ripple
-    const idleWave = (nowSec * 0.2) % 1;
-    applyRippleRing(
-      ripple1Ref.current,
-      0.96 + idleWave * 0.56,
-      Math.sin(idleWave * Math.PI) * 0.42 * Math.min(1, breath * 1.8)
-    );
-    applyRippleRing(ripple2Ref.current, 1.0, 0);
-    applyRippleRing(ripple3Ref.current, 1.0, 0);
+      applyRippleRing(el, scale, opacity);
+    });
   };
 
   // Apply GPU transforms for a normalized breath level b in [0..1]
   const applyBreathVisuals = (
     breath: number,
     mode: BreathPhase | 'ready',
-    phaseProgress: number,
-    nowSec: number
+    wavePhase: number
   ) => {
     const orbScale = 0.8 + breath * 0.36; // 0.80 -> 1.16
     const haloScale = 0.86 + breath * 0.36; // 0.86 -> 1.22
     const haloOpacity = 0.38 + breath * 0.5; // 0.38 -> 0.88
     const heartScale = 0.86 + breath * 0.34;
     const heartOpacity = 0.42 + breath * 0.48;
-    const puffSpread = breath * 9;
-    const topLift = -breath * 7;
+    const puffDriftX = breath * 5.2;
+    const topLift = -breath * 7.5;
 
     if (orbCoreRef.current) {
       orbCoreRef.current.style.transform = `translate3d(0, 0, 0) scale(${orbScale.toFixed(4)})`;
@@ -577,13 +562,13 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
       innerHeartRef.current.style.opacity = heartOpacity.toFixed(3);
     }
     if (leftPuffRef.current) {
-      leftPuffRef.current.style.transform = `translate3d(${(-puffSpread).toFixed(2)}px, ${(
-        -breath * 2.5
+      leftPuffRef.current.style.transform = `translate3d(${(-puffDriftX).toFixed(2)}px, ${(
+        -breath * 6.2
       ).toFixed(2)}px, 0) scale(${(0.96 + breath * 0.1).toFixed(4)})`;
     }
     if (rightPuffRef.current) {
-      rightPuffRef.current.style.transform = `translate3d(${puffSpread.toFixed(2)}px, ${(
-        -breath * 2.5
+      rightPuffRef.current.style.transform = `translate3d(${puffDriftX.toFixed(2)}px, ${(
+        -breath * 4.2
       ).toFixed(2)}px, 0) scale(${(0.96 + breath * 0.1).toFixed(4)})`;
     }
     if (topPuffRef.current) {
@@ -593,7 +578,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
       ).toFixed(4)})`;
     }
 
-    applyRipplesForPhase(mode, phaseProgress, breath, nowSec);
+    applyFullScreenWaves(wavePhase, mode, breath);
     applyCalmFace(breath, mode);
   };
 
@@ -609,15 +594,16 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
     setIsReady(false);
 
     if (!isActive) {
-      applyBreathVisuals(0.18, 'countdown', 0, 0);
+      applyBreathVisuals(0.18, 'countdown', 0.08);
       return;
     }
 
     if (prefersReducedMotion) {
-      applyBreathVisuals(0.5, 'countdown', 0, 0);
-      applyRippleRing(ripple1Ref.current, 1.12, 0.35);
-      applyRippleRing(ripple2Ref.current, 1.0, 0);
-      applyRippleRing(ripple3Ref.current, 1.0, 0);
+      applyBreathVisuals(0.5, 'countdown', 0.18);
+      applyRippleRing(ripple1Ref.current, 1.38, 0.55);
+      applyRippleRing(ripple2Ref.current, 2.35, 0.34);
+      applyRippleRing(ripple3Ref.current, 3.4, 0.18);
+      applyRippleRing(ripple4Ref.current, 1.0, 0);
 
       const startedAt = performance.now();
       const intervalId = window.setInterval(() => {
@@ -659,16 +645,25 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
 
     let rafId = 0;
     const startedAt = performance.now();
-    applyBreathVisuals(0.18, 'countdown', 0, 0);
+    let lastTick = startedAt;
+    let wavePhase = 0.08;
+    let smoothedWaveSpeed = 0.095;
+    applyBreathVisuals(0.18, 'countdown', wavePhase);
 
     const tick = (now: number) => {
       const elapsed = now - startedAt;
-      const nowSec = elapsed / 1000;
+      const dtSec = Math.min(0.05, Math.max(0, (now - lastTick) / 1000));
+      lastTick = now;
+
+      let targetSpeed = 0.095;
 
       if (elapsed < COUNTDOWN_TOTAL_MS) {
         const p = elapsed / COUNTDOWN_TOTAL_MS;
         const gatherBreath = 0.18 * (0.5 * (1 + Math.cos(Math.PI * p)));
-        applyBreathVisuals(gatherBreath, 'countdown', p, nowSec);
+        targetSpeed = 0.095;
+        smoothedWaveSpeed += (targetSpeed - smoothedWaveSpeed) * Math.min(1, dtSec * 3.2);
+        wavePhase = (wavePhase + dtSec * smoothedWaveSpeed) % 1;
+        applyBreathVisuals(gatherBreath, 'countdown', wavePhase);
 
         const nextNum = Math.max(1, COUNTDOWN_STEPS - Math.floor(elapsed / COUNTDOWN_STEP_MS));
         if (nextNum !== countdownRef.current) {
@@ -688,17 +683,23 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
           nextPhase = 'inhale';
           phaseProgress = offset / INHALE_MS;
           breathLevel = 0.5 * (1 - Math.cos(Math.PI * phaseProgress));
+          targetSpeed = 0.145;
         } else if (offset < INHALE_MS + PAUSE_MS) {
           nextPhase = 'pause';
           phaseProgress = (offset - INHALE_MS) / PAUSE_MS;
           breathLevel = 1;
+          targetSpeed = 0.052;
         } else {
           nextPhase = 'exhale';
           phaseProgress = (offset - INHALE_MS - PAUSE_MS) / EXHALE_MS;
           breathLevel = 0.5 * (1 + Math.cos(Math.PI * phaseProgress));
+          targetSpeed = 0.125;
         }
 
-        applyBreathVisuals(breathLevel, nextPhase, phaseProgress, nowSec);
+        // Smooth velocity easing so wave cadence shifts imperceptibly between Inhale -> Pause -> Exhale
+        smoothedWaveSpeed += (targetSpeed - smoothedWaveSpeed) * Math.min(1, dtSec * 2.6);
+        wavePhase = (wavePhase + dtSec * smoothedWaveSpeed) % 1;
+        applyBreathVisuals(breathLevel, nextPhase, wavePhase);
 
         if (nextCycle !== cycleRef.current) {
           cycleRef.current = nextCycle;
@@ -718,7 +719,10 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
         const settleProgress = Math.min(1, readyElapsed / 2200);
         const settleEase = 0.5 * (1 - Math.cos(Math.PI * settleProgress));
         const gentleIdle = 0.48 + 0.08 * Math.sin((readyElapsed / 5600) * Math.PI * 2);
-        applyBreathVisuals(settleEase * gentleIdle, 'ready', settleProgress, nowSec);
+        targetSpeed = 0.082;
+        smoothedWaveSpeed += (targetSpeed - smoothedWaveSpeed) * Math.min(1, dtSec * 2.2);
+        wavePhase = (wavePhase + dtSec * smoothedWaveSpeed) % 1;
+        applyBreathVisuals(settleEase * gentleIdle, 'ready', wavePhase);
       }
 
       rafId = window.requestAnimationFrame(tick);
@@ -790,10 +794,10 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
         </AnimatePresence>
       </div>
 
-      {/* 2. Center Focal Stage — Glowing Organic Blurred-Blob Cloud + Pure Circular SVG Ripples + Calm Expression */}
+      {/* 2. Center Focal Stage — Plump Glowing Blurred-Blob Cloud + Full-Screen Feathered SVG Waves + Calm Expression */}
       <div className="flex-1 flex flex-col items-center justify-center w-full min-h-[250px] py-2">
         <div
-          className="relative flex items-center justify-center w-[264px] h-[264px] sm:w-[304px] sm:h-[304px] pointer-events-none select-none"
+          className="relative flex items-center justify-center w-[256px] h-[256px] sm:w-[296px] sm:h-[296px] pointer-events-none select-none"
           aria-hidden="true"
         >
           {/* Wide blurred ambient glow halo (generous zero-alpha buffer -> zero square cutoff ever) */}
@@ -809,7 +813,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
             }}
           />
 
-          {/* True Mathematical Concentric Circular Ripple Waves (overflow-visible SVG — ZERO box edges at ANY scale!) */}
+          {/* Full-Screen Smooth Feathered SVG Radial-Gradient Waves (no thin wireframe line, ZERO box edges at ANY scale!) */}
           <svg
             viewBox="-220 -220 440 440"
             className="absolute inset-0 w-full h-full overflow-visible pointer-events-none"
@@ -818,103 +822,104 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
               backfaceVisibility: 'hidden',
             }}
           >
-            {/* Ripple Wave 1 (Outer primary water-like crest) */}
-            <g ref={ripple1Ref} opacity="0" transform="scale(0.9)">
-              <circle
-                cx="0"
-                cy="0"
-                r="128"
-                fill={orbGradients.rippleFillTint}
-                fillOpacity={isDarkMode ? 0.04 : 0.05}
-              />
-              <circle
-                cx="0"
-                cy="0"
-                r="128"
-                fill="none"
-                stroke={orbGradients.rippleStrokeSoft}
-                strokeWidth="11"
-                strokeOpacity={isDarkMode ? 0.11 : 0.13}
-              />
-              <circle
-                cx="0"
-                cy="0"
-                r="128"
-                fill="none"
-                stroke={orbGradients.rippleStrokeSoft}
-                strokeWidth="4.2"
-                strokeOpacity={isDarkMode ? 0.2 : 0.22}
-              />
-              <circle
-                cx="0"
-                cy="0"
-                r="128"
-                fill="none"
-                stroke={orbGradients.rippleStrokePrimary}
-                strokeWidth="1.5"
-                strokeOpacity={isDarkMode ? 0.62 : 0.66}
-              />
-            </g>
+            <defs>
+              {/* Luminous soft velvet wave ribbon (peaking smoothly around 91% with feathered inner/outer shoulders) */}
+              <radialGradient id={activeWaveGradPrimaryId} cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor={orbGradients.rippleStrokeSoft} stopOpacity="0" />
+                <stop offset="76%" stopColor={orbGradients.rippleStrokeSoft} stopOpacity="0" />
+                <stop
+                  offset="84%"
+                  stopColor={orbGradients.rippleStrokeSoft}
+                  stopOpacity={isDarkMode ? 0.1 : 0.12}
+                />
+                <stop
+                  offset="90.5%"
+                  stopColor={orbGradients.rippleStrokePrimary}
+                  stopOpacity={isDarkMode ? 0.34 : 0.38}
+                />
+                <stop
+                  offset="94.5%"
+                  stopColor={orbGradients.rippleStrokeSoft}
+                  stopOpacity={isDarkMode ? 0.13 : 0.15}
+                />
+                <stop offset="100%" stopColor={orbGradients.rippleStrokeSoft} stopOpacity="0" />
+              </radialGradient>
 
-            {/* Ripple Wave 2 (Secondary trailing harmony wave) */}
-            <g ref={ripple2Ref} opacity="0" transform="scale(0.9)">
-              <circle
-                cx="0"
-                cy="0"
-                r="122"
-                fill="none"
-                stroke={orbGradients.rippleStrokeSoft}
-                strokeWidth="9"
-                strokeOpacity={isDarkMode ? 0.1 : 0.11}
-              />
-              <circle
-                cx="0"
-                cy="0"
-                r="122"
-                fill="none"
-                stroke={orbGradients.rippleStrokePrimary}
-                strokeWidth="1.35"
-                strokeOpacity={isDarkMode ? 0.52 : 0.56}
-              />
-            </g>
+              {/* Slightly airier harmonic alternate wave ribbon */}
+              <radialGradient id={activeWaveGradSoftId} cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor={orbGradients.rippleStrokeSoft} stopOpacity="0" />
+                <stop offset="74%" stopColor={orbGradients.rippleStrokeSoft} stopOpacity="0" />
+                <stop
+                  offset="83%"
+                  stopColor={orbGradients.rippleStrokeSoft}
+                  stopOpacity={isDarkMode ? 0.08 : 0.1}
+                />
+                <stop
+                  offset="90%"
+                  stopColor={orbGradients.rippleStrokePrimary}
+                  stopOpacity={isDarkMode ? 0.26 : 0.3}
+                />
+                <stop
+                  offset="95%"
+                  stopColor={orbGradients.rippleStrokeSoft}
+                  stopOpacity={isDarkMode ? 0.09 : 0.11}
+                />
+                <stop offset="100%" stopColor={orbGradients.rippleStrokeSoft} stopOpacity="0" />
+              </radialGradient>
+            </defs>
 
-            {/* Ripple Wave 3 (Delicate inner shimmer ring) */}
-            <g ref={ripple3Ref} opacity="0" transform="scale(0.9)">
-              <circle
-                cx="0"
-                cy="0"
-                r="116"
-                fill="none"
-                stroke={orbGradients.rippleStrokeSoft}
-                strokeWidth="7"
-                strokeOpacity={isDarkMode ? 0.09 : 0.1}
-              />
-              <circle
-                cx="0"
-                cy="0"
-                r="116"
-                fill="none"
-                stroke={orbGradients.rippleStrokePrimary}
-                strokeWidth="1.2"
-                strokeOpacity={isDarkMode ? 0.44 : 0.48}
-              />
-            </g>
+            <circle
+              ref={ripple1Ref}
+              cx="0"
+              cy="0"
+              r="156"
+              fill={`url(#${activeWaveGradPrimaryId})`}
+              opacity="0"
+              transform="scale(0.82)"
+            />
+            <circle
+              ref={ripple2Ref}
+              cx="0"
+              cy="0"
+              r="156"
+              fill={`url(#${activeWaveGradSoftId})`}
+              opacity="0"
+              transform="scale(0.82)"
+            />
+            <circle
+              ref={ripple3Ref}
+              cx="0"
+              cy="0"
+              r="156"
+              fill={`url(#${activeWaveGradPrimaryId})`}
+              opacity="0"
+              transform="scale(0.82)"
+            />
+            <circle
+              ref={ripple4Ref}
+              cx="0"
+              cy="0"
+              r="156"
+              fill={`url(#${activeWaveGradSoftId})`}
+              opacity="0"
+              transform="scale(0.82)"
+            />
           </svg>
 
-          {/* Primary organic blurred cloud-blob orb (zero borders, zero outlines, zero filter: blur(), zero box edges) */}
+          {/* Primary plump organic blurred cloud-blob orb (diagonally staggered puffs — balanced, never wide) */}
           <div
             ref={orbCoreRef}
-            className="relative w-[224px] h-[198px] sm:w-[258px] sm:h-[228px] flex items-center justify-center"
+            className="relative w-[218px] h-[210px] sm:w-[250px] sm:h-[240px] flex items-center justify-center"
             style={{
               willChange: 'transform',
               WebkitBackfaceVisibility: 'hidden',
               backfaceVisibility: 'hidden',
             }}
           >
-            {/* Left independent organic cloud puff */}
+            {/* Upper-left diagonally angled organic cloud puff */}
             <div
               ref={leftPuffRef}
-              className="absolute -left-[15%] top-[21%] w-[64%] h-[62%]"
+              className="absolute -left-[4%] top-[6%] w-[58%] h-[58%]"
               style={{
                 willChange: 'transform',
                 WebkitBackfaceVisibility: 'hidden',
@@ -931,10 +936,10 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
               />
             </div>
 
-            {/* Right independent organic cloud puff */}
+            {/* Right diagonally staggered organic cloud puff */}
             <div
               ref={rightPuffRef}
-              className="absolute -right-[15%] top-[19%] w-[66%] h-[64%]"
+              className="absolute -right-[5%] top-[16%] w-[60%] h-[58%]"
               style={{
                 willChange: 'transform',
                 WebkitBackfaceVisibility: 'hidden',
@@ -954,7 +959,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
             {/* Upper crown independent organic cloud puff */}
             <div
               ref={topPuffRef}
-              className="absolute left-[18%] -top-[7%] w-[64%] h-[58%]"
+              className="absolute left-[21%] -top-[10%] w-[58%] h-[56%]"
               style={{
                 willChange: 'transform',
                 WebkitBackfaceVisibility: 'hidden',

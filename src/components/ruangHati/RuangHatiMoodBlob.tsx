@@ -587,9 +587,9 @@ const BlurredCloudBody: React.FC<BlurredCloudBodyProps> = ({
         backfaceVisibility: 'hidden',
       }}
     >
-      {/* Left independent blurred cloud puff */}
+      {/* Upper-left diagonally angled blurred cloud puff (tucked closer, organic asymmetric lift) */}
       <div
-        className={`absolute -left-[16%] top-[24%] w-[64%] h-[62%] rh-cloud-puff-left${livelyCls}`}
+        className={`absolute -left-[4%] top-[6%] w-[58%] h-[58%] rh-cloud-puff-left${livelyCls}`}
         style={{
           backgroundImage: leftPuffBg,
           WebkitBackfaceVisibility: 'hidden',
@@ -597,9 +597,9 @@ const BlurredCloudBody: React.FC<BlurredCloudBodyProps> = ({
         }}
       />
 
-      {/* Right independent blurred cloud puff */}
+      {/* Right diagonally staggered blurred cloud puff (soft balance without wide horizontal stretch) */}
       <div
-        className={`absolute -right-[16%] top-[21%] w-[66%] h-[64%] rh-cloud-puff-right${livelyCls}`}
+        className={`absolute -right-[5%] top-[16%] w-[60%] h-[58%] rh-cloud-puff-right${livelyCls}`}
         style={{
           backgroundImage: rightPuffBg,
           WebkitBackfaceVisibility: 'hidden',
@@ -609,7 +609,7 @@ const BlurredCloudBody: React.FC<BlurredCloudBodyProps> = ({
 
       {/* Upper crown independent blurred cloud puff */}
       <div
-        className={`absolute left-[18%] -top-[6%] w-[64%] h-[56%] rh-cloud-puff-top${livelyCls}`}
+        className={`absolute left-[21%] -top-[10%] w-[58%] h-[56%] rh-cloud-puff-top${livelyCls}`}
         style={{
           backgroundImage: topPuffBg,
           WebkitBackfaceVisibility: 'hidden',
@@ -708,7 +708,7 @@ export const RuangHatiMoodBlob: React.FC<RuangHatiMoodBlobProps> = ({
 
   return (
     <div
-      className="relative w-[244px] h-[208px] sm:w-[274px] sm:h-[234px] flex items-center justify-center select-none pointer-events-none"
+      className="relative w-[228px] h-[220px] sm:w-[258px] sm:h-[248px] flex items-center justify-center select-none pointer-events-none"
       aria-hidden="true"
     >
       {/* Living breathing organic cloud wrapper */}
@@ -1008,7 +1008,7 @@ export const RuangHatiCraftingBlob: React.FC<RuangHatiCraftingBlobProps> = ({
 
   return (
     <div
-      className="relative w-[216px] h-[184px] sm:w-[244px] sm:h-[206px] flex items-center justify-center select-none pointer-events-none"
+      className="relative w-[206px] h-[198px] sm:w-[234px] sm:h-[224px] flex items-center justify-center select-none pointer-events-none"
       aria-hidden="true"
     >
       <div

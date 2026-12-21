@@ -19,6 +19,7 @@
 import {
   getRuangHatiSoundEnabled,
   getSharedRuangHatiAudioContext,
+  suspendRuangHatiAudioContext,
 } from './ruangHatiAudio';
 
 export type ProgressiveAudioStage = 'q1' | 'q2' | 'q3' | 'q4' | 'generating';
@@ -158,6 +159,9 @@ let activeGraph: ProgressiveAudioGraph | null = null;
 let pendingStart = false;
 let desiredStage: ProgressiveAudioStage = 'q1';
 let graphSeqId = 0;
+let resumeOnVisible = false;
+let lifecycleListenersBound = false;
+let suspendTimerId: number | null = null;
 
 let gentleWarmthCurveCache: Float32Array<ArrayBuffer> | null = null;
 let softPinkNoiseCache: AudioBuffer | null = null;
@@ -166,37 +170,31 @@ const DEFAULT_FADE_IN_SEC = 2.0;
 const DEFAULT_FADE_OUT_SEC = 1.15;
 
 /**
- * Perceptual fade-in curve (power-blended smoothstep) so ambient music swells gently
- * out of silence with zero abrupt initial jump on logarithmic human hearing.
+ * Click-free AudioParam hold helper.
+ * Uses `cancelAndHoldAtTime` where supported (eliminates WebKit/iOS Safari gain snaps
+ * when interrupting an in-progress fade) and safely pins the clamped value as fallback.
  */
-function buildFadeInCurve(startVal: number, endVal = 1.0, steps = 96): Float32Array<ArrayBuffer> {
-  const buf = new ArrayBuffer(steps * 4);
-  const curve = new Float32Array(buf);
-  const clampedStart = Math.max(0.0001, Math.min(1, startVal));
-  for (let i = 0; i < steps; i++) {
-    const t = i / (steps - 1);
-    const smooth = t * t * (3 - 2 * t);
-    const perceptual = Math.pow(smooth, 1.45);
-    curve[i] = clampedStart + (endVal - clampedStart) * perceptual;
+function cancelAndPinParam(param: AudioParam, now: number, minVal = 0.0001): void {
+  const paramWithHold = param as AudioParam & {
+    cancelAndHoldAtTime?: (cancelTime: number) => AudioParam;
+  };
+  if (typeof paramWithHold.cancelAndHoldAtTime === 'function') {
+    try {
+      paramWithHold.cancelAndHoldAtTime(now);
+      return;
+    } catch {
+      // Fall through to safe manual pin
+    }
   }
-  return curve;
-}
-
-/**
- * Perceptual fade-out curve (gentle exponential tail) so ambient music dissolves
- * smoothly into complete silence with zero sudden drop or teardown click.
- */
-function buildFadeOutCurve(startVal: number, steps = 96): Float32Array<ArrayBuffer> {
-  const buf = new ArrayBuffer(steps * 4);
-  const curve = new Float32Array(buf);
-  const clampedStart = Math.max(0.0001, Math.min(1, startVal));
-  for (let i = 0; i < steps; i++) {
-    const t = i / (steps - 1);
-    const ease = Math.pow(1 - t, 2.25);
-    curve[i] = Math.max(0.0001, clampedStart * ease);
+  const current = Number.isFinite(param.value)
+    ? Math.max(minVal, Math.min(1, param.value))
+    : minVal;
+  try {
+    param.cancelScheduledValues(now);
+    param.setValueAtTime(current, now);
+  } catch {
+    // Ignore transient scheduling errors
   }
-  curve[steps - 1] = 0.0001;
-  return curve;
 }
 
 function scheduleEnvelopeFadeIn(
@@ -205,18 +203,13 @@ function scheduleEnvelopeFadeIn(
 ): void {
   const now = graph.ctx.currentTime;
   const duration = Math.max(0.25, fadeInSec);
-  const currentEnv = Math.max(0.0001, Math.min(1, graph.envelopeGain.gain.value));
+  const tc = Math.max(0.12, duration * 0.34);
 
   try {
-    graph.envelopeGain.gain.cancelScheduledValues(now);
-    graph.envelopeGain.gain.setValueAtTime(currentEnv, now);
-    graph.envelopeGain.gain.setValueCurveAtTime(
-      buildFadeInCurve(currentEnv, 1.0),
-      now,
-      duration
-    );
+    cancelAndPinParam(graph.envelopeGain.gain, now);
+    graph.envelopeGain.gain.setTargetAtTime(1.0, now, tc);
   } catch {
-    graph.envelopeGain.gain.setTargetAtTime(1.0, now, duration * 0.35);
+    // Ignore transient scheduling errors
   }
 }
 
@@ -225,20 +218,133 @@ function scheduleEnvelopeFadeOut(
   fadeOutSec = DEFAULT_FADE_OUT_SEC
 ): void {
   const now = graph.ctx.currentTime;
-  const duration = Math.max(0.2, fadeOutSec);
-  const currentEnv = Math.max(0.0001, Math.min(1, graph.envelopeGain.gain.value));
+  const duration = Math.max(0.18, fadeOutSec);
+  // Time constant ~duration/5.2 reaches -45dB (inaudible silence) smoothly with zero clicks
+  const tc = Math.max(0.035, duration / 5.2);
 
   try {
-    graph.envelopeGain.gain.cancelScheduledValues(now);
-    graph.envelopeGain.gain.setValueAtTime(currentEnv, now);
-    graph.envelopeGain.gain.setValueCurveAtTime(
-      buildFadeOutCurve(currentEnv),
-      now,
-      duration
-    );
+    cancelAndPinParam(graph.envelopeGain.gain, now);
+    graph.envelopeGain.gain.setTargetAtTime(0.0001, now, tc);
   } catch {
-    graph.envelopeGain.gain.setTargetAtTime(0.0001, now, duration * 0.3);
+    // Ignore transient scheduling errors
   }
+}
+
+/**
+ * Rapid, pop-free emergency mute + stop + AudioContext suspend used when the user
+ * exits, switches apps, locks the phone, or closes the PWA while inside Ruang Hati.
+ * Writes a 24ms fade-to-silence ramp before stopping oscillators and suspending the
+ * hardware context so mobile OS audio daemons never freeze a loud tone ("tettt").
+ */
+function emergencySilenceAndSuspend(allowResumeOnReturn: boolean): void {
+  pendingStart = false;
+  if (suspendTimerId !== null) {
+    window.clearTimeout(suspendTimerId);
+    suspendTimerId = null;
+  }
+
+  const graph = activeGraph;
+  if (graph) {
+    resumeOnVisible = allowResumeOnReturn && !graph.stopping && getRuangHatiSoundEnabled();
+    graph.stopping = true;
+    activeGraph = null;
+
+    if (graph.cleanupTimer !== null) {
+      window.clearTimeout(graph.cleanupTimer);
+      graph.cleanupTimer = null;
+    }
+
+    try {
+      const now = graph.ctx.currentTime;
+      cancelAndPinParam(graph.envelopeGain.gain, now, 0);
+      graph.envelopeGain.gain.linearRampToValueAtTime(0.0001, now + 0.024);
+      cancelAndPinParam(graph.masterGain.gain, now, 0);
+      graph.masterGain.gain.linearRampToValueAtTime(0.0001, now + 0.024);
+
+      const stopAt = now + 0.032;
+      graph.oscillators.forEach((osc) => {
+        try {
+          osc.stop(stopAt);
+        } catch {
+          // Already stopped
+        }
+      });
+      graph.bufferSources.forEach((src) => {
+        try {
+          src.stop(stopAt);
+        } catch {
+          // Already stopped
+        }
+      });
+    } catch {
+      // Fallback straight to teardown
+    }
+
+    if (!allowResumeOnReturn) {
+      // pagehide / beforeunload: suspend immediately so hardware audio halts cleanly
+      teardownGraph(graph);
+      suspendRuangHatiAudioContext();
+      return;
+    }
+
+    suspendTimerId = window.setTimeout(() => {
+      suspendTimerId = null;
+      teardownGraph(graph);
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        suspendRuangHatiAudioContext();
+      }
+    }, 42);
+    return;
+  }
+
+  if (!allowResumeOnReturn) {
+    resumeOnVisible = false;
+    suspendRuangHatiAudioContext();
+  } else {
+    // Give any brief trailing one-shot SFX a tiny 45ms window, then suspend cleanly
+    suspendTimerId = window.setTimeout(() => {
+      suspendTimerId = null;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        suspendRuangHatiAudioContext();
+      }
+    }, 45);
+  }
+}
+
+function ensureAppLifecycleGuards(): void {
+  if (lifecycleListenersBound || typeof window === 'undefined' || typeof document === 'undefined') {
+    return;
+  }
+  lifecycleListenersBound = true;
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      emergencySilenceAndSuspend(true);
+    } else if (document.visibilityState === 'visible') {
+      if (suspendTimerId !== null) {
+        window.clearTimeout(suspendTimerId);
+        suspendTimerId = null;
+      }
+      if (resumeOnVisible && getRuangHatiSoundEnabled()) {
+        resumeOnVisible = false;
+        // Gentle slow fade back in when returning to Ruang Hati
+        startProgressiveAmbient(desiredStage, 1.8);
+      }
+    }
+  });
+
+  window.addEventListener('pagehide', () => {
+    emergencySilenceAndSuspend(false);
+  });
+
+  window.addEventListener('beforeunload', () => {
+    emergencySilenceAndSuspend(false);
+  });
+
+  // Chromium Page Lifecycle API (mobile background freeze)
+  document.addEventListener('freeze', () => {
+    emergencySilenceAndSuspend(false);
+  });
 }
 
 /**
@@ -405,18 +511,10 @@ function buildAndStartGraph(
   compressor.release.setValueAtTime(0.30, now);
   compressor.connect(ctx.destination);
 
-  // Dedicated perceptual Fade-In / Fade-Out envelope (never interrupted by stage changes)
+  // Dedicated perceptual Fade-In / Fade-Out envelope (WebKit-safe exponential swell, zero curve-cancel snaps)
   const envelopeGain = trackNode(ctx.createGain());
   envelopeGain.gain.setValueAtTime(0.0001, now);
-  try {
-    envelopeGain.gain.setValueCurveAtTime(
-      buildFadeInCurve(0.0001, 1.0),
-      now,
-      Math.max(0.4, fadeInSec)
-    );
-  } catch {
-    envelopeGain.gain.exponentialRampToValueAtTime(1.0, now + Math.max(0.4, fadeInSec));
-  }
+  envelopeGain.gain.setTargetAtTime(1.0, now, Math.max(0.14, fadeInSec * 0.34));
   envelopeGain.connect(compressor);
 
   // Stage-level master bus (glides smoothly across Q1 -> Q2 -> Q3 -> Q4 -> Generating)
@@ -713,8 +811,10 @@ export function startProgressiveAmbient(
   stage: ProgressiveAudioStage = 'q1',
   fadeInSec = DEFAULT_FADE_IN_SEC
 ): void {
+  ensureAppLifecycleGuards();
   desiredStage = stage;
   if (!getRuangHatiSoundEnabled()) return;
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
 
   if (activeGraph && !activeGraph.stopping) {
     applyPresetSmoothly(activeGraph, STAGE_PRESETS[stage], 0.52);
@@ -743,7 +843,11 @@ export function startProgressiveAmbient(
       ctx
         .resume()
         .then(() => {
-          if (pendingStart && getRuangHatiSoundEnabled()) {
+          if (
+            pendingStart &&
+            getRuangHatiSoundEnabled() &&
+            (typeof document === 'undefined' || document.visibilityState !== 'hidden')
+          ) {
             pendingStart = false;
             buildAndStartGraph(ctx, desiredStage, fadeInSec);
           }
@@ -821,6 +925,7 @@ export function updateGenerationSound(rawProgress: number): void {
  */
 export function resolveProgressiveAmbient(): void {
   pendingStart = false;
+  resumeOnVisible = false;
   const graph = activeGraph;
   if (!graph || graph.stopping) return;
 
@@ -892,6 +997,7 @@ export function resolveProgressiveAmbient(): void {
  */
 export function stopProgressiveAmbient(fadeOutSec = DEFAULT_FADE_OUT_SEC): void {
   pendingStart = false;
+  resumeOnVisible = false;
   const graph = activeGraph;
   if (!graph || graph.stopping) return;
 
@@ -909,21 +1015,20 @@ export function stopProgressiveAmbient(fadeOutSec = DEFAULT_FADE_OUT_SEC): void 
 
     graph.cleanupTimer = window.setTimeout(() => {
       teardownGraph(graph);
-    }, Math.ceil((duration + 0.12) * 1000));
+    }, Math.ceil((duration + 0.14) * 1000));
   } catch {
     teardownGraph(graph);
   }
 }
 
 /**
- * Immediately stops and releases all audio nodes & timers on component unmount.
+ * Immediately fades & releases all audio nodes & timers on component unmount.
  */
 export function disposeProcessingAudio(): void {
   pendingStart = false;
+  resumeOnVisible = false;
   if (!activeGraph) return;
-  const g = activeGraph;
-  activeGraph = null;
-  teardownGraph(g);
+  emergencySilenceAndSuspend(false);
 }
 
 // Clean semantic aliases wired onto the unified progressive engine

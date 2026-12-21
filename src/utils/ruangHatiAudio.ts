@@ -44,6 +44,25 @@ export function getSharedRuangHatiAudioContext(): AudioContext | null {
   return getContext();
 }
 
+/**
+ * Safely suspends the shared Ruang Hati AudioContext (e.g. when app is backgrounded/exited)
+ * so mobile OS audio daemons never stall a running buffer into a buzzing "tettt" glitch.
+ */
+export function suspendRuangHatiAudioContext(): void {
+  if (!rhAudioCtx) return;
+  try {
+    if (rhAudioCtx.state === 'running') {
+      rhAudioCtx.suspend().catch(() => {});
+    }
+  } catch {
+    // Ignore suspension errors during teardown
+  }
+}
+
+function isDocumentHidden(): boolean {
+  return typeof document !== 'undefined' && document.visibilityState === 'hidden';
+}
+
 function getSoftNoiseBuffer(ctx: AudioContext): AudioBuffer {
   if (noiseBufferCache && noiseBufferCache.sampleRate === ctx.sampleRate) {
     return noiseBufferCache;
@@ -65,7 +84,7 @@ function getSoftNoiseBuffer(ctx: AudioContext): AudioBuffer {
 }
 
 function withUnlockedAudio(fn: (ctx: AudioContext) => void): void {
-  if (!getRuangHatiSoundEnabled()) return;
+  if (!getRuangHatiSoundEnabled() || isDocumentHidden()) return;
   try {
     const ctx = getContext();
     if (!ctx) return;
@@ -74,6 +93,7 @@ function withUnlockedAudio(fn: (ctx: AudioContext) => void): void {
       ctx
         .resume()
         .then(() => {
+          if (isDocumentHidden() || !getRuangHatiSoundEnabled()) return;
           try {
             fn(ctx);
           } catch {
@@ -91,6 +111,7 @@ function withUnlockedAudio(fn: (ctx: AudioContext) => void): void {
 }
 
 export function unlockRuangHatiAudio(): void {
+  if (isDocumentHidden()) return;
   try {
     const ctx = getContext();
     if (ctx && ctx.state === 'suspended') {

@@ -15,6 +15,7 @@ import {
   Compass,
 } from 'lucide-react';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
+import { useWakeLock } from '../../hooks/useWakeLock';
 import {
   TOTAL_QUESTION_STEPS,
   RuangHatiAnswers,
@@ -145,6 +146,8 @@ export default function RuangHatiView({
 
   // Sound toggle state (persisted locally)
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => getRuangHatiSoundEnabled());
+  // Keep screen awake automatically during guided breathing so display never dims mid-cycle
+  const { acquire: acquireBreathingWakeLock, release: releaseBreathingWakeLock } = useWakeLock();
   const processingIntensityRef = useRef<number>(0);
   const [liquidTransitionActive, setLiquidTransitionActive] = useState<boolean>(false);
   const [liquidTransitionRunId, setLiquidTransitionRunId] = useState<number>(0);
@@ -235,6 +238,21 @@ export default function RuangHatiView({
     }
   }, [phase, pendingPhase, liquidTransitionActive, guide]);
 
+  // Automatically keep device screen awake (no dimming/sleeping) throughout breathing preparation
+  useEffect(() => {
+    const isBreathingActive =
+      phase === 'breathing-intro' ||
+      phase === 'breathing' ||
+      pendingPhase === 'breathing-intro' ||
+      pendingPhase === 'breathing';
+
+    if (isBreathingActive) {
+      void acquireBreathingWakeLock({ silent: true });
+    } else {
+      void releaseBreathingWakeLock();
+    }
+  }, [phase, pendingPhase, acquireBreathingWakeLock, releaseBreathingWakeLock]);
+
   const handleToggleSound = () => {
     unlockRuangHatiAudio();
     const next = !soundEnabled;
@@ -320,6 +338,10 @@ export default function RuangHatiView({
       processingIntensityRef.current = 0.08;
 
       const needsBreathing = shouldShowBreathingPreparation(nextAnswers.emotion);
+      if (needsBreathing) {
+        // Acquire inside tap gesture for strict iOS Safari / mobile wake-lock permission
+        void acquireBreathingWakeLock({ silent: true });
+      }
 
       // Pre-render the destination right behind 'generating' so the live Shape Transition opens
       // straight into either the breathing intro cue or the ready Prayer Guide with zero blank frame.
@@ -380,20 +402,23 @@ export default function RuangHatiView({
   const handleStartBreathingFromIntro = useCallback(() => {
     if (liquidTransitionActive) return;
     unlockRuangHatiAudio();
+    // Ensure screen stays awake immediately inside user tap gesture (iOS Safari safe)
+    void acquireBreathingWakeLock({ silent: true });
     playStepForward();
     clearTimers();
     triggerShapeTransition('breathing');
-  }, [liquidTransitionActive, clearTimers, triggerShapeTransition]);
+  }, [liquidTransitionActive, acquireBreathingWakeLock, clearTimers, triggerShapeTransition]);
 
   const handleProceedFromBreathing = useCallback(() => {
     if (liquidTransitionActive) return;
     unlockRuangHatiAudio();
+    void releaseBreathingWakeLock();
     playStepForward();
     clearTimers();
     triggerShapeTransition('result', {
       onClimax: () => resolveProgressiveAmbient(),
     });
-  }, [liquidTransitionActive, clearTimers, triggerShapeTransition]);
+  }, [liquidTransitionActive, releaseBreathingWakeLock, clearTimers, triggerShapeTransition]);
 
   const handleLiquidExpansionClimax = useCallback(() => {
     pendingTransitionRef.current?.onClimax?.();

@@ -1972,28 +1972,28 @@ button, select, a, div {
   will-change: transform;
 }
 
-/* Independent organic cloud puff motions (left, right & crown puffs drift asynchronously) */
+/* Independent organic cloud puff motions (staggered diagonal arcs — plump & balanced, never wide) */
 @keyframes rhCloudPuffLeft {
   0%, 100% {
-    transform: translate3d(0px, 0px, 0) scale(1, 1) rotate(-3deg);
+    transform: translate3d(0px, 0px, 0) scale(1, 1) rotate(-4deg);
   }
   35% {
-    transform: translate3d(-7px, -6px, 0) scale(1.07, 0.95) rotate(-7deg);
+    transform: translate3d(-4px, -7px, 0) scale(1.06, 0.96) rotate(-7deg);
   }
   70% {
-    transform: translate3d(-3px, 5px, 0) scale(0.96, 1.05) rotate(1deg);
+    transform: translate3d(2px, 4px, 0) scale(0.97, 1.05) rotate(0deg);
   }
 }
 
 @keyframes rhCloudPuffRight {
   0%, 100% {
-    transform: translate3d(0px, 0px, 0) scale(1, 1) rotate(3deg);
+    transform: translate3d(0px, 0px, 0) scale(1, 1) rotate(4deg);
   }
   38% {
-    transform: translate3d(8px, 5px, 0) scale(0.95, 1.06) rotate(7deg);
+    transform: translate3d(4px, -5px, 0) scale(0.96, 1.06) rotate(7deg);
   }
   72% {
-    transform: translate3d(4px, -7px, 0) scale(1.07, 0.95) rotate(-1deg);
+    transform: translate3d(-1px, 6px, 0) scale(1.06, 0.96) rotate(0deg);
   }
 }
 
@@ -2002,7 +2002,7 @@ button, select, a, div {
     transform: translate3d(0px, 0px, 0) scale(1, 1);
   }
   50% {
-    transform: translate3d(2px, -6px, 0) scale(1.05, 0.97);
+    transform: translate3d(2px, -6px, 0) scale(1.05, 0.98);
   }
 }
 
@@ -2035,20 +2035,30 @@ button, select, a, div {
 
 @keyframes rhBreathIntroRipple {
   0% {
-    transform: translate3d(0, 0, 0) scale(0.88);
+    transform: translate3d(0, 0, 0) scale(0.84);
     opacity: 0;
   }
-  35% {
-    opacity: 0.56;
+  18% {
+    opacity: 0.72;
+  }
+  65% {
+    opacity: 0.36;
   }
   100% {
-    transform: translate3d(0, 0, 0) scale(1.42);
+    transform: translate3d(0, 0, 0) scale(4.2);
     opacity: 0;
   }
 }
 
 .rh-breath-intro-ripple {
-  animation: rhBreathIntroRipple 4.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) infinite;
+  transform-origin: 0px 0px;
+  animation: rhBreathIntroRipple 7.6s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.rh-breath-intro-ripple-delayed {
+  transform-origin: 0px 0px;
+  animation: rhBreathIntroRipple 7.6s cubic-bezier(0.22, 0.61, 0.36, 1) -3.8s infinite;
   will-change: transform, opacity;
 }
 
@@ -2061,6 +2071,7 @@ button, select, a, div {
   .rh-cloud-puff-right,
   .rh-cloud-puff-top,
   .rh-breath-intro-ripple,
+  .rh-breath-intro-ripple-delayed,
   .rh-stage-ready .rh-word-enter,
   .rh-stage-ready .rh-subtitle-enter,
   .rh-stage-ready .rh-chip-slot,

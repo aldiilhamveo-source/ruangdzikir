@@ -14,6 +14,18 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.139',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Riak Gelombang Halus Penuh Layar, Siluet Awan Proporsional, Layar Tetap Nyala & Perbaikan Audio Keluar',
+    category: 'Perbaikan',
+    changes: [
+      'Memperbarui efek riak panduan napas menjadi gelombang cahaya bergradien radial lembut yang mengalir tenang dan mulus memenuhi seluruh layar (tanpa garis tipis kaku dan bebas tepi kotak terpotong)',
+      'Menata ulang posisi gumpalan awan kiri dan kanan sedikit serong ke atas agar bentuk awan terasa lebih bulat organik dan proporsional (tidak terlalu melebar horizontal)',
+      'Menjaga layar perangkat tetap menyala otomatis (Screen Wake Lock dengan dukungan perangkat seluler) selama sesi atur napas berlangsung agar tidak meredup di tengah tarikan napas',
+      'Memperbaiki gangguan suara dengung ("tettt") saat keluar atau berpindah aplikasi dari Ruang Hati dengan sistem pemadaman audio halus otomatis (pagehide/visibilitychange) serta kurva amplop yang aman di iOS dan Android'
+    ]
+  },
+  {
     version: '3.138',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Portal Reverse Shape Transition Saat Keluar ke Beranda & Pil Pilihan Glassmorphism',

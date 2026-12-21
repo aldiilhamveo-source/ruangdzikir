@@ -157,65 +157,75 @@ export function useWakeLock() {
     setStatusMessage(null);
   }, [releaseNative, stopFallbackVideo]);
 
+  const acquire = useCallback(
+    async (options?: { silent?: boolean }) => {
+      if (wantActiveRef.current) return;
+
+      wantActiveRef.current = true;
+      setStatusMessage(null);
+
+      // Start fallback video synchronously inside the user gesture so strict mobile
+      // browsers (especially iOS Safari & embedded iframes) allow playback.
+      const video = ensureFallbackVideo();
+      let fallbackStarted = false;
+      let fallbackPromise: Promise<boolean> = Promise.resolve(false);
+
+      if (video) {
+        try {
+          const playResult = video.play();
+          fallbackPromise = playResult
+            .then(() => {
+              fallbackStarted = true;
+              return true;
+            })
+            .catch(() => false);
+        } catch {
+          fallbackPromise = Promise.resolve(false);
+        }
+      }
+
+      const nativeOk = await acquireNative();
+
+      if (!wantActiveRef.current) {
+        stopFallbackVideo();
+        await releaseNative();
+        return;
+      }
+
+      if (nativeOk) {
+        // Native API succeeded — pause fallback video to conserve battery
+        stopFallbackVideo();
+        setIsActive(true);
+        setMode('native');
+        return;
+      }
+
+      const videoOk = fallbackStarted || (await fallbackPromise);
+      if (videoOk && wantActiveRef.current) {
+        setIsActive(true);
+        setMode('fallback');
+        return;
+      }
+
+      // Both native API and fallback video were blocked
+      wantActiveRef.current = false;
+      stopFallbackVideo();
+      setIsActive(false);
+      setMode('off');
+      if (!options?.silent) {
+        showStatus('Perangkat membatasi mode layar tetap nyala');
+      }
+    },
+    [ensureFallbackVideo, acquireNative, stopFallbackVideo, releaseNative, showStatus]
+  );
+
   const toggle = useCallback(async () => {
     if (wantActiveRef.current || isActive) {
       await release();
       return;
     }
-
-    wantActiveRef.current = true;
-    setStatusMessage(null);
-
-    // Start fallback video synchronously inside the user gesture so strict mobile
-    // browsers (especially iOS Safari & embedded iframes) allow playback.
-    const video = ensureFallbackVideo();
-    let fallbackStarted = false;
-    let fallbackPromise: Promise<boolean> = Promise.resolve(false);
-
-    if (video) {
-      try {
-        const playResult = video.play();
-        fallbackPromise = playResult
-          .then(() => {
-            fallbackStarted = true;
-            return true;
-          })
-          .catch(() => false);
-      } catch {
-        fallbackPromise = Promise.resolve(false);
-      }
-    }
-
-    const nativeOk = await acquireNative();
-
-    if (!wantActiveRef.current) {
-      stopFallbackVideo();
-      await releaseNative();
-      return;
-    }
-
-    if (nativeOk) {
-      // Native API succeeded — pause fallback video to conserve battery
-      stopFallbackVideo();
-      setIsActive(true);
-      setMode('native');
-      return;
-    }
-
-    const videoOk = fallbackStarted || (await fallbackPromise);
-    if (videoOk && wantActiveRef.current) {
-      setIsActive(true);
-      setMode('fallback');
-      return;
-    }
-
-    // Both native API and fallback video were blocked
-    wantActiveRef.current = false;
-    stopFallbackVideo();
-    setIsActive(false);
-    setMode('off');
-    showStatus('Perangkat membatasi mode layar tetap nyala');
-  }, [isActive, release, ensureFallbackVideo, acquireNative, stopFallbackVideo, releaseNative, showStatus]);
+    await acquire({ silent: false });
+  }, [isActive, release, acquire]);
 
   // Re-acquire lock automatically when returning to this tab/app
   useEffect(() => {
@@ -260,5 +270,5 @@ export function useWakeLock() {
     };
   }, [acquireNative, stopFallbackVideo, destroyFallbackVideo]);
 
-  return { isSupported, isActive, mode, statusMessage, toggle, release };
+  return { isSupported, isActive, mode, statusMessage, acquire, toggle, release };
 }
