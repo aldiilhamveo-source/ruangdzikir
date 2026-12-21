@@ -269,7 +269,7 @@ export default function ProfilView({
       )}
       <div
         className={`flex flex-col relative px-5 md:px-8 gap-5 overflow-x-hidden w-full max-w-3xl mx-auto ${onBack ? 'pt-3' : 'pt-4'}`}
-        style={{ paddingBottom: 'calc(112px + env(safe-area-inset-bottom))' }}
+        style={{ paddingBottom: 'calc(96px + env(safe-area-inset-bottom, 0px))' }}
       >
       {/* Install / Add to Home Screen Guide */}
       {!isStandalone && !hiddenThisSession && (

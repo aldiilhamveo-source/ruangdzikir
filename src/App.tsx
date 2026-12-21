@@ -275,15 +275,14 @@ export default function App() {
   useEffect(() => {
     setIsBottomNavCompact(false);
     scrollTopRef.current = 0;
+    if (typeof window !== 'undefined') {
+      window.scrollTo(0, 0);
+    }
   }, [activeTab]);
 
-  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
-    const el = e.currentTarget;
-    const currentScrollTop = el.scrollTop;
-    const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
-
+  const updateCompactNavFromScroll = (currentScrollTop: number, maxScroll: number) => {
     if (currentScrollTop <= 16) {
-      if (isBottomNavCompact) setIsBottomNavCompact(false);
+      setIsBottomNavCompact((prev) => (prev ? false : prev));
       scrollTopRef.current = Math.max(0, currentScrollTop);
       return;
     }
@@ -297,12 +296,28 @@ export default function App() {
     const diff = currentScrollTop - scrollTopRef.current;
 
     if (diff > 18 && currentScrollTop > 48) {
-      if (!isBottomNavCompact) setIsBottomNavCompact(true);
+      setIsBottomNavCompact((prev) => (prev ? prev : true));
       scrollTopRef.current = currentScrollTop;
     } else if (diff < -14) {
-      if (isBottomNavCompact) setIsBottomNavCompact(false);
+      setIsBottomNavCompact((prev) => (prev ? false : prev));
       scrollTopRef.current = currentScrollTop;
     }
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onWindowScroll = () => {
+      const currentScrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      updateCompactNavFromScroll(currentScrollTop, maxScroll);
+    };
+    window.addEventListener('scroll', onWindowScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onWindowScroll);
+  }, []);
+
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    updateCompactNavFromScroll(el.scrollTop, Math.max(0, el.scrollHeight - el.clientHeight));
   };
 
   useEffect(() => {
@@ -694,8 +709,10 @@ export default function App() {
   return (
     <MotionConfig reducedMotion={isAndroid ? 'always' : 'user'}>
     <div
-      className="flex flex-col min-h-[100dvh] h-[100dvh] max-h-[100dvh] relative select-none"
-      style={{ background: 'var(--app-bg)' }}
+      className="app-root-shell flex flex-col relative select-none"
+      style={{
+        background: 'var(--app-bg)',
+      }}
     >
       <PwaUpdateBanner />
       <DailyDzikirReminderModal
@@ -711,9 +728,14 @@ export default function App() {
         themeColor={themeColor}
       />
       <div
-        onScroll={handleScroll}
-        className={`flex-1 ${isScrollLocked ? 'overflow-hidden flex flex-col' : 'overflow-y-auto overscroll-y-contain'}`}
+        onScroll={isScrollLocked ? handleScroll : undefined}
+        className={
+          isScrollLocked
+            ? 'fixed inset-0 flex flex-col overflow-hidden'
+            : 'flex-1 w-full flex flex-col'
+        }
         style={{
+          background: isScrollLocked ? 'var(--app-bg)' : undefined,
           paddingLeft: 'env(safe-area-inset-left, 0px)',
           paddingRight: 'env(safe-area-inset-right, 0px)',
         }}
@@ -734,14 +756,13 @@ export default function App() {
         <nav
           id="floating-bottom-nav"
           aria-label="Navigasi Utama"
-          className={`fixed left-1/2 glass-nav flex items-center justify-between z-40 floating-nav-morph${
+          className={`fixed left-0 right-0 mx-auto glass-nav flex items-center justify-between z-40 floating-nav-morph${
             isBottomNavCompact ? ' is-compact' : ''
           }`}
           style={{
             bottom: isBottomNavCompact
-              ? 'calc(env(safe-area-inset-bottom, 0px) + 6px)'
-              : 'calc(env(safe-area-inset-bottom, 0px) + 8px)',
-            transform: 'translate3d(-50%, 0, 0)',
+              ? 'max(12px, env(safe-area-inset-bottom, 0px))'
+              : 'max(16px, env(safe-area-inset-bottom, 0px))',
           }}
         >
           <NavItem

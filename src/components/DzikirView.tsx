@@ -364,7 +364,7 @@ export default function DzikirView({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="flex flex-col h-full absolute inset-0 z-[50] overflow-y-auto"
+        className="flex flex-col fixed inset-0 z-[50] overflow-y-auto"
         style={{ background: 'var(--app-bg)' }}
       >
         <AppDetailHeader
@@ -614,7 +614,7 @@ export default function DzikirView({
 
       <div
         className="w-full max-w-5xl mx-auto flex flex-col gap-3.5 px-5 md:px-8 pt-7"
-        style={{ paddingBottom: 'calc(130px + env(safe-area-inset-bottom))' }}
+        style={{ paddingBottom: 'calc(96px + env(safe-area-inset-bottom, 0px))' }}
       >
         {activeMainTab === 'doa' && (
           <>

@@ -178,7 +178,7 @@ export default function PwaInstallGate({
 
   return (
     <div
-      className="flex flex-col items-center justify-center min-h-[100dvh] w-full relative px-4 py-6 overflow-y-auto select-none"
+      className="app-root-shell flex flex-col items-center justify-center relative px-4 py-6 overflow-y-auto select-none"
       style={{
         background: 'var(--app-bg)',
         paddingTop: 'calc(env(safe-area-inset-top, 0px) + 20px)',

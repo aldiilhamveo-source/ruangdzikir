@@ -307,19 +307,12 @@ html[data-theme='pink'][data-mode='dark'],
   }
 }
 
-html,
-body,
-#root {
-  overflow-x: hidden;
-  width: 100%;
-  min-height: 100dvh;
-  height: 100%;
-}
-
 html {
   background: var(--app-bg);
   background-color: var(--app-solid-bg);
-  min-height: 100dvh;
+  width: 100%;
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
   margin: 0;
   padding: 0;
   overscroll-behavior-y: none;
@@ -330,14 +323,28 @@ body {
   background-color: var(--app-solid-bg);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  -webkit-tap-highlight-color: transparent;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  min-height: 100dvh;
+  width: 100%;
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
   margin: 0;
   padding: 0;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
   touch-action: pan-x pan-y;
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
+  margin: 0;
+  padding: 0;
+}
+
+.app-root-shell {
+  width: 100%;
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
 }
 
 /* Text Selection Controls */
@@ -966,19 +973,19 @@ button, select, a, div {
   left: 0;
   right: 0;
   bottom: 0;
-  height: calc(108px + env(safe-area-inset-bottom, 0px));
+  height: calc(76px + env(safe-area-inset-bottom, 0px));
   pointer-events: none;
   z-index: 35;
   background: linear-gradient(
     to top,
     var(--header-fade-bg) 0%,
-    var(--header-fade-mid) 44%,
+    var(--header-fade-mid) 36%,
     transparent 100%
   );
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  -webkit-mask-image: linear-gradient(to top, black 0%, black 42%, transparent 100%);
-  mask-image: linear-gradient(to top, black 0%, black 42%, transparent 100%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  -webkit-mask-image: linear-gradient(to top, black 0%, black 34%, transparent 100%);
+  mask-image: linear-gradient(to top, black 0%, black 34%, transparent 100%);
 }
 
 .is-android .bottom-nav-fade-scrim {
@@ -1589,8 +1596,8 @@ button, select, a, div {
 }
 
 .bottom-nav-fade-scrim.is-compact {
-  height: 82px;
-  opacity: 0.78;
+  height: calc(58px + env(safe-area-inset-bottom, 0px));
+  opacity: 0.72;
 }
 
 /* Preserve silky morphing on Android while keeping zero-blur performance */
@@ -1627,7 +1634,7 @@ button, select, a, div {
 
   #floating-bottom-nav.floating-nav-morph:not(.is-compact) {
     padding: 5px 22px;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 6px) !important;
+    bottom: max(12px, env(safe-area-inset-bottom, 0px)) !important;
   }
 
   .nav-tasbih-center-btn:not(.is-compact) {
@@ -1640,7 +1647,7 @@ button, select, a, div {
   }
 
   .bottom-nav-fade-scrim {
-    height: 84px !important;
+    height: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   .reading-finish-wrapper {

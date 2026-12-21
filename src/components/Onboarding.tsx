@@ -66,7 +66,7 @@ export default function Onboarding({ onComplete, themeColor, setThemeColor }: On
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="flex flex-col justify-center items-center min-h-[100dvh] w-full relative p-5 overflow-hidden md:py-10"
+      className="app-root-shell flex flex-col justify-center items-center relative p-5 overflow-hidden md:py-10"
       style={{ background: 'var(--app-bg)' }}
     >
       <div className="absolute top-[20%] left-[-20%] w-96 h-96 app-blob-1 rounded-full blur-[80px] -z-10 pointer-events-none" />

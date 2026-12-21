@@ -14,6 +14,18 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.157',
+    date: '21 Desember 2026',
+    title: 'Perbaikan Tinggi Layar Penuh & Posisi Floating Bottom Navbar di iOS PWA',
+    category: 'Perbaikan',
+    changes: [
+      'Menghapus penguncian tinggi kaku 100dvh / h-[100dvh] / height: 100% pada html, body, #root, wrapper utama, Ruang Hati, Onboarding, dan PwaInstallGate, lalu menggantinya dengan min-height: 100vh dan -webkit-fill-available agar tampilan menembus penuh sampai ujung bawah layar iPhone (area home indicator)',
+      'Mengubah alur scroll halaman utama menjadi native document scroll sehingga konten benar-benar mengalir di belakang floating bottom navbar tanpa terpotong di atas ruang kosong',
+      'Memperbaiki posisi floating bottom navbar menggunakan fixed left-0 right-0 mx-auto dengan jarak bawah max(16px, env(safe-area-inset-bottom, 0px)) (compact: max(12px, env(safe-area-inset-bottom, 0px))) serta meringankan lapisan bottom-nav-fade-scrim agar area bawah tetap rapi dan proporsional',
+      'Menyelaraskan padding-bottom pada container konten yang dapat di-scroll (Beranda, Dzikir, Profil, Ruang Pribadi) menjadi calc(96px + env(safe-area-inset-bottom, 0px))'
+    ]
+  },
+  {
     version: '3.156',
     date: '21 Desember 2026',
     title: 'Musik Ruang Hati Berirama (Progresi Akor & Soft Felt Piano) + Proteksi iOS PWA',

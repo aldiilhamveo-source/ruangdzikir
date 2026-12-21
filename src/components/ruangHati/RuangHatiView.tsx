@@ -802,7 +802,7 @@ export default function RuangHatiView({
           });
         }
       }}
-      className={`fixed inset-0 z-[80] w-full h-[100dvh] max-h-[100dvh] overflow-hidden overflow-x-hidden select-none ${
+      className={`fixed inset-0 z-[80] w-full overflow-hidden overflow-x-hidden select-none ${
         isPortalEntering ? 'pointer-events-none' : 'pointer-events-auto'
       }`}
       style={{
