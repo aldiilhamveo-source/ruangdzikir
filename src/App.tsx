@@ -36,8 +36,8 @@ import { getDailyReminderData, isRizqReminderEnabled, isNightReminderEnabled } f
 import { shouldTriggerBaqarahReminder } from './utils/baqarahNightReminder';
 import { allDoaData } from './data/doaData';
 import { getRuangHatiSoundEnabled, unlockRuangHatiAudio } from './utils/ruangHatiAudio';
-import { startProgressiveAmbient, stopProgressiveAmbient } from './utils/ruangHatiProcessingAudio';
-import { stopBreathingGuideAudio } from './utils/ruangHatiBreathingAudio';
+import { stopProgressiveAmbient } from './utils/ruangHatiProcessingAudio';
+import { velvetAudioEngine } from './utils/velvetAudioEngine';
 import { EmotionId } from './data/ruangHatiContextEngine';
 
 export default function App() {
@@ -356,8 +356,7 @@ export default function App() {
         setSelectedCategory(event.state.category || null);
         setSelectedNoteIdForEditor(event.state.noteId || null);
         if (wasOpen) {
-          stopBreathingGuideAudio(0.38);
-          stopProgressiveAmbient(0.38, { includeSfx: true, includeResolving: true });
+          stopProgressiveAmbient(0.65, { includeSfx: true, includeResolving: true });
           setRuangHatiStage('exiting');
           setRuangHatiTransitionDirection('reverse');
           setRuangHatiTransitionRunId((n) => n + 1);
@@ -373,8 +372,7 @@ export default function App() {
         setSelectedCategory(null);
         setSelectedNoteIdForEditor(null);
         if (wasOpen) {
-          stopBreathingGuideAudio(0.38);
-          stopProgressiveAmbient(0.38, { includeSfx: true, includeResolving: true });
+          stopProgressiveAmbient(0.65, { includeSfx: true, includeResolving: true });
           setRuangHatiStage('exiting');
           setRuangHatiTransitionDirection('reverse');
           setRuangHatiTransitionRunId((n) => n + 1);
@@ -458,10 +456,10 @@ export default function App() {
         // Ignore history restrictions in sandboxed environments
       }
     }
-    // Start ambient music with a silky perceptual fade-in right on the user's tap gesture
+    // Start centralized VelvetAudioEngine on neutral-warm default Cmaj9 with silky 1.2s fade-in
     if (getRuangHatiSoundEnabled()) {
       unlockRuangHatiAudio();
-      startProgressiveAmbient('q1', 2.0);
+      velvetAudioEngine.start({ theme: 'default', mode: 'ambient' });
     }
 
     // Pre-mount RuangHatiView underneath while keeping the current view visible,
@@ -475,8 +473,7 @@ export default function App() {
 
   const handleCloseRuangHati = (exitingMood?: EmotionId | null) => {
     if (ruangHatiStageRef.current === 'exiting' || ruangHatiStageRef.current === 'closed') return;
-    stopBreathingGuideAudio(0.38);
-    stopProgressiveAmbient(0.38, { includeSfx: true, includeResolving: true });
+    stopProgressiveAmbient(0.65, { includeSfx: true, includeResolving: true });
     if (navStackRef.current.length > 0) {
       const prev = navStackRef.current.pop()!;
       try {
@@ -500,8 +497,7 @@ export default function App() {
       return;
     }
     if (ruangHatiStageRef.current !== 'closed') {
-      stopBreathingGuideAudio(0.38);
-      stopProgressiveAmbient(0.38, { includeSfx: true, includeResolving: true });
+      stopProgressiveAmbient(0.65, { includeSfx: true, includeResolving: true });
     }
     if (pushHistory) {
       pushCurrentToStack();

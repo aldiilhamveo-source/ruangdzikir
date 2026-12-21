@@ -48,9 +48,9 @@ import {
   stopProgressiveAmbient,
 } from '../../utils/ruangHatiProcessingAudio';
 import {
-  startBreathingGuideAudio,
-  stopBreathingGuideAudio,
-} from '../../utils/ruangHatiBreathingAudio';
+  velvetAudioEngine,
+  VelvetMode,
+} from '../../utils/velvetAudioEngine';
 import { EmotionId } from '../../data/ruangHatiContextEngine';
 import { RuangHatiAurora, AuroraPhase } from './RuangHatiAurora';
 import { RuangHatiQuestionStage } from './RuangHatiQuestionStage';
@@ -166,6 +166,7 @@ export default function RuangHatiView({
   } | null>(null);
 
   const isClosingRef = useRef<boolean>(false);
+  const hasTouchedMoodSliderRef = useRef<boolean>(false);
   const advanceTimerRef = useRef<number | null>(null);
   const generateTimerRef = useRef<number | null>(null);
   const resolveTimerRef = useRef<number | null>(null);
@@ -201,9 +202,8 @@ export default function RuangHatiView({
     return () => {
       isClosingRef.current = true;
       clearTimers();
-      // Controlled click-free fade-out on unmount (never hard-cut audible nodes)
-      stopBreathingGuideAudio(0.36);
-      stopProgressiveAmbient(0.36, { includeSfx: true, includeResolving: true });
+      // Controlled click-free 0.65s fade-out on unmount (never hard-cut audible nodes)
+      stopProgressiveAmbient(0.65, { includeSfx: true, includeResolving: true });
     };
   }, [clearTimers]);
 
@@ -222,36 +222,30 @@ export default function RuangHatiView({
     }
   }, [pendingPhase, liquidTransitionActive]);
 
-  // Unified Progressive AI Ambient Soundscape:
-  // - Starts with a silky perceptual fade-in on Question 1 and evolves continuously across Q1 -> Q2 -> Q3 -> Q4 -> Generating
-  // - Never restarts or cuts between steps; smoothly dials back if navigating to an earlier question
-  // - Never re-triggers once exit/closing has begun (prevents dark/light mode or unmount glitches)
+  // Unified VelvetAudioEngine orchestration across EVERY screen (zero restart, zero drop):
+  // - Default Cmaj9 on initial Ruang Hati entry until user slides or picks a mood
+  // - Seamless setTargetAtTime chord glide into Breathe, Sudah Siap, Result, Guided Prayer & Complete
+  // - Breath noise is strictly active inside 'breathe' mode and fades gently to 0 everywhere else
   useEffect(() => {
     if (isExiting || isClosingRef.current) return;
 
     if (!soundEnabled) {
-      stopBreathingGuideAudio(0.38);
-      stopProgressiveAmbient(0.38, { includeSfx: true, includeResolving: true });
+      stopProgressiveAmbient(0.65, { includeSfx: true, includeResolving: true });
       return;
     }
 
-    if (phase === 'questions') {
-      stopBreathingGuideAudio(0.38);
-      setProgressiveAudioStage(getQuestionAudioStage(questionStep));
-    } else if (phase === 'generating') {
-      stopBreathingGuideAudio(0.38);
-      setProgressiveAudioStage('generating');
-    } else if (phase === 'breathing-intro') {
-      stopBreathingGuideAudio(0.42);
-      setProgressiveAudioStage('q1');
-    } else if (phase === 'breathing') {
-      // Crossfade question ambient cleanly so reference-matched breathing audio plays solo
-      stopProgressiveAmbient(0.55);
-    } else {
-      stopBreathingGuideAudio(0.42);
-      // Safe no-op if Stage 6 resolveProgressiveAmbient() is completing its serene Cmaj9 release
-      stopProgressiveAmbient(0.45);
-    }
+    const velvetMode: VelvetMode =
+      phase === 'generating'
+        ? 'generating'
+        : phase === 'breathing'
+        ? 'breathe'
+        : phase === 'result' || phase === 'guided'
+        ? 'prayer'
+        : phase === 'complete'
+        ? 'complete'
+        : 'ambient';
+
+    velvetAudioEngine.setMode(velvetMode);
   }, [phase, questionStep, soundEnabled, isExiting]);
 
   // Keep the next likely Shape Transition target pre-mounted invisibly behind the closed portal
@@ -287,19 +281,29 @@ export default function RuangHatiView({
     setSoundEnabled(next);
     setRuangHatiSoundEnabled(next);
     if (!next) {
-      stopBreathingGuideAudio(0.38);
-      stopProgressiveAmbient(0.38, { includeSfx: true, includeResolving: true });
-    } else if (phase === 'questions') {
-      startProgressiveAmbient(getQuestionAudioStage(questionStep), 1.5);
-    } else if (phase === 'generating') {
-      startProgressiveAmbient('generating', 1.35);
-      updateGenerationSound(processingIntensityRef.current);
-    } else if (phase === 'breathing-intro') {
-      startProgressiveAmbient('q1', 1.45);
-    } else if (phase === 'breathing') {
-      startBreathingGuideAudio();
+      stopProgressiveAmbient(0.65, { includeSfx: true, includeResolving: true });
     } else {
-      playChoiceSelect();
+      const targetMode: VelvetMode =
+        phase === 'generating'
+          ? 'generating'
+          : phase === 'breathing'
+          ? 'breathe'
+          : phase === 'result' || phase === 'guided'
+          ? 'prayer'
+          : phase === 'complete'
+          ? 'complete'
+          : 'ambient';
+      const targetTheme =
+        phase === 'questions' && questionStep === 0 && !hasTouchedMoodSliderRef.current
+          ? 'default'
+          : undefined;
+      velvetAudioEngine.start({ mode: targetMode, theme: targetTheme });
+      if (targetTheme !== 'default' && (answers.emotion || hasTouchedMoodSliderRef.current)) {
+        velvetAudioEngine.setMood(guide?.answers.emotion ?? answers.emotion ?? previewMood);
+      }
+      if (phase === 'generating') {
+        updateGenerationSound(processingIntensityRef.current);
+      }
     }
   };
 
@@ -345,7 +349,11 @@ export default function RuangHatiView({
     const nextAnswers = reconcileAnswersAfterChange(answers, field, value);
     setAnswers(nextAnswers);
     if (field === 'emotion') {
+      hasTouchedMoodSliderRef.current = true;
       setPreviewMood(value as EmotionId);
+      if (soundEnabled) {
+        velvetAudioEngine.setMood(value as EmotionId);
+      }
     }
 
     const isLastQuestion = questionStep >= TOTAL_QUESTION_STEPS - 1;
@@ -489,8 +497,7 @@ export default function RuangHatiView({
       playStepBack();
     } else {
       isClosingRef.current = true;
-      stopBreathingGuideAudio(0.38);
-      stopProgressiveAmbient(0.38, { includeSfx: true, includeResolving: true });
+      stopProgressiveAmbient(0.65, { includeSfx: true, includeResolving: true });
       onClose(activeMood);
     }
   };
@@ -558,7 +565,10 @@ export default function RuangHatiView({
     setPracticeCounts(savedSession.practiceCounts || {});
     setIsPaused(false);
     triggerShapeTransition('result', {
-      onClimax: () => stopProgressiveAmbient(1.25),
+      onClimax: () => {
+        velvetAudioEngine.setMood(validSavedAnswers.emotion);
+        velvetAudioEngine.setMode('prayer');
+      },
     });
   };
 
@@ -849,8 +859,7 @@ export default function RuangHatiView({
             onClick={() => {
               isClosingRef.current = true;
               clearTimers();
-              stopBreathingGuideAudio(0.38);
-              stopProgressiveAmbient(0.38, { includeSfx: true, includeResolving: true });
+              stopProgressiveAmbient(0.65, { includeSfx: true, includeResolving: true });
               onClose(activeMood);
             }}
             aria-label="Keluar dari Ruang Hati"
@@ -875,21 +884,25 @@ export default function RuangHatiView({
         if (isExiting || isClosingRef.current) return;
         const target = e.target as HTMLElement | null;
         if (target?.closest('[data-rh-exit="true"]')) return;
-        if (
-          (phase === 'questions' || phase === 'generating' || phase === 'breathing-intro') &&
-          soundEnabled
-        ) {
+        if (soundEnabled) {
           unlockRuangHatiAudio();
-          startProgressiveAmbient(
+          const targetMode: VelvetMode =
             phase === 'generating'
               ? 'generating'
-              : phase === 'breathing-intro'
-              ? 'q1'
-              : getQuestionAudioStage(questionStep)
-          );
-        } else if (phase === 'breathing' && soundEnabled) {
-          unlockRuangHatiAudio();
-          startBreathingGuideAudio();
+              : phase === 'breathing'
+              ? 'breathe'
+              : phase === 'result' || phase === 'guided'
+              ? 'prayer'
+              : phase === 'complete'
+              ? 'complete'
+              : 'ambient';
+          velvetAudioEngine.start({
+            mode: targetMode,
+            theme:
+              phase === 'questions' && questionStep === 0 && !hasTouchedMoodSliderRef.current
+                ? 'default'
+                : undefined,
+          });
         }
       }}
       className={`fixed inset-0 z-[80] w-full h-[100dvh] max-h-[100dvh] overflow-hidden overflow-x-hidden select-none ${
@@ -927,7 +940,15 @@ export default function RuangHatiView({
                     direction={direction}
                     isDarkMode={isDarkMode}
                     hasSavedGuide={Boolean(validSavedAnswers)}
-                    onPreviewMood={setPreviewMood}
+                    onPreviewMood={(mood) => {
+                      hasTouchedMoodSliderRef.current = true;
+                      setPreviewMood(mood);
+                      if (soundEnabled) {
+                        unlockRuangHatiAudio();
+                        velvetAudioEngine.setMood(mood);
+                        velvetAudioEngine.start({ mode: 'ambient' });
+                      }
+                    }}
                     onConfirmMood={(mood) => handleSelectChoice('emotion', mood)}
                     onResumeSavedGuide={handleResumeSavedGuide}
                   />
@@ -1738,8 +1759,7 @@ export default function RuangHatiView({
                   onClick={() => {
                     isClosingRef.current = true;
                     clearTimers();
-                    stopBreathingGuideAudio(0.38);
-                    stopProgressiveAmbient(0.38, { includeSfx: true, includeResolving: true });
+                    stopProgressiveAmbient(0.65, { includeSfx: true, includeResolving: true });
                     onClose(activeMood);
                   }}
                   className="mt-5 text-[12.5px] font-semibold transition-opacity hover:opacity-75 cursor-pointer py-1"

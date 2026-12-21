@@ -14,6 +14,19 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.143',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Perombakan Total Mesin Audio VelvetAudioEngine (Hangat, Lush & Sinematik)',
+    category: 'Rilis Utama',
+    changes: [
+      'Membangun ulang seluruh audio engine terpusat (VelvetAudioEngine) dengan rantai master bus empuk: DynamicsCompressor (-14dB, knee 28, ratio 3.5), low-shelf hangat (130Hz +4.5dB), master high-cut (2700Hz), serta fade-in 1.2 detik dan fade-out 0.65 detik bebas klik',
+      'Menghadirkan Dark Velvety Stereo Reverb prosedural berdurasi 4.5 detik (decay 2.7) berfilter low-pass satu kutub gelap untuk ekor suara yang lembut dan melayang',
+      'Memperkaya Velvet Synth Pad 5 suara (gabungan sine + triangle ter-detune halus dengan LFO ±5 cents & panning organik) melalui dua filter low-pass berurutan (24dB/oct), fondasi Warm Sub-Bass (low-pass 140Hz), dan chime pentatonik halus khusus reverb',
+      'Menambahkan sintesis hembusan napas alami stereo (Paul Kellet 7-pole pink noise + filter vokal dual-formant + low-pass 1800Hz) yang aktif khusus di sesi Breathe dan padam halus saat masuk ke layar Sudah Siap maupun rangkaian doa',
+      'Menyelaraskan tema musik secara mulus mengikuti geseran mood Ruang Hati (Cmaj9 netral default, Am9 hangat Sedih, Dm9 grounding Cemas, Cmaj9 damai Tenang, dan Fmaj9 bercahaya Bahagia/Bersyukur) dengan alur nonstop tanpa terputus serta kontrol Mute sinkron di semua halaman'
+    ]
+  },
+  {
     version: '3.142',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Bentuk Awan Berubah Halus Sesuai Mood & Penyempurnaan Lingkaran Napas Bintang Berkilau',

@@ -13,7 +13,7 @@ import {
 import {
   startBreathingGuideAudio,
   setBreathingAudioPhase,
-  stopBreathingGuideAudio,
+  stopBreathingNoiseOnly,
 } from '../../utils/ruangHatiBreathingAudio';
 
 /**
@@ -562,10 +562,11 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
   const sky = useBreathingSkyTheme(mood, isDarkMode);
   const uiTokens = useMemo(() => getMoodUiTokens(mood, isDarkMode), [mood, isDarkMode]);
 
-  // Synchronize reference-matched breathing guide audio with active visibility & mute toggle
+  // Synchronize VelvetAudioEngine Breathe mode with active visibility & mute toggle
+  // Note: full engine stop on mute/exit is owned by parent RuangHatiView so music flows continuously to prayer.
   useEffect(() => {
     if (!isActive || !soundEnabled) {
-      stopBreathingGuideAudio(0.42);
+      stopBreathingNoiseOnly(0.48);
       return;
     }
 
@@ -573,11 +574,11 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
     startBreathingGuideAudio(currentAudioPhase);
 
     return () => {
-      stopBreathingGuideAudio(0.4);
+      stopBreathingNoiseOnly(0.55);
     };
   }, [isActive, soundEnabled]);
 
-  // Push phase cues seamlessly into the breathing guide audio engine
+  // Push phase cues seamlessly into the centralized VelvetAudioEngine
   useEffect(() => {
     if (!isActive || !soundEnabled) return;
     if (isReady) {
@@ -588,7 +589,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
   }, [isActive, soundEnabled, breathPhase, isReady]);
 
   const handleProceedClick = () => {
-    stopBreathingGuideAudio(0.46);
+    stopBreathingNoiseOnly(0.55);
     onProceed();
   };
 
