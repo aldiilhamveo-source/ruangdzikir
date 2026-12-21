@@ -81,11 +81,11 @@ export const RuangHatiQuestionStage: React.FC<RuangHatiQuestionStageProps> = ({
       initial={false}
       exit={
         prefersReducedMotion
-          ? { opacity: 0, transition: { duration: 0.14 } }
+          ? { opacity: 0, transition: { duration: 0.08 } }
           : {
               opacity: 0,
-              y: direction > 0 ? -16 : 14,
-              transition: { duration: 0.24, ease: EXIT_EASE },
+              y: direction > 0 ? -12 : 10,
+              transition: { duration: 0.12, ease: EXIT_EASE },
             }
       }
       className={`flex-1 overflow-y-auto scrollbar-none px-6 sm:px-8 flex flex-col justify-start md:justify-center w-full max-w-2xl mx-auto ${

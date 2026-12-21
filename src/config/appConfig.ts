@@ -14,6 +14,17 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.126',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Transisi Shape Portal UI Langsung & Perbaikan Klik Pertanyaan Pertama',
+    category: 'Perbaikan',
+    changes: [
+      'Mengubah lapisan akhir Shape Transition menjadi portal UI langsung (live CSS clip-path squircle berputar yang menyingkap layar tujuan asli langsung di tengah bentuk kelopak tanpa veil solid gelap dan tanpa jeda layar hitam)',
+      'Menerapkan mekanisme portal langsung tersebut di seluruh perpindahan Ruang Hati (membuka dari Beranda, dari "Merangkai panduan untukmu..." ke panduan doa, masuk mode bacaan terpandu, membuka panduan terakhir, hingga layar penutup)',
+      'Memperbaiki bug klik pada Pertanyaan 1 agar tidak memutar ulang animasi pertanyaan pertama ataupun tertunda, melainkan langsung berpindah mulus ke Pertanyaan 2 saat pilihan diklik'
+    ]
+  },
+  {
     version: '3.125',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Optimasi Transisi Shape Bebas Blank/Black Screen & Pembersihan Ikon',

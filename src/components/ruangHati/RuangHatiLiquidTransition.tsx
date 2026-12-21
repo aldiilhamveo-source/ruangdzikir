@@ -1,49 +1,47 @@
 import React, { useId, useLayoutEffect, useRef } from 'react';
 
 interface RuangHatiLiquidTransitionProps {
-  /** Whether the nested multi-shape morph transition is currently active */
+  /** Whether the nested multi-shape portal transition is currently active */
   active: boolean;
-  /** Optional monotonic trigger ID so repeated or chained transitions always start cleanly */
+  /** Monotonic trigger ID so repeated or chained transitions always start cleanly */
   runId?: number;
   themeColor: 'blue' | 'pink';
   isDarkMode: boolean;
-  /** Positioning/stacking classes for the persistent overlay container */
+  /** Positioning/stacking classes for the persistent 3-shape backdrop overlay */
   positionClass?: string;
-  /** Fired right as the final shape surges across the viewport (audio resolution cue) */
+  /**
+   * Ref to the LIVE pre-rendered destination screen element positioned directly above this overlay.
+   * Shape 4 (rotating plush squircle) directly opens this real destination UI via CSS clip-path
+   * like a physical portal — completely eliminating solid dark veils, pauses, and blank frames.
+   */
+  portalTargetRef?: React.RefObject<HTMLDivElement | null>;
+  /** Fired right as the live destination portal surges wide across the viewport (audio resolution cue) */
   onExpansionClimax?: () => void;
-  /** Fired the moment the final overlay achieves 100% viewport coverage so the destination reveals underneath */
-  onScreenCovered?: () => void;
-  /** Fired after the full-screen overlay has smoothly dissolved away revealing the destination */
+  /** Fired the moment the portal covers 100% of the viewport and the transition finishes cleanly */
   onComplete?: () => void;
 }
 
-interface ShapeTransitionPalette {
+interface PortalShapePalette {
   /** Shape 1 (Expanding Circle) — luminous soft theme glow */
   circleStart: string;
   circleEnd: string;
   /** Shape 2 (Rotating Rounded Diamond) — deep rich contrast theme layer */
   diamondStart: string;
   diamondEnd: string;
-  /** Shape 3 (Rotating 12-Scallop Wavy Seal) — radiant theme accent */
+  /** Shape 3 (Rotating 12-Scallop Wavy Seal) — radiant theme accent framing the live portal */
   scallopStart: string;
   scallopEnd: string;
-  /** Shape 4 (Rotating Soft Squircle -> Full-Screen Reveal Overlay) — seamless theme surface */
-  squircleStart: string;
-  squircleEnd: string;
-  /** Exact matched CSS background for the final dissolving veil */
-  overlayBg: string;
 }
 
 /**
  * Strictly preserves Ruang Dzikir's 4 native theme palettes
  * (Blue Light, Blue Dark, Pink Light, Pink Dark).
- * The reference video defines the exact 4-layer telescoping shape choreography,
- * while all colors adapt harmoniously to the user's active Ruang Dzikir theme.
+ * Shapes 1–3 form the cascading geometric tunnel, while Shape 4 is the LIVE destination UI portal itself.
  */
-function getShapeTransitionPalette(
+function getPortalShapePalette(
   isDarkMode: boolean,
   themeColor: 'blue' | 'pink'
-): ShapeTransitionPalette {
+): PortalShapePalette {
   const isPink = themeColor === 'pink';
 
   if (isDarkMode) {
@@ -55,10 +53,6 @@ function getShapeTransitionPalette(
         diamondEnd: '#14081B',
         scallopStart: '#FA73A0',
         scallopEnd: '#C83770',
-        squircleStart: '#1B0B24',
-        squircleEnd: '#15081B',
-        overlayBg:
-          'linear-gradient(180deg, #130818 0%, #190B21 55%, #1B102B 100%)',
       };
     }
 
@@ -70,10 +64,6 @@ function getShapeTransitionPalette(
       diamondEnd: '#060E23',
       scallopStart: '#62A6FF',
       scallopEnd: '#2B6CE6',
-      squircleStart: '#0B1839',
-      squircleEnd: '#060E23',
-      overlayBg:
-        'linear-gradient(180deg, #060E23 0%, #091532 55%, #0D193D 100%)',
     };
   }
 
@@ -86,10 +76,6 @@ function getShapeTransitionPalette(
       diamondEnd: '#4A1030',
       scallopStart: '#F9A8D4',
       scallopEnd: '#EC4899',
-      squircleStart: '#FDF9FC',
-      squircleEnd: '#F4EEFC',
-      overlayBg:
-        'linear-gradient(180deg, #FDF9FC 0%, #F9F2FA 58%, #F4EEFC 100%)',
     };
   }
 
@@ -101,10 +87,6 @@ function getShapeTransitionPalette(
     diamondEnd: '#0F2454',
     scallopStart: '#93C5FD',
     scallopEnd: '#3B82F6',
-    squircleStart: '#F8FBFF',
-    squircleEnd: '#EEF2FF',
-    overlayBg:
-      'linear-gradient(180deg, #F8FBFF 0%, #F2F7FF 58%, #EEF2FF 100%)',
   };
 }
 
@@ -164,11 +146,13 @@ const SCALLOP_12_PATH = (() => {
 })();
 
 /**
- * Pre-computed unit-100 plush superellipse squircle cushion matching frames 5-8 of reference video.
+ * Pre-computed 44-point unit-100 plush superellipse squircle cushion for the live UI portal clip-path.
+ * High vertex density renders a silky organic cushion curve across iOS Safari, Android Chrome,
+ * and desktop browsers without SVG <clipPath> repaint glitches.
  */
-const SQUIRCLE_CUSHION_PATH = (() => {
-  const count = 40;
-  const exp = 2 / 2.7; // Plush organic rounded-pillow superellipse
+const SQUIRCLE_UNIT_POINTS: Array<{ x: number; y: number }> = (() => {
+  const count = 44;
+  const exp = 2 / 2.7;
   const pts: Array<{ x: number; y: number }> = [];
   for (let i = 0; i < count; i++) {
     const theta = (i / count) * Math.PI * 2;
@@ -179,57 +163,74 @@ const SQUIRCLE_CUSHION_PATH = (() => {
       y: 100 * Math.sign(s) * Math.pow(Math.abs(s), exp),
     });
   }
-  return buildClosedSmoothPath(pts);
+  return pts;
 })();
 
+function buildPortalSquircleClipPath(
+  cx: number,
+  cy: number,
+  scale: number,
+  rotDeg: number
+): string {
+  if (scale <= 0.002) {
+    return `circle(0px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`;
+  }
+  const rad = (rotDeg * Math.PI) / 180;
+  const cosR = Math.cos(rad);
+  const sinR = Math.sin(rad);
+  const coords = new Array<string>(SQUIRCLE_UNIT_POINTS.length);
+  for (let i = 0; i < SQUIRCLE_UNIT_POINTS.length; i++) {
+    const pt = SQUIRCLE_UNIT_POINTS[i];
+    const rx = (pt.x * cosR - pt.y * sinR) * scale + cx;
+    const ry = (pt.x * sinR + pt.y * cosR) * scale + cy;
+    coords[i] = `${rx.toFixed(1)}px ${ry.toFixed(1)}px`;
+  }
+  return `polygon(${coords.join(',')})`;
+}
+
+function applyElementClipPath(el: HTMLDivElement | null, clipValue: string): void {
+  if (!el) return;
+  el.style.clipPath = clipValue;
+  (el.style as CSSStyleDeclaration & { webkitClipPath?: string }).webkitClipPath = clipValue;
+}
+
 /**
- * Persistent, Paint-Synchronized 4-Layer Telescoping Shape Transition for Ruang Hati:
+ * Persistent Live-Portal 4-Layer Telescoping Shape Transition for Ruang Hati:
  * 1. Soft expanding Circle (accent glow)
  * 2. Rotating Rounded Diamond / Squircle-Square (deep theme contrast)
- * 3. Rotating 12-Scallop Wavy Cookie/Flower Circle (radiant theme accent)
- * 4. Rotating Soft Squircle Cushion expanding to full-screen theme overlay -> smooth opacity dissolve
+ * 3. Rotating 12-Scallop Wavy Cookie/Flower Seal (radiant theme accent)
+ * 4. LIVE DESTINATION UI PORTAL — Rotating Plush Squircle clip-path directly revealing
+ *    the pre-rendered destination screen inside the shape as it expands across the viewport!
  *
- * Key guarantees:
- * - Always mounted (never destroyed/recreated between transitions) for zero initialization delay.
- * - Uses useLayoutEffect so frame 0 renders synchronously before first paint.
- * - Holds the 100% opaque theme veil across 3 post-commit paint frames after onScreenCovered()
- *   so the pre-rendered destination is 100% painted on GPU before the veil begins dissolving
- *   (mathematically eliminating white screens, black screens, and blank frames).
- * - Uses React useId() for SVG gradient IDs so multiple overlays never collide.
+ * Zero solid dark screen, zero dissolving veil pause, zero blank frames.
  */
 export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps> = ({
   active,
   runId = 0,
   themeColor,
   isDarkMode,
-  positionClass = 'absolute inset-0 z-40',
+  positionClass = 'absolute inset-0 z-30',
+  portalTargetRef,
   onExpansionClimax,
-  onScreenCovered,
   onComplete,
 }) => {
   const uid = useId().replace(/:/g, '');
   const grad1Id = `${uid}-rhShape1Grad`;
   const grad2Id = `${uid}-rhShape2Grad`;
   const grad3Id = `${uid}-rhShape3Grad`;
-  const grad4Id = `${uid}-rhShape4Grad`;
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const layer1Ref = useRef<SVGGElement | null>(null);
   const layer2Ref = useRef<SVGGElement | null>(null);
   const layer3Ref = useRef<SVGGElement | null>(null);
-  const layer4Ref = useRef<SVGGElement | null>(null);
-  const veilRef = useRef<HTMLDivElement | null>(null);
 
   const climaxCbRef = useRef(onExpansionClimax);
-  const coveredCbRef = useRef(onScreenCovered);
   const completeCbRef = useRef(onComplete);
-
   climaxCbRef.current = onExpansionClimax;
-  coveredCbRef.current = onScreenCovered;
   completeCbRef.current = onComplete;
 
-  const palette = getShapeTransitionPalette(isDarkMode, themeColor);
+  const palette = getPortalShapePalette(isDarkMode, themeColor);
 
   useLayoutEffect(() => {
     const containerEl = containerRef.current;
@@ -237,28 +238,25 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
     const g1 = layer1Ref.current;
     const g2 = layer2Ref.current;
     const g3 = layer3Ref.current;
-    const g4 = layer4Ref.current;
-    const veilEl = veilRef.current;
 
-    if (!containerEl || !svgEl || !g1 || !g2 || !g3 || !g4 || !veilEl) return;
+    if (!containerEl || !svgEl || !g1 || !g2 || !g3) return;
 
-    const resetToIdle = () => {
+    const resetOverlayToIdle = () => {
       containerEl.style.visibility = 'hidden';
       containerEl.style.opacity = '0';
       containerEl.style.pointerEvents = 'none';
-      veilEl.style.opacity = '0';
       svgEl.style.opacity = '0';
       g1.setAttribute('opacity', '0');
       g2.setAttribute('opacity', '0');
       g3.setAttribute('opacity', '0');
-      g4.setAttribute('opacity', '0');
     };
 
     if (!active) {
-      resetToIdle();
+      resetOverlayToIdle();
       return;
     }
 
+    const portalEl = portalTargetRef?.current ?? null;
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia &&
@@ -266,24 +264,68 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
 
     let rafId: number | null = null;
     let climaxFired = false;
-    let coveredFired = false;
     let completed = false;
-    let postCoverFrames = 0;
-    let dissolveStartAt: number | null = null;
 
     const vw = Math.max(320, window.innerWidth || 390);
     const vh = Math.max(480, window.innerHeight || 844);
     const cx = vw * 0.5;
     const cy = vh * 0.5;
-    // Scale needed for a radius-100 unit shape to clear all 4 viewport corners with margin
+    // Scale needed for a radius-100 unit shape to clear all 4 viewport corners with generous margin
     const coverScale = (Math.hypot(vw, vh) * 0.56) / 100;
 
-    // Synchronously prepare visible overlay BEFORE browser paints
+    if (prefersReducedMotion) {
+      resetOverlayToIdle();
+      if (portalEl) {
+        applyElementClipPath(portalEl, '');
+        portalEl.style.opacity = '0';
+      }
+
+      const startedAt = performance.now();
+      const durationMs = 280;
+
+      const tickReduced = (now: number) => {
+        const p = clamp01((now - startedAt) / durationMs);
+        if (portalEl) {
+          portalEl.style.opacity = easeOutCubic(p).toFixed(3);
+        }
+        if (p >= 0.5 && !climaxFired) {
+          climaxFired = true;
+          climaxCbRef.current?.();
+        }
+        if (p < 1) {
+          rafId = window.requestAnimationFrame(tickReduced);
+        } else if (!completed) {
+          completed = true;
+          if (portalEl) {
+            portalEl.style.opacity = '1';
+            applyElementClipPath(portalEl, '');
+          }
+          completeCbRef.current?.();
+        }
+      };
+
+      rafId = window.requestAnimationFrame(tickReduced);
+      return () => {
+        if (rafId !== null) window.cancelAnimationFrame(rafId);
+        if (portalEl) {
+          portalEl.style.opacity = '';
+          applyElementClipPath(portalEl, '');
+        }
+        resetOverlayToIdle();
+      };
+    }
+
+    // Synchronously prepare visible 3-shape tunnel + closed center portal BEFORE browser paints
     svgEl.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
     containerEl.style.visibility = 'visible';
     containerEl.style.opacity = '1';
     containerEl.style.pointerEvents = 'auto';
-    veilEl.style.opacity = '0';
+    svgEl.style.opacity = '1';
+
+    if (portalEl) {
+      portalEl.style.opacity = '1';
+      applyElementClipPath(portalEl, `circle(0px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`);
+    }
 
     const setGroupTransform = (
       g: SVGGElement,
@@ -303,71 +345,10 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
       );
     };
 
-    if (prefersReducedMotion) {
-      const startedAt = performance.now();
-      const fadeInMs = 220;
-      const fadeOutMs = 300;
-      svgEl.style.opacity = '0';
+    // Total seamless portal choreography (~1.52s) — ends with the live destination UI ALREADY 100% open!
+    const totalDurationMs = 1520;
 
-      const tickReduced = (now: number) => {
-        if (dissolveStartAt === null) {
-          const elapsed = now - startedAt;
-          if (elapsed < fadeInMs) {
-            const p = clamp01(elapsed / fadeInMs);
-            veilEl.style.opacity = p.toFixed(3);
-            if (p >= 0.65 && !climaxFired) {
-              climaxFired = true;
-              climaxCbRef.current?.();
-            }
-          } else {
-            veilEl.style.opacity = '1';
-            if (!climaxFired) {
-              climaxFired = true;
-              climaxCbRef.current?.();
-            }
-            if (!coveredFired) {
-              coveredFired = true;
-              coveredCbRef.current?.();
-              postCoverFrames = 0;
-            } else {
-              postCoverFrames += 1;
-              // Hold full opaque veil for 3 paint frames so destination commits & paints cleanly
-              if (postCoverFrames >= 3) {
-                dissolveStartAt = now;
-              }
-            }
-          }
-          rafId = window.requestAnimationFrame(tickReduced);
-          return;
-        }
-
-        const dissolve = clamp01((now - dissolveStartAt) / fadeOutMs);
-        veilEl.style.opacity = (1 - easeOutCubic(dissolve)).toFixed(3);
-        if (dissolve >= 0.45) {
-          containerEl.style.pointerEvents = 'none';
-        }
-
-        if (dissolve < 1) {
-          rafId = window.requestAnimationFrame(tickReduced);
-        } else if (!completed) {
-          completed = true;
-          resetToIdle();
-          completeCbRef.current?.();
-        }
-      };
-
-      rafId = window.requestAnimationFrame(tickReduced);
-      return () => {
-        if (rafId !== null) window.cancelAnimationFrame(rafId);
-        resetToIdle();
-      };
-    }
-
-    // Reference-video-matched 1.68s telescoping 4-shape cascade + paint-synced commit + 0.62s smooth dissolve
-    const cascadeDurationMs = 1680;
-    const dissolveDurationMs = 620;
-
-    const renderCascadeAt = (t: number) => {
+    const renderFrameAt = (t: number) => {
       // -----------------------------------------------------------------
       // SHAPE 1: Soft Circle expanding smoothly from center (t: 0.00 -> 0.42)
       // -----------------------------------------------------------------
@@ -386,89 +367,71 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
       setGroupTransform(g2, s2, r2, o2);
 
       // -----------------------------------------------------------------
-      // SHAPE 3: Rotating 12-Scallop Wavy Cookie/Flower (t: 0.25 -> 0.78)
+      // SHAPE 3: Rotating 12-Scallop Wavy Cookie/Flower (t: 0.24 -> 0.78)
       // -----------------------------------------------------------------
-      const p3 = clamp01((t - 0.25) / 0.53);
+      const p3 = clamp01((t - 0.24) / 0.54);
       const s3 = p3 > 0 ? easeInOutQuart(p3) * coverScale * 1.26 : 0;
       const r3 = -10 + easeInOutCubic(p3) * 34;
       const o3 = clamp01(p3 / 0.10);
       setGroupTransform(g3, s3, r3, o3);
 
       // -----------------------------------------------------------------
-      // SHAPE 4: Rotating Plush Squircle Cushion -> Full-Screen Cover (t: 0.46 -> 0.98)
+      // SHAPE 4: LIVE DESTINATION UI PORTAL (Rotating Plush Squircle, t: 0.43 -> 1.00)
+      // Directly clips and expands the REAL destination screen inside the 12-scallop seal!
       // -----------------------------------------------------------------
-      const p4 = clamp01((t - 0.46) / 0.52);
-      const s4 = p4 > 0 ? easeInOutQuart(p4) * coverScale * 1.36 : 0;
-      const r4 = 24 - easeInOutCubic(p4) * 30;
-      const o4 = clamp01(p4 / 0.10);
-      setGroupTransform(g4, s4, r4, o4);
-
-      // Seamless lock-in to the full-screen theme veil as Shape 4 clears all 4 corners
-      const veilAlpha = clamp01((t - 0.88) / 0.11);
-      veilEl.style.opacity = veilAlpha.toFixed(3);
+      const currentPortalEl = portalTargetRef?.current ?? portalEl;
+      if (currentPortalEl) {
+        const p4 = clamp01((t - 0.43) / 0.57);
+        if (p4 <= 0) {
+          applyElementClipPath(
+            currentPortalEl,
+            `circle(0px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`
+          );
+        } else if (p4 >= 0.995) {
+          // Already exceeds all 4 viewport corners with margin — clear clip seamlessly
+          applyElementClipPath(currentPortalEl, '');
+        } else {
+          const s4 = easeInOutQuart(p4) * coverScale * 1.42;
+          const r4 = 24 - easeInOutCubic(p4) * 30;
+          applyElementClipPath(
+            currentPortalEl,
+            buildPortalSquircleClipPath(cx, cy, s4, r4)
+          );
+        }
+      }
     };
 
     // Paint initial center circle IMMEDIATELY inside useLayoutEffect (zero frame-0 delay)
-    svgEl.style.opacity = '1';
-    renderCascadeAt(0.012);
+    renderFrameAt(0.015);
 
     const startedAt = performance.now();
 
     const tick = (now: number) => {
-      if (dissolveStartAt === null) {
-        const elapsed = now - startedAt;
+      const elapsed = now - startedAt;
+      const t = clamp01(elapsed / totalDurationMs);
 
-        if (elapsed < cascadeDurationMs) {
-          const t = clamp01(elapsed / cascadeDurationMs);
-          renderCascadeAt(t);
+      renderFrameAt(t);
 
-          // Trigger warm audio bass resolution right as final shape surges across the viewport
-          if (t >= 0.76 && !climaxFired) {
-            climaxFired = true;
-            climaxCbRef.current?.();
-          }
-        } else {
-          // 100% opaque theme veil locked over viewport before swapping & painting destination
-          veilEl.style.opacity = '1';
-          svgEl.style.opacity = '0';
-
-          if (!climaxFired) {
-            climaxFired = true;
-            climaxCbRef.current?.();
-          }
-
-          if (!coveredFired) {
-            coveredFired = true;
-            coveredCbRef.current?.();
-            postCoverFrames = 0;
-          } else {
-            postCoverFrames += 1;
-            // Wait 3 full animation frames AFTER onScreenCovered() so React commits & GPU paints destination
-            if (postCoverFrames >= 3) {
-              dissolveStartAt = now;
-            }
-          }
-        }
-
-        rafId = window.requestAnimationFrame(tick);
-        return;
+      // Trigger audio resolution right as the live destination portal surges wide
+      if (t >= 0.72 && !climaxFired) {
+        climaxFired = true;
+        climaxCbRef.current?.();
       }
 
-      // Smooth full-screen theme veil dissolve revealing the 100% painted destination underneath
-      svgEl.style.opacity = '0';
-      const dissolveP = clamp01((now - dissolveStartAt) / dissolveDurationMs);
-      veilEl.style.opacity = (1 - easeOutCubic(dissolveP)).toFixed(3);
-
-      // Release pointer capture smoothly once destination is clearly visible
-      if (dissolveP >= 0.45) {
+      // Release backdrop pointer capture once the portal has opened wide
+      if (t >= 0.92) {
         containerEl.style.pointerEvents = 'none';
       }
 
-      if (dissolveP < 1) {
+      if (t < 1) {
         rafId = window.requestAnimationFrame(tick);
       } else if (!completed) {
         completed = true;
-        resetToIdle();
+        const currentPortalEl = portalTargetRef?.current ?? portalEl;
+        if (currentPortalEl) {
+          applyElementClipPath(currentPortalEl, '');
+        }
+        resetOverlayToIdle();
         completeCbRef.current?.();
       }
     };
@@ -477,9 +440,13 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
 
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
-      resetToIdle();
+      const currentPortalEl = portalTargetRef?.current ?? portalEl;
+      if (currentPortalEl) {
+        applyElementClipPath(currentPortalEl, '');
+      }
+      resetOverlayToIdle();
     };
-  }, [active, runId]);
+  }, [active, runId, portalTargetRef]);
 
   return (
     <div
@@ -495,20 +462,7 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
         transform: 'translate3d(0, 0, 0)',
       }}
     >
-      {/* Seamless full-screen theme overlay (locks coverage at peak, dissolves smoothly to reveal destination) */}
-      <div
-        ref={veilRef}
-        className="absolute inset-0"
-        style={{
-          background: palette.overlayBg,
-          opacity: 0,
-          willChange: 'opacity',
-          WebkitBackfaceVisibility: 'hidden',
-          backfaceVisibility: 'hidden',
-        }}
-      />
-
-      {/* 4-Layer Nested Telescoping Vector Shapes (Circle -> Rounded Diamond -> 12-Scallop Seal -> Soft Squircle) */}
+      {/* 3-Layer Nested Telescoping Vector Tunnel (Circle -> Rounded Diamond -> 12-Scallop Seal) */}
       <svg
         ref={svgRef}
         className="absolute inset-0 w-full h-full block"
@@ -535,11 +489,6 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
             <stop offset="0%" stopColor={palette.scallopStart} />
             <stop offset="100%" stopColor={palette.scallopEnd} />
           </linearGradient>
-
-          <linearGradient id={grad4Id} x1="20%" y1="0%" x2="80%" y2="100%">
-            <stop offset="0%" stopColor={palette.squircleStart} />
-            <stop offset="100%" stopColor={palette.squircleEnd} />
-          </linearGradient>
         </defs>
 
         {/* Layer 1: Expanding Soft Circle */}
@@ -560,14 +509,9 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
           />
         </g>
 
-        {/* Layer 3: Rotating 12-Scallop Wavy Cookie/Flower Seal */}
+        {/* Layer 3: Rotating 12-Scallop Wavy Cookie/Flower Seal framing the Live UI Portal */}
         <g ref={layer3Ref} opacity="0">
           <path d={SCALLOP_12_PATH} fill={`url(#${grad3Id})`} />
-        </g>
-
-        {/* Layer 4: Rotating Soft Squircle Cushion expanding to full-screen cover */}
-        <g ref={layer4Ref} opacity="0">
-          <path d={SQUIRCLE_CUSHION_PATH} fill={`url(#${grad4Id})`} />
         </g>
       </svg>
     </div>

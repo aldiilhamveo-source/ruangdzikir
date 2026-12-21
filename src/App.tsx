@@ -48,6 +48,7 @@ export default function App() {
   const [ruangHatiStage, setRuangHatiStage] = useState<'closed' | 'entering' | 'open'>('closed');
   const [ruangHatiTransitionActive, setRuangHatiTransitionActive] = useState<boolean>(false);
   const [ruangHatiTransitionRunId, setRuangHatiTransitionRunId] = useState<number>(0);
+  const ruangHatiPortalRef = useRef<HTMLDivElement | null>(null);
   const ruangHatiStageRef = useRef(ruangHatiStage);
   ruangHatiStageRef.current = ruangHatiStage;
 
@@ -728,31 +729,31 @@ export default function App() {
           />
         </nav>
       )}
-      {/* Pre-rendered Ruang Hati full-screen experience layer (never flashes or unmounts HomeView prematurely) */}
-      {isRuangHatiMounted && (
-        <RuangHatiView
-          onClose={handleCloseRuangHati}
-          themeColor={themeColor}
-          isDarkMode={isDarkMode}
-          isVisible={isRuangHatiVisible}
-          enteredViaShapeTransition={ruangHatiTransitionRunId > 0}
-        />
-      )}
-
-      {/* Persistent App-Level Shape Transition Overlay for seamless entry into Ruang Hati */}
+      {/* Persistent App-Level 3-Shape Portal Tunnel (sits right behind the live RuangHatiView portal) */}
       <RuangHatiLiquidTransition
         active={ruangHatiTransitionActive}
         runId={ruangHatiTransitionRunId}
         themeColor={themeColor}
         isDarkMode={isDarkMode}
-        positionClass="fixed inset-0 z-[95]"
-        onScreenCovered={() => {
-          setRuangHatiStage('open');
-        }}
+        positionClass="fixed inset-0 z-[75]"
+        portalTargetRef={ruangHatiPortalRef}
         onComplete={() => {
+          setRuangHatiStage('open');
           setRuangHatiTransitionActive(false);
         }}
       />
+
+      {/* Live Pre-Rendered Ruang Hati Portal Layer (opens directly inside Shape 4 over HomeView) */}
+      {isRuangHatiMounted && (
+        <RuangHatiView
+          onClose={handleCloseRuangHati}
+          themeColor={themeColor}
+          isDarkMode={isDarkMode}
+          portalContainerRef={ruangHatiPortalRef}
+          isPortalEntering={ruangHatiStage === 'entering'}
+          enteredViaShapeTransition={ruangHatiTransitionRunId > 0}
+        />
+      )}
     </div>
     </MotionConfig>
   );
