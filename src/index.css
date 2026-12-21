@@ -2064,45 +2064,45 @@ button, select, a, div {
 
 @keyframes rhSkyCloudDriftSlow {
   0%, 100% {
-    transform: translate3d(-8px, 0px, 0);
+    transform: translate3d(-12px, 0px, 0);
   }
   50% {
-    transform: translate3d(14px, -3px, 0);
+    transform: translate3d(18px, -2px, 0);
   }
 }
 
 @keyframes rhSkyCloudDriftAlt {
   0%, 100% {
-    transform: translate3d(10px, 0px, 0);
+    transform: translate3d(14px, 0px, 0);
   }
   50% {
-    transform: translate3d(-12px, 3px, 0);
+    transform: translate3d(-16px, 2px, 0);
   }
 }
 
 @keyframes rhStarTwinkle {
   0%, 100% {
-    opacity: 0.32;
-    transform: translate3d(0, 0, 0) scale(0.76);
+    opacity: 0.42;
+    transform: translate3d(0, 0, 0) scale(0.84);
   }
   50% {
-    opacity: 0.96;
-    transform: translate3d(0, 0, 0) scale(1.08);
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1.06);
   }
 }
 
 .rh-sky-cloud-slow {
-  animation: rhSkyCloudDriftSlow 11s ease-in-out infinite;
+  animation: rhSkyCloudDriftSlow 24s ease-in-out infinite;
   will-change: transform;
 }
 
 .rh-sky-cloud-alt {
-  animation: rhSkyCloudDriftAlt 13.5s ease-in-out -3s infinite;
+  animation: rhSkyCloudDriftAlt 28s ease-in-out -7s infinite;
   will-change: transform;
 }
 
 .rh-star-twinkle {
-  animation: rhStarTwinkle 3.8s ease-in-out infinite;
+  animation: rhStarTwinkle 6.8s ease-in-out infinite;
   will-change: transform, opacity;
 }
 

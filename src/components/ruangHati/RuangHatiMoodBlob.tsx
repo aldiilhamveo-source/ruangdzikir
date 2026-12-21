@@ -9,6 +9,26 @@ export interface MoodCloudPalette {
   lower: RGB;
 }
 
+export interface CloudShapeSpec {
+  /** Left puff offset (px) & scale multiplier */
+  leftX: number;
+  leftY: number;
+  leftScale: number;
+  /** Right puff offset (px) & scale multiplier */
+  rightX: number;
+  rightY: number;
+  rightScale: number;
+  /** Upper crown puff offset (px) & scale multiplier */
+  topX: number;
+  topY: number;
+  topScale: number;
+  /** Core cloud silhouette stretch */
+  coreScaleX: number;
+  coreScaleY: number;
+  /** Optional subtle lower drooping belly shift (px, +down / -up) */
+  coreOffsetY: number;
+}
+
 export interface MoodVisualSpec {
   id: EmotionId;
   label: string;
@@ -27,6 +47,8 @@ export interface MoodVisualSpec {
   scaleX: number;
   scaleY: number;
   blobTilt: number;
+  /** Distinct cloud silhouette morphing parameters for this mood */
+  cloudShape: CloudShapeSpec;
   /** Face placement & tilt in 200x200 viewBox */
   faceOffsetX: number;
   faceOffsetY: number;
@@ -62,6 +84,20 @@ export const MOOD_SLIDER_SPECS: ReadonlyArray<MoodVisualSpec> = [
     scaleX: 1.05,
     scaleY: 0.95,
     blobTilt: -4,
+    cloudShape: {
+      leftX: -14,
+      leftY: 18,
+      leftScale: 1.06,
+      rightX: 14,
+      rightY: 18,
+      rightScale: 1.06,
+      topX: 0,
+      topY: 12,
+      topScale: 0.86,
+      coreScaleX: 1.12,
+      coreScaleY: 0.86,
+      coreOffsetY: 10,
+    },
     faceOffsetX: 2,
     faceOffsetY: 6,
     faceTilt: -5,
@@ -86,6 +122,20 @@ export const MOOD_SLIDER_SPECS: ReadonlyArray<MoodVisualSpec> = [
     scaleX: 1.02,
     scaleY: 0.97,
     blobTilt: -1,
+    cloudShape: {
+      leftX: -18,
+      leftY: 4,
+      leftScale: 0.82,
+      rightX: 18,
+      rightY: 4,
+      rightScale: 0.82,
+      topX: 0,
+      topY: 6,
+      topScale: 0.78,
+      coreScaleX: 1.1,
+      coreScaleY: 0.84,
+      coreOffsetY: 4,
+    },
     faceOffsetX: 0,
     faceOffsetY: 3,
     faceTilt: 0,
@@ -110,6 +160,20 @@ export const MOOD_SLIDER_SPECS: ReadonlyArray<MoodVisualSpec> = [
     scaleX: 0.97,
     scaleY: 1.02,
     blobTilt: -5,
+    cloudShape: {
+      leftX: -5,
+      leftY: 6,
+      leftScale: 0.92,
+      rightX: 14,
+      rightY: 12,
+      rightScale: 0.72,
+      topX: -8,
+      topY: -2,
+      topScale: 0.88,
+      coreScaleX: 0.92,
+      coreScaleY: 0.96,
+      coreOffsetY: 4,
+    },
     faceOffsetX: -3,
     faceOffsetY: 5,
     faceTilt: -4,
@@ -134,6 +198,20 @@ export const MOOD_SLIDER_SPECS: ReadonlyArray<MoodVisualSpec> = [
     scaleX: 0.95,
     scaleY: 1.04,
     blobTilt: 3,
+    cloudShape: {
+      leftX: 0,
+      leftY: -8,
+      leftScale: 0.92,
+      rightX: 0,
+      rightY: -6,
+      rightScale: 0.92,
+      topX: 0,
+      topY: -18,
+      topScale: 1.06,
+      coreScaleX: 0.9,
+      coreScaleY: 1.1,
+      coreOffsetY: -6,
+    },
     faceOffsetX: 2,
     faceOffsetY: 1,
     faceTilt: 2,
@@ -158,6 +236,20 @@ export const MOOD_SLIDER_SPECS: ReadonlyArray<MoodVisualSpec> = [
     scaleX: 1.03,
     scaleY: 0.97,
     blobTilt: 4,
+    cloudShape: {
+      leftX: -12,
+      leftY: 12,
+      leftScale: 1.05,
+      rightX: 12,
+      rightY: -12,
+      rightScale: 0.95,
+      topX: -12,
+      topY: -12,
+      topScale: 0.94,
+      coreScaleX: 1.03,
+      coreScaleY: 0.96,
+      coreOffsetY: 0,
+    },
     faceOffsetX: 3,
     faceOffsetY: 1,
     faceTilt: 3,
@@ -182,6 +274,20 @@ export const MOOD_SLIDER_SPECS: ReadonlyArray<MoodVisualSpec> = [
     scaleX: 1.06,
     scaleY: 0.93,
     blobTilt: -3,
+    cloudShape: {
+      leftX: -18,
+      leftY: 15,
+      leftScale: 1.08,
+      rightX: 18,
+      rightY: 15,
+      rightScale: 1.08,
+      topX: 0,
+      topY: 6,
+      topScale: 0.88,
+      coreScaleX: 1.15,
+      coreScaleY: 0.82,
+      coreOffsetY: 9,
+    },
     faceOffsetX: 1,
     faceOffsetY: 5,
     faceTilt: -3,
@@ -206,6 +312,20 @@ export const MOOD_SLIDER_SPECS: ReadonlyArray<MoodVisualSpec> = [
     scaleX: 1.02,
     scaleY: 0.99,
     blobTilt: -2,
+    cloudShape: {
+      leftX: -4,
+      leftY: 0,
+      leftScale: 0.98,
+      rightX: 4,
+      rightY: 0,
+      rightScale: 0.98,
+      topX: 0,
+      topY: -6,
+      topScale: 1.02,
+      coreScaleX: 1.0,
+      coreScaleY: 1.0,
+      coreOffsetY: 0,
+    },
     faceOffsetX: 2,
     faceOffsetY: 2,
     faceTilt: -2,
@@ -230,6 +350,20 @@ export const MOOD_SLIDER_SPECS: ReadonlyArray<MoodVisualSpec> = [
     scaleX: 0.98,
     scaleY: 1.03,
     blobTilt: 4,
+    cloudShape: {
+      leftX: -6,
+      leftY: -10,
+      leftScale: 0.94,
+      rightX: 6,
+      rightY: -10,
+      rightScale: 0.96,
+      topX: 2,
+      topY: -16,
+      topScale: 1.12,
+      coreScaleX: 0.95,
+      coreScaleY: 1.08,
+      coreOffsetY: -6,
+    },
     faceOffsetX: 3,
     faceOffsetY: -1,
     faceTilt: 3,
@@ -254,6 +388,20 @@ export const MOOD_SLIDER_SPECS: ReadonlyArray<MoodVisualSpec> = [
     scaleX: 1.02,
     scaleY: 1.0,
     blobTilt: -6,
+    cloudShape: {
+      leftX: -10,
+      leftY: -8,
+      leftScale: 1.12,
+      rightX: 10,
+      rightY: -6,
+      rightScale: 1.12,
+      topX: -2,
+      topY: -14,
+      topScale: 1.14,
+      coreScaleX: 1.05,
+      coreScaleY: 1.04,
+      coreOffsetY: -4,
+    },
     faceOffsetX: 5,
     faceOffsetY: -4,
     faceTilt: -7,
@@ -278,6 +426,20 @@ export const MOOD_SLIDER_SPECS: ReadonlyArray<MoodVisualSpec> = [
     scaleX: 1.03,
     scaleY: 1.0,
     blobTilt: -4,
+    cloudShape: {
+      leftX: -13,
+      leftY: -4,
+      leftScale: 1.1,
+      rightX: 13,
+      rightY: -4,
+      rightScale: 1.1,
+      topX: 0,
+      topY: -10,
+      topScale: 1.1,
+      coreScaleX: 1.08,
+      coreScaleY: 1.0,
+      coreOffsetY: -2,
+    },
     faceOffsetX: 4,
     faceOffsetY: -3,
     faceTilt: -4,
@@ -530,13 +692,47 @@ interface BlurredCloudBodyProps {
   blobTilt: number;
   scaleX: number;
   scaleY: number;
+  cloudShape?: CloudShapeSpec;
   lively?: boolean;
+}
+
+const DEFAULT_CLOUD_SHAPE: CloudShapeSpec = {
+  leftX: 0,
+  leftY: 0,
+  leftScale: 1,
+  rightX: 0,
+  rightY: 0,
+  rightScale: 1,
+  topX: 0,
+  topY: 0,
+  topScale: 1,
+  coreScaleX: 1,
+  coreScaleY: 1,
+  coreOffsetY: 0,
+};
+
+function lerpCloudShape(a: CloudShapeSpec, b: CloudShapeSpec, t: number): CloudShapeSpec {
+  return {
+    leftX: lerp(a.leftX, b.leftX, t),
+    leftY: lerp(a.leftY, b.leftY, t),
+    leftScale: lerp(a.leftScale, b.leftScale, t),
+    rightX: lerp(a.rightX, b.rightX, t),
+    rightY: lerp(a.rightY, b.rightY, t),
+    rightScale: lerp(a.rightScale, b.rightScale, t),
+    topX: lerp(a.topX, b.topX, t),
+    topY: lerp(a.topY, b.topY, t),
+    topScale: lerp(a.topScale, b.topScale, t),
+    coreScaleX: lerp(a.coreScaleX, b.coreScaleX, t),
+    coreScaleY: lerp(a.coreScaleY, b.coreScaleY, t),
+    coreOffsetY: lerp(a.coreOffsetY, b.coreOffsetY, t),
+  };
 }
 
 /**
  * Multi-puff feathered blurred cloud silhouette built purely with layered Gaussian radial gradients
  * (ZERO CSS filter: blur(), 100% GPU compositor smooth & flicker-free on iOS and Android).
- * Every gradient stays strictly inside [4%, 96%] of its box so ZERO square edge can ever appear.
+ * Each puff wraps its autonomous CSS drift inside a morph-driven outer layer so mood shape morphing
+ * and organic puff floating compose cleanly with zero transform collision.
  */
 const BlurredCloudBody: React.FC<BlurredCloudBodyProps> = ({
   crown,
@@ -546,6 +742,7 @@ const BlurredCloudBody: React.FC<BlurredCloudBodyProps> = ({
   blobTilt,
   scaleX,
   scaleY,
+  cloudShape = DEFAULT_CLOUD_SHAPE,
   lively = false,
 }) => {
   const leftPuffCore = lerpRgb(mid, crown, 0.28);
@@ -583,45 +780,88 @@ const BlurredCloudBody: React.FC<BlurredCloudBodyProps> = ({
         transform: `translate3d(0, 0, 0) rotate(${blobTilt.toFixed(2)}deg) scale(${scaleX.toFixed(
           3
         )}, ${scaleY.toFixed(3)})`,
+        willChange: 'transform',
         WebkitBackfaceVisibility: 'hidden',
         backfaceVisibility: 'hidden',
       }}
     >
-      {/* Upper-left diagonally angled blurred cloud puff (tucked closer, organic asymmetric lift) */}
+      {/* Upper-left morphing puff wrapper + independent drifting inner puff */}
       <div
-        className={`absolute -left-[4%] top-[6%] w-[58%] h-[58%] rh-cloud-puff-left${livelyCls}`}
+        className="absolute -left-[4%] top-[6%] w-[58%] h-[58%]"
         style={{
-          backgroundImage: leftPuffBg,
+          transform: `translate3d(${cloudShape.leftX.toFixed(2)}px, ${cloudShape.leftY.toFixed(
+            2
+          )}px, 0) scale(${cloudShape.leftScale.toFixed(3)})`,
+          willChange: 'transform',
           WebkitBackfaceVisibility: 'hidden',
           backfaceVisibility: 'hidden',
         }}
-      />
+      >
+        <div
+          className={`w-full h-full rh-cloud-puff-left${livelyCls}`}
+          style={{
+            backgroundImage: leftPuffBg,
+            WebkitBackfaceVisibility: 'hidden',
+            backfaceVisibility: 'hidden',
+          }}
+        />
+      </div>
 
-      {/* Right diagonally staggered blurred cloud puff (soft balance without wide horizontal stretch) */}
+      {/* Right morphing puff wrapper + independent drifting inner puff */}
       <div
-        className={`absolute -right-[5%] top-[16%] w-[60%] h-[58%] rh-cloud-puff-right${livelyCls}`}
+        className="absolute -right-[5%] top-[16%] w-[60%] h-[58%]"
         style={{
-          backgroundImage: rightPuffBg,
+          transform: `translate3d(${cloudShape.rightX.toFixed(2)}px, ${cloudShape.rightY.toFixed(
+            2
+          )}px, 0) scale(${cloudShape.rightScale.toFixed(3)})`,
+          willChange: 'transform',
           WebkitBackfaceVisibility: 'hidden',
           backfaceVisibility: 'hidden',
         }}
-      />
+      >
+        <div
+          className={`w-full h-full rh-cloud-puff-right${livelyCls}`}
+          style={{
+            backgroundImage: rightPuffBg,
+            WebkitBackfaceVisibility: 'hidden',
+            backfaceVisibility: 'hidden',
+          }}
+        />
+      </div>
 
-      {/* Upper crown independent blurred cloud puff */}
+      {/* Upper crown morphing puff wrapper + independent drifting inner puff */}
       <div
-        className={`absolute left-[21%] -top-[10%] w-[58%] h-[56%] rh-cloud-puff-top${livelyCls}`}
+        className="absolute left-[21%] -top-[10%] w-[58%] h-[56%]"
         style={{
-          backgroundImage: topPuffBg,
+          transform: `translate3d(${cloudShape.topX.toFixed(2)}px, ${cloudShape.topY.toFixed(
+            2
+          )}px, 0) scale(${cloudShape.topScale.toFixed(3)})`,
+          willChange: 'transform',
           WebkitBackfaceVisibility: 'hidden',
           backfaceVisibility: 'hidden',
         }}
-      />
+      >
+        <div
+          className={`w-full h-full rh-cloud-puff-top${livelyCls}`}
+          style={{
+            backgroundImage: topPuffBg,
+            WebkitBackfaceVisibility: 'hidden',
+            backfaceVisibility: 'hidden',
+          }}
+        />
+      </div>
 
-      {/* Core fluffy central cloud body */}
+      {/* Core fluffy central cloud body morphing proportions & belly lift smoothly per mood */}
       <div
         className="absolute inset-0"
         style={{
           backgroundImage: centerCloudBg,
+          transform: `translate3d(0, ${cloudShape.coreOffsetY.toFixed(
+            2
+          )}px, 0) scale(${cloudShape.coreScaleX.toFixed(3)}, ${cloudShape.coreScaleY.toFixed(
+            3
+          )})`,
+          willChange: 'transform',
           WebkitBackfaceVisibility: 'hidden',
           backfaceVisibility: 'hidden',
         }}
@@ -679,9 +919,17 @@ export const RuangHatiMoodBlob: React.FC<RuangHatiMoodBlobProps> = ({
 
   // Subtle squash-and-stretch responsive to horizontal dragging
   const dragTilt = Math.max(-6, Math.min(6, dragVelocity * 4.5));
-  const scaleX = lerp(A.scaleX, B.scaleX, t) + Math.min(0.035, Math.abs(dragVelocity) * 0.025);
-  const scaleY = lerp(A.scaleY, B.scaleY, t) - Math.min(0.025, Math.abs(dragVelocity) * 0.018);
+  const scaleX = lerp(A.scaleX, B.scaleX, t) + Math.min(0.045, Math.abs(dragVelocity) * 0.032);
+  const scaleY = lerp(A.scaleY, B.scaleY, t) - Math.min(0.032, Math.abs(dragVelocity) * 0.022);
   const blobTilt = lerp(A.blobTilt, B.blobTilt, t) + dragTilt * 0.45;
+  const morphedShape = lerpCloudShape(A.cloudShape, B.cloudShape, t);
+  const cloudShape: CloudShapeSpec = {
+    ...morphedShape,
+    // Gentle inertial drag sway on side & crown puffs while sliding between moods
+    leftX: morphedShape.leftX - dragTilt * 0.9,
+    rightX: morphedShape.rightX - dragTilt * 0.65,
+    topX: morphedShape.topX + dragTilt * 0.75,
+  };
 
   const faceOffsetX = lerp(A.faceOffsetX, B.faceOffsetX, t) + dragTilt * 0.65;
   const faceOffsetY = lerp(A.faceOffsetY, B.faceOffsetY, t);
@@ -719,7 +967,7 @@ export const RuangHatiMoodBlob: React.FC<RuangHatiMoodBlobProps> = ({
           backfaceVisibility: 'hidden',
         }}
       >
-        {/* Fluffy multi-puff feathered cloud body with independent moving left/right/crown puffs */}
+        {/* Fluffy multi-puff feathered cloud body smoothly morphing silhouette per mood */}
         <BlurredCloudBody
           crown={crown}
           mid={mid}
@@ -728,6 +976,7 @@ export const RuangHatiMoodBlob: React.FC<RuangHatiMoodBlobProps> = ({
           blobTilt={blobTilt}
           scaleX={scaleX}
           scaleY={scaleY}
+          cloudShape={cloudShape}
         />
 
         {/* Crisp minimalist pure-white line-art face floating inside the upper-center dome */}
@@ -1018,7 +1267,7 @@ export const RuangHatiCraftingBlob: React.FC<RuangHatiCraftingBlobProps> = ({
           backfaceVisibility: 'hidden',
         }}
       >
-        {/* Fluffy multi-puff feathered cloud body with lively independent left/right/crown puffs */}
+        {/* Fluffy multi-puff feathered cloud body preserving the chosen mood's silhouette */}
         <BlurredCloudBody
           crown={crown}
           mid={mid}
@@ -1027,6 +1276,7 @@ export const RuangHatiCraftingBlob: React.FC<RuangHatiCraftingBlobProps> = ({
           blobTilt={frame.blobTilt}
           scaleX={frame.scaleX}
           scaleY={frame.scaleY}
+          cloudShape={moodSpec.cloudShape}
           lively
         />
 

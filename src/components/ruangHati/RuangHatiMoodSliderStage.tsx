@@ -179,9 +179,9 @@ export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> =
         return;
       }
 
-      const smoothing = isDraggingRef.current ? 0.3 : 0.17;
+      const smoothing = isDraggingRef.current ? 0.24 : 0.135;
       const step = diff * smoothing;
-      const next = Math.abs(diff) < 0.0018 && !isDraggingRef.current ? target : current + step;
+      const next = Math.abs(diff) < 0.0014 && !isDraggingRef.current ? target : current + step;
 
       // Subtle tactile inertia velocity for organic squash-and-stretch
       const rawVel = Math.max(-1, Math.min(1, step * 5.2));

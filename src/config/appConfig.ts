@@ -14,6 +14,17 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.142',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Bentuk Awan Berubah Halus Sesuai Mood & Penyempurnaan Lingkaran Napas Bintang Berkilau',
+    category: 'Pembaruan',
+    changes: [
+      'Menghadirkan perubahan bentuk siluet awan yang unik dan bergerak sangat halus mengikuti setiap suasana hati di layar pilihan mood (dari awan mendung merunduk saat Sedih hingga awan mekar penuh saat Bahagia dan Bersyukur)',
+      'Membersihkan efek blur awan di belakang lingkaran atur napas sehingga tampil murni berupa lingkaran cahaya konsentris yang bersih bersama ekspresi tenang di tengahnya',
+      'Merapikan posisi bintang agar tidak menutupi teks panduan, menambahkan pendaran cahaya (glow) lembut di tiap bintang 4 sudut, serta memperlambat kelipan bintang dan gerak awan langit agar terasa lebih damai dan tenang'
+    ]
+  },
+  {
     version: '3.141',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Desain Atur Napas Langit Pastel, Cincin Halo Berlapis & Audio Panduan Serasi',

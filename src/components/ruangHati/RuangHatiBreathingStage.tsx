@@ -73,21 +73,21 @@ interface SkyOrbTheme {
   cloudAltTopColor: string;
   cloudAltBottomColor: string;
   starColor: string;
+  starGlowColor: string;
+  starGlowPeakAlpha: number;
   starOpacity: number;
   haloOuterFill: string;
   haloOuterOpacityBase: number;
   haloInnerFill: string;
   haloInnerOpacityBase: number;
-  orbAuraBg: string;
-  centerCloudBg: string;
-  leftPuffBg: string;
-  rightPuffBg: string;
-  topPuffBg: string;
-  innerHeartBg: string;
+  orbCoreTopColor: string;
+  orbCoreMidColor: string;
+  orbCoreBottomColor: string;
+  orbCoreGlowColor: string;
+  haloHighlightRing: string;
   textPrimary: string;
   textSecondary: string;
   textMuted: string;
-  haloHighlightRing: string;
 }
 
 function useBreathingSkyTheme(mood: EmotionId | null, isDarkMode: boolean): SkyOrbTheme {
@@ -100,7 +100,7 @@ function useBreathingSkyTheme(mood: EmotionId | null, isDarkMode: boolean): SkyO
     const white: RGB = [255, 255, 255];
     const deepNight: RGB = [12, 14, 26];
 
-    // Sky vertical gradient adapted to the selected mood palette (dreamy pastel sky in light, twilight sky in dark)
+    // Vertical dreamy pastel sky adapted to the selected mood palette
     const skyTop = isDarkMode
       ? lerpRgb(deepNight, mid, 0.34)
       : lerpRgb(white, crown, 0.34);
@@ -117,8 +117,8 @@ function useBreathingSkyTheme(mood: EmotionId | null, isDarkMode: boolean): SkyO
     )} 52%, ${rgbaCss(skyBottom, 1)} 100%)`;
 
     const skyBreathGlow = gaussianCloud(
-      isDarkMode ? lerpRgb(crown, white, 0.16) : lerpRgb(crown, white, 0.38),
-      isDarkMode ? 0.32 : 0.36,
+      isDarkMode ? lerpRgb(crown, white, 0.14) : lerpRgb(crown, white, 0.36),
+      isDarkMode ? 0.28 : 0.32,
       '50%',
       '50%',
       '46%',
@@ -140,61 +140,28 @@ function useBreathingSkyTheme(mood: EmotionId | null, isDarkMode: boolean): SkyO
       ? lerpRgb(deepNight, lower, 0.18)
       : lerpRgb(white, crown, 0.18);
 
-    // Iconic 2-layer concentric translucent frosted halo rings hugging the cloud-blob
+    // Clean luminous circular orb & 2-layer concentric frosted halo rings (no blurry ears/puffs)
     const haloOuterRgb = isDarkMode
-      ? lerpRgb(crown, white, 0.22)
-      : lerpRgb(white, crown, 0.44);
+      ? lerpRgb(crown, white, 0.2)
+      : lerpRgb(white, crown, 0.42);
     const haloInnerRgb = isDarkMode
-      ? lerpRgb(crown, white, 0.42)
-      : lerpRgb(white, mid, 0.22);
-
+      ? lerpRgb(crown, white, 0.38)
+      : lerpRgb(white, mid, 0.24);
     const haloHighlightRgb = isDarkMode
-      ? lerpRgb(crown, white, 0.52)
+      ? lerpRgb(crown, white, 0.56)
       : white;
 
-    // Cloud-blob layers (kept centered, plump, and 100% free of box cutoff edges)
-    const leftCore = lerpRgb(mid, crown, 0.34);
-    const leftMist = lerpRgb(lower, mid, 0.32);
-    const rightCore = lerpRgb(crown, mid, 0.36);
-    const rightMist = lerpRgb(lower, mid, 0.28);
-    const pearlCore: RGB = isDarkMode
-      ? lerpRgb(crown, [246, 246, 250], 0.42)
-      : lerpRgb(lower, white, 0.62);
+    const orbCoreTop = isDarkMode
+      ? lerpRgb(crown, white, 0.3)
+      : lerpRgb(white, crown, 0.48);
+    const orbCoreMid = isDarkMode
+      ? lerpRgb(mid, crown, 0.55)
+      : lerpRgb(crown, mid, 0.35);
+    const orbCoreBottom = isDarkMode
+      ? lerpRgb(lower, mid, 0.42)
+      : lerpRgb(mid, lower, 0.28);
 
-    const orbAuraBg = [
-      gaussianCloud(crown, isDarkMode ? 0.4 : 0.34, '50%', '50%', '43%', '41%'),
-      gaussianCloud(mid, isDarkMode ? 0.28 : 0.24, '50%', '52%', '46%', '42%'),
-    ].join(', ');
-
-    const centerCloudBg = [
-      gaussianCloud(crown, isDarkMode ? 0.92 : 0.95, '50%', '42%', '42%', '38%'),
-      gaussianCloud(mid, isDarkMode ? 0.86 : 0.9, '50%', '52%', '45%', '41%'),
-      gaussianCloud(lower, isDarkMode ? 0.72 : 0.86, '50%', '60%', '44%', '33%'),
-    ].join(', ');
-
-    const leftPuffBg = [
-      gaussianCloud(leftCore, isDarkMode ? 0.84 : 0.88, '50%', '48%', '45%', '43%'),
-      gaussianCloud(leftMist, isDarkMode ? 0.68 : 0.8, '48%', '56%', '44%', '37%'),
-    ].join(', ');
-
-    const rightPuffBg = [
-      gaussianCloud(rightCore, isDarkMode ? 0.86 : 0.9, '50%', '46%', '45%', '43%'),
-      gaussianCloud(rightMist, isDarkMode ? 0.68 : 0.8, '52%', '56%', '44%', '37%'),
-    ].join(', ');
-
-    const topPuffBg = [
-      gaussianCloud(crown, isDarkMode ? 0.88 : 0.92, '50%', '48%', '45%', '42%'),
-      gaussianCloud(mid, isDarkMode ? 0.64 : 0.72, '50%', '56%', '44%', '37%'),
-    ].join(', ');
-
-    const innerHeartBg = gaussianCloud(
-      pearlCore,
-      isDarkMode ? 0.42 : 0.56,
-      '50%',
-      '48%',
-      '40%',
-      '38%'
-    );
+    const starGlowRgb = isDarkMode ? lerpRgb(white, crown, 0.25) : white;
 
     // High-legibility calm ink contrast tuned specifically to the dreamy sky backdrop
     const textPrimary = isDarkMode
@@ -214,30 +181,30 @@ function useBreathingSkyTheme(mood: EmotionId | null, isDarkMode: boolean): SkyO
       cloudBottomColor: rgbaCss(cloudBottom, isDarkMode ? 0.04 : 0.28),
       cloudAltTopColor: rgbaCss(cloudAltTop, isDarkMode ? 0.16 : 0.6),
       cloudAltBottomColor: rgbaCss(cloudAltBottom, isDarkMode ? 0.02 : 0.18),
-      starColor: isDarkMode ? '#FFFFFF' : '#FFFFFF',
-      starOpacity: isDarkMode ? 0.82 : 0.92,
+      starColor: '#FFFFFF',
+      starGlowColor: rgbaCss(starGlowRgb, 1),
+      starGlowPeakAlpha: isDarkMode ? 0.72 : 0.85,
+      starOpacity: isDarkMode ? 0.92 : 0.95,
       haloOuterFill: rgbaCss(haloOuterRgb, 1),
-      haloOuterOpacityBase: isDarkMode ? 0.15 : 0.28,
+      haloOuterOpacityBase: isDarkMode ? 0.16 : 0.28,
       haloInnerFill: rgbaCss(haloInnerRgb, 1),
-      haloInnerOpacityBase: isDarkMode ? 0.26 : 0.44,
-      orbAuraBg,
-      centerCloudBg,
-      leftPuffBg,
-      rightPuffBg,
-      topPuffBg,
-      innerHeartBg,
+      haloInnerOpacityBase: isDarkMode ? 0.28 : 0.44,
+      orbCoreTopColor: rgbaCss(orbCoreTop, isDarkMode ? 0.95 : 0.96),
+      orbCoreMidColor: rgbaCss(orbCoreMid, isDarkMode ? 0.9 : 0.92),
+      orbCoreBottomColor: rgbaCss(orbCoreBottom, isDarkMode ? 0.84 : 0.88),
+      orbCoreGlowColor: rgbaCss(isDarkMode ? crown : mid, isDarkMode ? 0.34 : 0.28),
+      haloHighlightRing: rgbaCss(haloHighlightRgb, isDarkMode ? 0.22 : 0.42),
       textPrimary,
       textSecondary,
       textMuted,
-      haloHighlightRing: rgbaCss(haloHighlightRgb, isDarkMode ? 0.18 : 0.36),
     };
   }, [mood, isDarkMode]);
 }
 
 /* ============================================================================
    SHARED REFERENCE-INSPIRED SKY ATMOSPHERE:
-   Minimalist drifting pastel clouds + crisp 4-point twinkling star sparkles
-   (100% pure SVG/CSS gradients, zero filter: blur(), GPU-composited)
+   Slow calm drifting pastel clouds + glowing softly-twinkling 4-point stars
+   (Positioned cleanly outside text headings & controls, zero filter: blur())
    ============================================================================ */
 
 const SKY_SPARKLES: ReadonlyArray<{
@@ -248,18 +215,19 @@ const SKY_SPARKLES: ReadonlyArray<{
   duration: string;
   opacityScale: number;
 }> = [
-  { left: '14%', top: '16%', size: 15, delay: '0s', duration: '4.1s', opacityScale: 0.92 },
-  { left: '84%', top: '14%', size: 18, delay: '-1.4s', duration: '4.6s', opacityScale: 0.96 },
-  { left: '22%', top: '31%', size: 11, delay: '-2.2s', duration: '3.7s', opacityScale: 0.78 },
-  { left: '78%', top: '34%', size: 13, delay: '-0.8s', duration: '4.2s', opacityScale: 0.82 },
-  { left: '11%', top: '56%', size: 14, delay: '-1.9s', duration: '4.4s', opacityScale: 0.84 },
-  { left: '88%', top: '58%', size: 12, delay: '-2.8s', duration: '3.9s', opacityScale: 0.76 },
-  { left: '24%', top: '76%', size: 16, delay: '-0.5s', duration: '4.8s', opacityScale: 0.85 },
-  { left: '75%', top: '79%', size: 11, delay: '-3.1s', duration: '4.0s', opacityScale: 0.72 },
+  // Side framing zones only — zero overlap with header title, cycle text, or skip button
+  { left: '9%', top: '28%', size: 17, delay: '0s', duration: '6.8s', opacityScale: 0.95 },
+  { left: '84%', top: '26%', size: 20, delay: '-2.6s', duration: '7.6s', opacityScale: 1.0 },
+  { left: '19%', top: '40%', size: 12, delay: '-4.1s', duration: '6.2s', opacityScale: 0.84 },
+  { left: '78%', top: '42%', size: 14, delay: '-1.5s', duration: '7.1s', opacityScale: 0.88 },
+  { left: '8%', top: '61%', size: 15, delay: '-3.3s', duration: '7.4s', opacityScale: 0.9 },
+  { left: '86%', top: '63%', size: 13, delay: '-5.2s', duration: '6.6s', opacityScale: 0.82 },
+  { left: '20%', top: '79%', size: 16, delay: '-0.9s', duration: '8.0s', opacityScale: 0.9 },
+  { left: '77%', top: '81%', size: 12, delay: '-4.8s', duration: '6.9s', opacityScale: 0.8 },
 ];
 
 const STAR_FOUR_POINT_PATH =
-  'M12 1.5C12.35 7.4 16.6 11.65 22.5 12C16.6 12.35 12.35 16.6 12 22.5C11.65 16.6 7.4 12.35 1.5 12C7.4 11.65 11.65 7.4 12 1.5Z';
+  'M12 2.2C12.32 7.5 16.5 11.68 21.8 12C16.5 12.32 12.32 16.5 12 21.8C11.68 16.5 7.5 12.32 2.2 12C7.5 11.68 11.68 7.5 12 2.2Z';
 
 const BreathingSkyBackdrop: React.FC<{
   sky: SkyOrbTheme;
@@ -267,6 +235,7 @@ const BreathingSkyBackdrop: React.FC<{
 }> = ({ sky, glowRef }) => {
   const cloudGradA = useId();
   const cloudGradB = useId();
+  const starGlowGradId = useId();
 
   return (
     <div
@@ -282,12 +251,12 @@ const BreathingSkyBackdrop: React.FC<{
         className="absolute inset-0 pointer-events-none"
         style={{
           backgroundImage: sky.skyBreathGlow,
-          opacity: 0.55,
+          opacity: 0.48,
           willChange: 'opacity, transform',
         }}
       />
 
-      {/* Minimalist layered drifting pastel sky clouds */}
+      {/* Minimalist layered sky clouds gliding slowly and serenely */}
       <svg
         viewBox="0 0 400 800"
         preserveAspectRatio="xMidYMid slice"
@@ -302,6 +271,20 @@ const BreathingSkyBackdrop: React.FC<{
             <stop offset="0%" stopColor={sky.cloudAltTopColor} />
             <stop offset="100%" stopColor={sky.cloudAltBottomColor} />
           </linearGradient>
+          <radialGradient id={starGlowGradId} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor={sky.starGlowColor} stopOpacity={sky.starGlowPeakAlpha} />
+            <stop
+              offset="34%"
+              stopColor={sky.starGlowColor}
+              stopOpacity={sky.starGlowPeakAlpha * 0.48}
+            />
+            <stop
+              offset="68%"
+              stopColor={sky.starGlowColor}
+              stopOpacity={sky.starGlowPeakAlpha * 0.14}
+            />
+            <stop offset="100%" stopColor={sky.starGlowColor} stopOpacity="0" />
+          </radialGradient>
         </defs>
 
         {/* Upper-left soft puffy sky cloud */}
@@ -337,22 +320,24 @@ const BreathingSkyBackdrop: React.FC<{
         </g>
       </svg>
 
-      {/* Crisp minimalist 4-point twinkling star sparkles */}
+      {/* Softly glowing, slowly twinkling 4-point star sparkles (pure Gaussian radial glow — zero blur filter!) */}
+
       {SKY_SPARKLES.map((star, idx) => (
         <svg
           key={idx}
-          viewBox="0 0 24 24"
-          className="absolute rh-star-twinkle pointer-events-none"
+          viewBox="-4 -4 32 32"
+          className="absolute rh-star-twinkle pointer-events-none overflow-visible"
           style={{
             left: star.left,
             top: star.top,
-            width: `${star.size}px`,
-            height: `${star.size}px`,
+            width: `${star.size + 14}px`,
+            height: `${star.size + 14}px`,
             animationDelay: star.delay,
             animationDuration: star.duration,
             opacity: sky.starOpacity * star.opacityScale,
           }}
         >
+          <circle cx="12" cy="12" r="14" fill={`url(#${starGlowGradId})`} />
           <path d={STAR_FOUR_POINT_PATH} fill={sky.starColor} />
         </svg>
       ))}
@@ -361,8 +346,7 @@ const BreathingSkyBackdrop: React.FC<{
 };
 
 /* ============================================================================
-   STAGE A: BREATHING OPENING CUE (ABA-ABA) — User taps "Mulai atur napas"
-   Transitions via Shape Transition directly into the active guided breathing stage
+   STAGE A: BREATHING OPENING CUE (ABA-ABA) — Clean Glowing Circle Orb (No Blur Puffs)
    ============================================================================ */
 
 export interface RuangHatiBreathingIntroStageProps {
@@ -381,6 +365,8 @@ export const RuangHatiBreathingIntroStage: React.FC<RuangHatiBreathingIntroStage
   onSkip,
 }) => {
   const prefersReducedMotion = useReducedMotion();
+  const introCoreGradId = useId();
+  const introOuterGlowId = useId();
   const sky = useBreathingSkyTheme(mood, isDarkMode);
   const uiTokens = useMemo(() => getMoodUiTokens(mood, isDarkMode), [mood, isDarkMode]);
 
@@ -413,129 +399,74 @@ export const RuangHatiBreathingIntroStage: React.FC<RuangHatiBreathingIntroStage
           </p>
         </div>
 
-        {/* 2. Center Focal Anchor — Plump Blurred Cloud Character nested in 2-Layer Frosted Halo Rings */}
+        {/* 2. Center Focal Anchor — Pure Clean Glowing Concentric Circle Orb & Calm Smile */}
         <div className="flex-1 flex flex-col items-center justify-center w-full min-h-[260px] py-2">
           <div
             className="relative flex items-center justify-center w-[280px] h-[280px] sm:w-[320px] sm:h-[320px] pointer-events-none select-none"
             aria-hidden="true"
           >
-            {/* Soft Gaussian ambient cloud aura (edge-free) */}
-            <div
-              className="absolute -inset-[36%] pointer-events-none rh-mood-blob-breath"
-              style={{
-                backgroundImage: sky.orbAuraBg,
-                opacity: 0.65,
-                WebkitBackfaceVisibility: 'hidden',
-                backfaceVisibility: 'hidden',
-              }}
-            />
-
-            {/* Reference-inspired 2-layer concentric translucent frosted halo circles */}
+            {/* Clean 2-layer frosted halo rings + luminous circular core orb (zero blurry cloud ears) */}
             <svg
               viewBox="-220 -220 440 440"
-              className="absolute inset-0 w-full h-full overflow-visible pointer-events-none"
+              className="absolute inset-0 w-full h-full overflow-visible pointer-events-none rh-mood-blob-breath"
             >
+              <defs>
+                <radialGradient id={introOuterGlowId} cx="50%" cy="50%" r="50%">
+                  <stop offset="56%" stopColor={sky.orbCoreGlowColor} stopOpacity="0.65" />
+                  <stop offset="100%" stopColor={sky.orbCoreGlowColor} stopOpacity="0" />
+                </radialGradient>
+                <radialGradient id={introCoreGradId} cx="46%" cy="32%" r="72%">
+                  <stop offset="0%" stopColor={sky.orbCoreTopColor} />
+                  <stop offset="52%" stopColor={sky.orbCoreMidColor} />
+                  <stop offset="100%" stopColor={sky.orbCoreBottomColor} />
+                </radialGradient>
+              </defs>
+
+              <circle cx="0" cy="0" r="206" fill={`url(#${introOuterGlowId})`} />
               <circle
                 cx="0"
                 cy="0"
-                r="174"
+                r="170"
                 fill={sky.haloOuterFill}
                 opacity={sky.haloOuterOpacityBase}
-                className="rh-mood-blob-breath"
               />
               <circle
                 cx="0"
                 cy="0"
-                r="140"
+                r="138"
                 fill={sky.haloInnerFill}
                 opacity={sky.haloInnerOpacityBase}
-                className="rh-mood-blob-breath"
               />
               <circle
                 cx="0"
                 cy="0"
-                r="139"
+                r="137"
                 fill="none"
                 stroke={sky.haloHighlightRing}
-                strokeWidth="1.2"
-                opacity="0.7"
-                className="rh-mood-blob-breath"
+                strokeWidth="1.25"
+                opacity="0.72"
               />
+              <circle cx="0" cy="0" r="106" fill={`url(#${introCoreGradId})`} />
             </svg>
 
-            {/* Plump organic blurred cloud-blob body (kept centered, diagonally tucked puffs) */}
-            <div
-              className="relative w-[214px] h-[206px] sm:w-[244px] sm:h-[234px] flex items-center justify-center rh-mood-blob-breath"
-              style={{
-                WebkitBackfaceVisibility: 'hidden',
-                backfaceVisibility: 'hidden',
-              }}
+            {/* Calm peaceful closed-eye resting expression centered cleanly inside the circle */}
+            <svg
+              viewBox="0 0 200 200"
+              className="relative z-10 w-[56%] h-[56%] overflow-visible rh-mood-blob-breath"
             >
-              <div
-                className="absolute -left-[4%] top-[6%] w-[58%] h-[58%] rh-cloud-puff-left"
-                style={{
-                  backgroundImage: sky.leftPuffBg,
-                  WebkitBackfaceVisibility: 'hidden',
-                  backfaceVisibility: 'hidden',
-                }}
-              />
-              <div
-                className="absolute -right-[5%] top-[16%] w-[60%] h-[58%] rh-cloud-puff-right"
-                style={{
-                  backgroundImage: sky.rightPuffBg,
-                  WebkitBackfaceVisibility: 'hidden',
-                  backfaceVisibility: 'hidden',
-                }}
-              />
-              <div
-                className="absolute left-[21%] -top-[10%] w-[58%] h-[56%] rh-cloud-puff-top"
-                style={{
-                  backgroundImage: sky.topPuffBg,
-                  WebkitBackfaceVisibility: 'hidden',
-                  backfaceVisibility: 'hidden',
-                }}
-              />
-              <div
-                className="absolute inset-0"
-                style={{
-                  backgroundImage: sky.centerCloudBg,
-                  WebkitBackfaceVisibility: 'hidden',
-                  backfaceVisibility: 'hidden',
-                }}
-              />
-              <div
-                className="absolute inset-[10%]"
-                style={{
-                  backgroundImage: sky.innerHeartBg,
-                  opacity: 0.56,
-                  WebkitBackfaceVisibility: 'hidden',
-                  backfaceVisibility: 'hidden',
-                }}
-              />
-
-              {/* Calm peaceful closed-eye resting expression */}
-              <svg
-                viewBox="0 0 200 200"
-                className="relative z-10 w-[64%] h-[70%] overflow-visible"
-                style={{
-                  WebkitBackfaceVisibility: 'hidden',
-                  backfaceVisibility: 'hidden',
-                }}
+              <g
+                stroke="#FFFFFF"
+                strokeWidth="5.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+                opacity="0.97"
               >
-                <g
-                  stroke="#FFFFFF"
-                  strokeWidth="5.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  fill="none"
-                  opacity="0.96"
-                >
-                  <path d="M 68 78 Q 78 86 88 78" />
-                  <path d="M 112 78 Q 122 86 132 78" />
-                  <path d="M 89 101 C 95 108, 105 108, 111 101" />
-                </g>
-              </svg>
-            </div>
+                <path d="M 68 82 Q 78 90 88 82" />
+                <path d="M 112 82 Q 122 90 132 82" />
+                <path d="M 89 106 C 95 113, 105 113, 111 106" />
+              </g>
+            </svg>
           </div>
 
           <p
@@ -577,8 +508,9 @@ export const RuangHatiBreathingIntroStage: React.FC<RuangHatiBreathingIntroStage
 };
 
 /* ============================================================================
-   STAGE B: ACTIVE GUIDED BREATHING (Sky Clouds, Twinkling Stars, 2-Layer Frosted Halo Rings,
-            Centered Blurred Cloud-Blob & Reference-Matched Audio Engine)
+   STAGE B: ACTIVE GUIDED BREATHING
+   (Clean Glowing Concentric Circle Orb, Calm Expression, Slow Drifting Sky Clouds,
+    Glowing Twinkling 4-Point Stars & Reference-Matched Audio Engine)
    ============================================================================ */
 
 export interface RuangHatiBreathingStageProps {
@@ -601,23 +533,21 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
   onProceed,
 }) => {
   const prefersReducedMotion = useReducedMotion();
+  const activeCoreGradId = useId();
+  const activeOuterGlowId = useId();
 
   const [breathPhase, setBreathPhase] = useState<BreathPhase>('countdown');
   const [countdownNum, setCountdownNum] = useState<number>(3);
   const [cycleNumber, setCycleNumber] = useState<number>(1);
   const [isReady, setIsReady] = useState<boolean>(false);
 
-  // Direct GPU-composited DOM refs so 60/120fps breathing & frosted halo rings cause ZERO React re-renders
+  // Direct GPU-composited SVG/DOM refs for silky 60/120fps breathing with zero React re-renders
   const skyBreathGlowRef = useRef<HTMLDivElement | null>(null);
-  const ambientHaloRef = useRef<HTMLDivElement | null>(null);
+  const outerGlowCircleRef = useRef<SVGCircleElement | null>(null);
   const haloOuterRef = useRef<SVGCircleElement | null>(null);
   const haloInnerRef = useRef<SVGCircleElement | null>(null);
   const haloStrokeRef = useRef<SVGCircleElement | null>(null);
-  const orbCoreRef = useRef<HTMLDivElement | null>(null);
-  const leftPuffRef = useRef<HTMLDivElement | null>(null);
-  const rightPuffRef = useRef<HTMLDivElement | null>(null);
-  const topPuffRef = useRef<HTMLDivElement | null>(null);
-  const innerHeartRef = useRef<HTMLDivElement | null>(null);
+  const coreCircleRef = useRef<SVGCircleElement | null>(null);
   const faceGroupRef = useRef<SVGGElement | null>(null);
   const leftEyePathRef = useRef<SVGPathElement | null>(null);
   const rightEyePathRef = useRef<SVGPathElement | null>(null);
@@ -628,8 +558,6 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
   const cycleRef = useRef<number>(1);
   const readyRef = useRef<boolean>(false);
   const readyStartRef = useRef<number | null>(null);
-  const soundEnabledRef = useRef<boolean>(soundEnabled);
-  soundEnabledRef.current = soundEnabled;
 
   const sky = useBreathingSkyTheme(mood, isDarkMode);
   const uiTokens = useMemo(() => getMoodUiTokens(mood, isDarkMode), [mood, isDarkMode]);
@@ -665,18 +593,18 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
   };
 
   const applyCalmFace = (breath: number, mode: BreathPhase | 'ready') => {
-    const faceY = mode === 'ready' ? -1.5 : 2 - breath * 4.5;
+    const faceY = mode === 'ready' ? -1.5 : 2 - breath * 4.2;
     if (faceGroupRef.current) {
       faceGroupRef.current.setAttribute('transform', `translate(0, ${faceY.toFixed(2)})`);
     }
 
     const eyeCtrlY =
       mode === 'ready'
-        ? 84.5
+        ? 89
         : mode === 'exhale'
-        ? 83.2 + (1 - breath) * 4.2
-        : 86.2 - breath * 3.0;
-    const eyeEndY = mode === 'ready' ? 77.5 : 78.5 - breath * 1.4;
+        ? 87.5 + (1 - breath) * 4.2
+        : 90.5 - breath * 3.0;
+    const eyeEndY = mode === 'ready' ? 81.5 : 82.8 - breath * 1.4;
 
     if (leftEyePathRef.current) {
       leftEyePathRef.current.setAttribute(
@@ -693,103 +621,75 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
 
     if (mouthPathRef.current) {
       if (mode === 'ready') {
-        mouthPathRef.current.setAttribute('d', 'M 87 100 C 94 110, 106 110, 113 100');
+        mouthPathRef.current.setAttribute('d', 'M 87 105 C 94 115, 106 115, 113 105');
       } else if (mode === 'inhale') {
         const w = 90 + breath * 2.2;
         const r = 110 - breath * 2.2;
-        const dip = 107.2 - breath * 1.8;
+        const dip = 112.2 - breath * 1.8;
         mouthPathRef.current.setAttribute(
           'd',
-          `M ${w.toFixed(1)} 101.5 C 96 ${dip.toFixed(1)}, 104 ${dip.toFixed(1)}, ${r.toFixed(
+          `M ${w.toFixed(1)} 106.5 C 96 ${dip.toFixed(1)}, 104 ${dip.toFixed(1)}, ${r.toFixed(
             1
-          )} 101.5`
+          )} 106.5`
         );
       } else if (mode === 'pause') {
-        mouthPathRef.current.setAttribute('d', 'M 91.5 101.5 C 96.5 105.8, 103.5 105.8, 108.5 101.5');
+        mouthPathRef.current.setAttribute('d', 'M 91.5 106.5 C 96.5 110.8, 103.5 110.8, 108.5 106.5');
       } else if (mode === 'exhale') {
         const w = 91.5 - (1 - breath) * 3.0;
         const r = 108.5 + (1 - breath) * 3.0;
-        const dip = 105.8 + (1 - breath) * 3.2;
+        const dip = 110.8 + (1 - breath) * 3.2;
         mouthPathRef.current.setAttribute(
           'd',
-          `M ${w.toFixed(1)} 101.2 C 95.5 ${dip.toFixed(1)}, 104.5 ${dip.toFixed(1)}, ${r.toFixed(
+          `M ${w.toFixed(1)} 106.2 C 95.5 ${dip.toFixed(1)}, 104.5 ${dip.toFixed(1)}, ${r.toFixed(
             1
-          )} 101.2`
+          )} 106.2`
         );
       } else {
-        mouthPathRef.current.setAttribute('d', 'M 89.5 101.2 C 95.5 107.4, 104.5 107.4, 110.5 101.2');
+        mouthPathRef.current.setAttribute('d', 'M 89.5 106.2 C 95.5 112.4, 104.5 112.4, 110.5 106.2');
       }
     }
   };
 
-  // Apply smooth GPU transforms for a normalized breath level b in [0..1]
+  // Apply smooth transforms for a normalized breath level b in [0..1]
   const applyBreathVisuals = (
     breath: number,
     mode: BreathPhase | 'ready',
     holdShimmer = 0
   ) => {
-    const orbScale = 0.84 + breath * 0.28; // 0.84 -> 1.12 calm centered expansion
-    const haloAuraScale = 0.88 + breath * 0.34;
-    const haloAuraOpacity = 0.36 + breath * 0.44;
-    const heartScale = 0.88 + breath * 0.28;
-    const heartOpacity = 0.42 + breath * 0.44;
-    const puffDriftX = breath * 4.8;
-    const topLift = -breath * 6.5;
+    const coreScale = 0.84 + breath * 0.28; // 0.84 -> 1.12 calm circular orb expansion
+    const innerRingScale = 0.86 + breath * 0.36 + holdShimmer * 0.015; // 0.86 -> 1.22
+    const outerRingScale = 0.88 + breath * 0.44 + holdShimmer * 0.02; // 0.88 -> 1.32
+    const glowScale = 0.9 + breath * 0.42;
 
-    // 2-layer concentric frosted halo rings hugging the cloud-blob (echoing the reference video)
-    const innerRingScale = 0.84 + breath * 0.38 + holdShimmer * 0.015; // 0.84 -> 1.22
-    const outerRingScale = 0.86 + breath * 0.48 + holdShimmer * 0.02; // 0.86 -> 1.34
     const innerRingOpacity = sky.haloInnerOpacityBase * (0.86 + breath * 0.32);
     const outerRingOpacity = sky.haloOuterOpacityBase * (0.82 + breath * 0.42);
-    const strokeOpacity = mode === 'pause' ? 0.9 : 0.48 + breath * 0.34;
+    const strokeOpacity = mode === 'pause' ? 0.92 : 0.5 + breath * 0.32;
 
     if (skyBreathGlowRef.current) {
-      skyBreathGlowRef.current.style.opacity = (0.38 + breath * 0.46).toFixed(3);
+      skyBreathGlowRef.current.style.opacity = (0.34 + breath * 0.44).toFixed(3);
       skyBreathGlowRef.current.style.transform = `translate3d(0, 0, 0) scale(${(
         0.96 +
-        breath * 0.12
+        breath * 0.1
       ).toFixed(4)})`;
     }
-    if (orbCoreRef.current) {
-      orbCoreRef.current.style.transform = `translate3d(0, 0, 0) scale(${orbScale.toFixed(4)})`;
-    }
-    if (ambientHaloRef.current) {
-      ambientHaloRef.current.style.transform = `translate3d(0, 0, 0) scale(${haloAuraScale.toFixed(
-        4
-      )})`;
-      ambientHaloRef.current.style.opacity = haloAuraOpacity.toFixed(3);
+    if (outerGlowCircleRef.current) {
+      outerGlowCircleRef.current.setAttribute('transform', `scale(${glowScale.toFixed(4)})`);
+      outerGlowCircleRef.current.setAttribute('opacity', (0.55 + breath * 0.45).toFixed(3));
     }
     if (haloOuterRef.current) {
       haloOuterRef.current.setAttribute('transform', `scale(${outerRingScale.toFixed(4)})`);
-      haloOuterRef.current.setAttribute('opacity', Math.min(0.8, outerRingOpacity).toFixed(3));
+      haloOuterRef.current.setAttribute('opacity', Math.min(0.82, outerRingOpacity).toFixed(3));
     }
     if (haloInnerRef.current) {
       haloInnerRef.current.setAttribute('transform', `scale(${innerRingScale.toFixed(4)})`);
-      haloInnerRef.current.setAttribute('opacity', Math.min(0.85, innerRingOpacity).toFixed(3));
+      haloInnerRef.current.setAttribute('opacity', Math.min(0.88, innerRingOpacity).toFixed(3));
     }
     if (haloStrokeRef.current) {
       haloStrokeRef.current.setAttribute('transform', `scale(${innerRingScale.toFixed(4)})`);
       haloStrokeRef.current.setAttribute('opacity', strokeOpacity.toFixed(3));
     }
-    if (innerHeartRef.current) {
-      innerHeartRef.current.style.transform = `translate3d(0, 0, 0) scale(${heartScale.toFixed(4)})`;
-      innerHeartRef.current.style.opacity = heartOpacity.toFixed(3);
-    }
-    if (leftPuffRef.current) {
-      leftPuffRef.current.style.transform = `translate3d(${(-puffDriftX).toFixed(2)}px, ${(
-        -breath * 5.6
-      ).toFixed(2)}px, 0) scale(${(0.96 + breath * 0.09).toFixed(4)})`;
-    }
-    if (rightPuffRef.current) {
-      rightPuffRef.current.style.transform = `translate3d(${puffDriftX.toFixed(2)}px, ${(
-        -breath * 3.8
-      ).toFixed(2)}px, 0) scale(${(0.96 + breath * 0.09).toFixed(4)})`;
-    }
-    if (topPuffRef.current) {
-      topPuffRef.current.style.transform = `translate3d(0, ${topLift.toFixed(2)}px, 0) scale(${(
-        0.96 +
-        breath * 0.08
-      ).toFixed(4)})`;
+    if (coreCircleRef.current) {
+      coreCircleRef.current.setAttribute('transform', `scale(${coreScale.toFixed(4)})`);
     }
 
     applyCalmFace(breath, mode);
@@ -1015,26 +915,13 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
           </AnimatePresence>
         </div>
 
-        {/* 2. Center Focal Stage — Centered Plump Blurred Cloud-Blob nested in 2-Layer Concentric Translucent Halo Rings */}
+        {/* 2. Center Focal Stage — Pure Clean Luminous Concentric Circle Orb & Calm Smile (Zero Blur Ears!) */}
         <div className="flex-1 flex flex-col items-center justify-center w-full min-h-[268px] py-2">
           <div
             className="relative flex items-center justify-center w-[276px] h-[276px] sm:w-[316px] sm:h-[316px] pointer-events-none select-none"
             aria-hidden="true"
           >
-            {/* Soft Gaussian ambient cloud aura */}
-            <div
-              ref={ambientHaloRef}
-              className="absolute -inset-[42%] pointer-events-none"
-              style={{
-                backgroundImage: sky.orbAuraBg,
-                opacity: 0.4,
-                willChange: 'transform, opacity',
-                WebkitBackfaceVisibility: 'hidden',
-                backfaceVisibility: 'hidden',
-              }}
-            />
-
-            {/* Reference-inspired 2-layer concentric translucent frosted halo circles (zero blur filter, zero box edges) */}
+            {/* Clean 2-layer frosted halo circles + pure radial-gradient core circle */}
             <svg
               viewBox="-220 -220 440 440"
               className="absolute inset-0 w-full h-full overflow-visible pointer-events-none"
@@ -1043,14 +930,35 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
                 backfaceVisibility: 'hidden',
               }}
             >
+              <defs>
+                <radialGradient id={activeOuterGlowId} cx="50%" cy="50%" r="50%">
+                  <stop offset="52%" stopColor={sky.orbCoreGlowColor} stopOpacity="0.68" />
+                  <stop offset="100%" stopColor={sky.orbCoreGlowColor} stopOpacity="0" />
+                </radialGradient>
+                <radialGradient id={activeCoreGradId} cx="46%" cy="32%" r="72%">
+                  <stop offset="0%" stopColor={sky.orbCoreTopColor} />
+                  <stop offset="52%" stopColor={sky.orbCoreMidColor} />
+                  <stop offset="100%" stopColor={sky.orbCoreBottomColor} />
+                </radialGradient>
+              </defs>
+
+              <circle
+                ref={outerGlowCircleRef}
+                cx="0"
+                cy="0"
+                r="204"
+                fill={`url(#${activeOuterGlowId})`}
+                opacity="0.55"
+                transform="scale(0.9)"
+              />
               <circle
                 ref={haloOuterRef}
                 cx="0"
                 cy="0"
-                r="172"
+                r="170"
                 fill={sky.haloOuterFill}
                 opacity={sky.haloOuterOpacityBase}
-                transform="scale(0.86)"
+                transform="scale(0.88)"
               />
               <circle
                 ref={haloInnerRef}
@@ -1059,7 +967,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
                 r="138"
                 fill={sky.haloInnerFill}
                 opacity={sky.haloInnerOpacityBase}
-                transform="scale(0.84)"
+                transform="scale(0.86)"
               />
               <circle
                 ref={haloStrokeRef}
@@ -1070,127 +978,41 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
                 stroke={sky.haloHighlightRing}
                 strokeWidth="1.25"
                 opacity="0.52"
+                transform="scale(0.86)"
+              />
+              <circle
+                ref={coreCircleRef}
+                cx="0"
+                cy="0"
+                r="106"
+                fill={`url(#${activeCoreGradId})`}
                 transform="scale(0.84)"
               />
             </svg>
 
-            {/* Primary plump organic blurred cloud-blob orb (kept centered, diagonally tucked puffs) */}
-            <div
-              ref={orbCoreRef}
-              className="relative w-[216px] h-[208px] sm:w-[248px] sm:h-[238px] flex items-center justify-center"
+            {/* Calm, peaceful meditative expression centered cleanly inside the circular orb */}
+            <svg
+              viewBox="0 0 200 200"
+              className="relative z-10 w-[56%] h-[56%] overflow-visible"
               style={{
-                willChange: 'transform',
                 WebkitBackfaceVisibility: 'hidden',
                 backfaceVisibility: 'hidden',
               }}
             >
-              {/* Upper-left diagonally angled organic cloud puff */}
-              <div
-                ref={leftPuffRef}
-                className="absolute -left-[4%] top-[6%] w-[58%] h-[58%]"
-                style={{
-                  willChange: 'transform',
-                  WebkitBackfaceVisibility: 'hidden',
-                  backfaceVisibility: 'hidden',
-                }}
+              <g
+                ref={faceGroupRef}
+                stroke="#FFFFFF"
+                strokeWidth="5.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+                opacity="0.97"
               >
-                <div
-                  className="w-full h-full rh-cloud-puff-left"
-                  style={{
-                    backgroundImage: sky.leftPuffBg,
-                    WebkitBackfaceVisibility: 'hidden',
-                    backfaceVisibility: 'hidden',
-                  }}
-                />
-              </div>
-
-              {/* Right diagonally staggered organic cloud puff */}
-              <div
-                ref={rightPuffRef}
-                className="absolute -right-[5%] top-[16%] w-[60%] h-[58%]"
-                style={{
-                  willChange: 'transform',
-                  WebkitBackfaceVisibility: 'hidden',
-                  backfaceVisibility: 'hidden',
-                }}
-              >
-                <div
-                  className="w-full h-full rh-cloud-puff-right"
-                  style={{
-                    backgroundImage: sky.rightPuffBg,
-                    WebkitBackfaceVisibility: 'hidden',
-                    backfaceVisibility: 'hidden',
-                  }}
-                />
-              </div>
-
-              {/* Upper crown independent organic cloud puff */}
-              <div
-                ref={topPuffRef}
-                className="absolute left-[21%] -top-[10%] w-[58%] h-[56%]"
-                style={{
-                  willChange: 'transform',
-                  WebkitBackfaceVisibility: 'hidden',
-                  backfaceVisibility: 'hidden',
-                }}
-              >
-                <div
-                  className="w-full h-full rh-cloud-puff-top"
-                  style={{
-                    backgroundImage: sky.topPuffBg,
-                    WebkitBackfaceVisibility: 'hidden',
-                    backfaceVisibility: 'hidden',
-                  }}
-                />
-              </div>
-
-              {/* Soft central feathered blurred cloud core */}
-              <div
-                className="absolute inset-0"
-                style={{
-                  backgroundImage: sky.centerCloudBg,
-                  WebkitBackfaceVisibility: 'hidden',
-                  backfaceVisibility: 'hidden',
-                }}
-              />
-
-              {/* Luminous ethereal inner breath heart */}
-              <div
-                ref={innerHeartRef}
-                className="absolute inset-[10%]"
-                style={{
-                  backgroundImage: sky.innerHeartBg,
-                  opacity: 0.45,
-                  willChange: 'transform, opacity',
-                  WebkitBackfaceVisibility: 'hidden',
-                  backfaceVisibility: 'hidden',
-                }}
-              />
-
-              {/* Calm, peaceful meditative cloud expression synchronized gently to every breath */}
-              <svg
-                viewBox="0 0 200 200"
-                className="relative z-10 w-[64%] h-[70%] overflow-visible"
-                style={{
-                  WebkitBackfaceVisibility: 'hidden',
-                  backfaceVisibility: 'hidden',
-                }}
-              >
-                <g
-                  ref={faceGroupRef}
-                  stroke="#FFFFFF"
-                  strokeWidth="5.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  fill="none"
-                  opacity="0.96"
-                >
-                  <path ref={leftEyePathRef} d="M 68 78 Q 78 86 88 78" />
-                  <path ref={rightEyePathRef} d="M 112 78 Q 122 86 132 78" />
-                  <path ref={mouthPathRef} d="M 89.5 101.2 C 95.5 107.4, 104.5 107.4, 110.5 101.2" />
-                </g>
-              </svg>
-            </div>
+                <path ref={leftEyePathRef} d="M 68 82.8 Q 78 90.5 88 82.8" />
+                <path ref={rightEyePathRef} d="M 112 82.8 Q 122 90.5 132 82.8" />
+                <path ref={mouthPathRef} d="M 89.5 106.2 C 95.5 112.4, 104.5 112.4, 110.5 106.2" />
+              </g>
+            </svg>
           </div>
 
           {/* Subtle unboxed cycle indicator underneath the halo orb */}
