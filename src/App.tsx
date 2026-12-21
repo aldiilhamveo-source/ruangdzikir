@@ -356,7 +356,7 @@ export default function App() {
         setSelectedCategory(event.state.category || null);
         setSelectedNoteIdForEditor(event.state.noteId || null);
         if (wasOpen) {
-          stopProgressiveAmbient(0.65, { includeSfx: true, includeResolving: true });
+          stopProgressiveAmbient(0.7, { includeSfx: true, includeResolving: true });
           setRuangHatiStage('exiting');
           setRuangHatiTransitionDirection('reverse');
           setRuangHatiTransitionRunId((n) => n + 1);
@@ -372,7 +372,7 @@ export default function App() {
         setSelectedCategory(null);
         setSelectedNoteIdForEditor(null);
         if (wasOpen) {
-          stopProgressiveAmbient(0.65, { includeSfx: true, includeResolving: true });
+          stopProgressiveAmbient(0.7, { includeSfx: true, includeResolving: true });
           setRuangHatiStage('exiting');
           setRuangHatiTransitionDirection('reverse');
           setRuangHatiTransitionRunId((n) => n + 1);
@@ -473,7 +473,7 @@ export default function App() {
 
   const handleCloseRuangHati = (exitingMood?: EmotionId | null) => {
     if (ruangHatiStageRef.current === 'exiting' || ruangHatiStageRef.current === 'closed') return;
-    stopProgressiveAmbient(0.65, { includeSfx: true, includeResolving: true });
+    stopProgressiveAmbient(0.7, { includeSfx: true, includeResolving: true });
     if (navStackRef.current.length > 0) {
       const prev = navStackRef.current.pop()!;
       try {
@@ -497,7 +497,7 @@ export default function App() {
       return;
     }
     if (ruangHatiStageRef.current !== 'closed') {
-      stopProgressiveAmbient(0.65, { includeSfx: true, includeResolving: true });
+      stopProgressiveAmbient(0.7, { includeSfx: true, includeResolving: true });
     }
     if (pushHistory) {
       pushCurrentToStack();

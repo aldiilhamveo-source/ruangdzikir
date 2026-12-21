@@ -1,8 +1,9 @@
 /**
  * Ruang Hati — Ambient & Processing Audio Facade
- * Delegates seamlessly to the centralized VelvetAudioEngine singleton so
- * question selection, mood sliding, generation, breathing, and prayer sequences
- * all share ONE lush, continuous, click-free DSP signal chain with zero double drones.
+ * Delegates seamlessly to the centralized VelvetAudioEngine singleton:
+ *   - Ruang Hati & Mood selection: warm default ambient pad (1.2s fade-in, breath muted)
+ *   - Breathe mode: mood-matched chord + audible dual-formant natural breath synthesis
+ *   - Prayer / Dzikir section: mandatory silent section (auto 1.15s fade-out -> ctx.suspend)
  */
 
 import { fadeOutRuangHatiSfx } from './ruangHatiAudio';
@@ -28,16 +29,15 @@ export function updateGenerationSound(rawProgress: number): void {
 }
 
 /**
- * Seamlessly resolves generation into the gentle ambient pad with a soft shimmer chime,
- * keeping the VelvetAudioEngine continuously alive without cutting or restarting.
+ * Entering Prayer / Dzikir section: Prayer MUST be silent (no music).
+ * Runs mandatory 1.15s auto fade-out to 0.0001 and suspends AudioContext after 1300ms.
  */
 export function resolveProgressiveAmbient(): void {
-  velvetAudioEngine.setMode('prayer');
-  velvetAudioEngine.playSoftShimmerChime(undefined, 0.9);
+  velvetAudioEngine.fadeOutForPrayer();
 }
 
 export function stopProgressiveAmbient(
-  fadeOutSec = 0.65,
+  fadeOutSec = 0.7,
   options?: { includeSfx?: boolean; includeResolving?: boolean }
 ): void {
   if (options?.includeSfx) {
@@ -47,14 +47,14 @@ export function stopProgressiveAmbient(
 }
 
 export function disposeProcessingAudio(): void {
-  stopProgressiveAmbient(0.65, { includeSfx: true, includeResolving: true });
+  stopProgressiveAmbient(0.7, { includeSfx: true, includeResolving: true });
 }
 
 export function startMoodAmbient(): void {
   startProgressiveAmbient('q1');
 }
 
-export function stopMoodAmbient(fadeOutSec = 0.65): void {
+export function stopMoodAmbient(fadeOutSec = 0.7): void {
   stopProgressiveAmbient(fadeOutSec);
 }
 
@@ -66,6 +66,6 @@ export function stopPrayerGenerationSound(mode: 'resolve' | 'abort' = 'resolve')
   if (mode === 'resolve') {
     resolveProgressiveAmbient();
   } else {
-    stopProgressiveAmbient(0.65);
+    stopProgressiveAmbient(0.7);
   }
 }

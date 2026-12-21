@@ -638,10 +638,10 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
   const uiTokens = useMemo(() => getMoodUiTokens(mood, isDarkMode), [mood, isDarkMode]);
 
   // Synchronize VelvetAudioEngine Breathe mode with active visibility & mute toggle
-  // Note: full engine stop on mute/exit is owned by parent RuangHatiView so music flows continuously to prayer.
+  // Full engine fade-out to silence when entering Prayer / Dzikir is owned by parent RuangHatiView.
   useEffect(() => {
     if (!isActive || !soundEnabled) {
-      stopBreathingNoiseOnly(0.48);
+      stopBreathingNoiseOnly(0.6);
       return;
     }
 
@@ -649,7 +649,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
     startBreathingGuideAudio(currentAudioPhase);
 
     return () => {
-      stopBreathingNoiseOnly(0.55);
+      stopBreathingNoiseOnly(0.6);
     };
   }, [isActive, soundEnabled]);
 
@@ -664,7 +664,6 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
   }, [isActive, soundEnabled, breathPhase, isReady]);
 
   const handleProceedClick = () => {
-    stopBreathingNoiseOnly(0.55);
     onProceed();
   };
 

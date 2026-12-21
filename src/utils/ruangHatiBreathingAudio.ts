@@ -1,8 +1,9 @@
 /**
  * Ruang Hati — Guided Breathing Audio Facade
  * Delegates directly to the centralized VelvetAudioEngine singleton so
- * chord frequencies glide seamlessly from Ruang Hati into Breathe and then
- * softly drop the dual-formant breath synthesis when continuing to prayer.
+ * chord frequencies glide seamlessly from Ruang Hati into Breathe,
+ * fade out breath noise on "Sudah siap?", and auto fade-out the entire engine
+ * to silence when entering the Prayer / Dzikir section.
  */
 
 import { velvetAudioEngine, VelvetBreathPhase } from './velvetAudioEngine';
@@ -21,15 +22,22 @@ export function setBreathingAudioPhase(phase: BreathingAudioPhase): void {
 }
 
 /**
- * Gently fades out ONLY the breath noise (keeping the warm Velvet pad flowing into prayer).
+ * Gently fades out ONLY the breath noise (keeping the warm Velvet pad softly floating on "Sudah siap?").
  */
-export function stopBreathingNoiseOnly(fadeSec = 0.55): void {
+export function stopBreathingNoiseOnly(fadeSec = 0.6): void {
   velvetAudioEngine.stopBreathNoise(fadeSec);
 }
 
 /**
- * Full engine fade-out (used only on explicit mute / close / exit Ruang Hati).
+ * Auto fade-out to total silence (1.15s fade -> ctx.suspend after 1300ms) when entering Prayer / Dzikir.
  */
-export function stopBreathingGuideAudio(fadeOutSec = 0.65): void {
+export function fadeOutBreathingForPrayer(): void {
+  velvetAudioEngine.fadeOutForPrayer();
+}
+
+/**
+ * Smooth fade-out (0.7s -> ctx.suspend) on explicit mute / close / exit Ruang Hati.
+ */
+export function stopBreathingGuideAudio(fadeOutSec = 0.7): void {
   velvetAudioEngine.stop(fadeOutSec);
 }

@@ -14,6 +14,19 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.146',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Audit Spesifikasi VelvetAudioEngine (Hembusan Napas Alami, Dip Halus & Doa Hening Otomatis)',
+    category: 'Pembaruan',
+    changes: [
+      'Menjadikan VelvetAudioEngine singleton persisten dengan manajemen suspendTimer aman serta pola anchor wajib cancelScheduledValues + batas minimum 0.0001 pada seluruh ramp AudioParam (bebas klik, pop, glitch, maupun bug audio mati mendadak)',
+      'Menyempurnakan sintesis hembusan napas alami (loop stereo Paul Kellet 7-pole pink noise 6 detik, dual formant F1 460Hz Q:1.6 & F2 1150Hz Q:2.0 gain 0.42, low-pass 1800Hz) dengan jalur breathEnvGain dan breathMasterGain terpisah yang lembut dan jelas terdengar di sesi Breathe',
+      'Menambahkan efek gentle volume dip 25% pada pad saat berganti mood atau masuk ke Breathe (0.6s turun -> geser akor setTargetAtTime 1.0s -> 1.2s naik kembali) beserta fade-in breathMasterGain 0.8s sebelum tarikan napas pertama',
+      'Menjadikan bagian Rangkaian Doa dan Dzikir sepenuhnya hening (tanpa musik): begitu tombol "Mulai berdoa", "Lewati", atau lanjut doa ditekan, seluruh audio otomatis fade-out halus selama 1.15 detik menuju 0.0001 lalu suspend setelah 1300ms, dan otomatis resume dengan fade-in 1.2s bila kembali ke Ruang Hati',
+      'Menyelaraskan durasi fade-out saat mute/keluar ke 0.7 detik serta fade-out hembusan napas di layar "Sudah siap?" ke 0.6 detik'
+    ]
+  },
+  {
     version: '3.145',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Bintang Halus Lebih Sedikit, Awan Naik Lebih Lembut & Orb Bulat Bersih Tanpa Blur',

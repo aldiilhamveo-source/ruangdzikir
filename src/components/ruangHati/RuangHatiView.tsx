@@ -202,8 +202,8 @@ export default function RuangHatiView({
     return () => {
       isClosingRef.current = true;
       clearTimers();
-      // Controlled click-free 0.65s fade-out on unmount (never hard-cut audible nodes)
-      stopProgressiveAmbient(0.65, { includeSfx: true, includeResolving: true });
+      // Controlled click-free 0.7s fade-out on unmount (never hard-cut audible nodes)
+      stopProgressiveAmbient(0.7, { includeSfx: true, includeResolving: true });
     };
   }, [clearTimers]);
 
@@ -222,15 +222,21 @@ export default function RuangHatiView({
     }
   }, [pendingPhase, liquidTransitionActive]);
 
-  // Unified VelvetAudioEngine orchestration across EVERY screen (zero restart, zero drop):
-  // - Default Cmaj9 on initial Ruang Hati entry until user slides or picks a mood
-  // - Seamless setTargetAtTime chord glide into Breathe, Sudah Siap, Result, Guided Prayer & Complete
-  // - Breath noise is strictly active inside 'breathe' mode and fades gently to 0 everywhere else
+  // Unified VelvetAudioEngine orchestration across EVERY screen:
+  // - Default Cmaj9 on Ruang Hati entry (breath muted, 1.2s fade-in on first user gesture)
+  // - Mood-matched chord + audible dual-formant breath synthesis inside Breathe mode
+  // - Prayer / Dzikir screens ('result', 'guided', 'complete') are STRICTLY SILENT:
+  //   automatic 1.15s fade-out to 0.0001 -> ctx.suspend() after 1300ms
   useEffect(() => {
     if (isExiting || isClosingRef.current) return;
 
     if (!soundEnabled) {
-      stopProgressiveAmbient(0.65, { includeSfx: true, includeResolving: true });
+      stopProgressiveAmbient(0.7, { includeSfx: true, includeResolving: true });
+      return;
+    }
+
+    if (phase === 'result' || phase === 'guided' || phase === 'complete') {
+      velvetAudioEngine.fadeOutForPrayer();
       return;
     }
 
@@ -239,13 +245,9 @@ export default function RuangHatiView({
         ? 'generating'
         : phase === 'breathing'
         ? 'breathe'
-        : phase === 'result' || phase === 'guided'
-        ? 'prayer'
-        : phase === 'complete'
-        ? 'complete'
         : 'ambient';
 
-    velvetAudioEngine.setMode(velvetMode);
+    velvetAudioEngine.start({ mode: velvetMode });
   }, [phase, questionStep, soundEnabled, isExiting]);
 
   // Keep the next likely Shape Transition target pre-mounted invisibly behind the closed portal
@@ -281,17 +283,16 @@ export default function RuangHatiView({
     setSoundEnabled(next);
     setRuangHatiSoundEnabled(next);
     if (!next) {
-      stopProgressiveAmbient(0.65, { includeSfx: true, includeResolving: true });
+      stopProgressiveAmbient(0.7, { includeSfx: true, includeResolving: true });
+    } else if (phase === 'result' || phase === 'guided' || phase === 'complete') {
+      // Prayer / Dzikir stays strictly silent even when audio preference is toggled on
+      velvetAudioEngine.fadeOutForPrayer();
     } else {
       const targetMode: VelvetMode =
         phase === 'generating'
           ? 'generating'
           : phase === 'breathing'
           ? 'breathe'
-          : phase === 'result' || phase === 'guided'
-          ? 'prayer'
-          : phase === 'complete'
-          ? 'complete'
           : 'ambient';
       const targetTheme =
         phase === 'questions' && questionStep === 0 && !hasTouchedMoodSliderRef.current
@@ -452,6 +453,8 @@ export default function RuangHatiView({
     if (liquidTransitionActive) return;
     unlockRuangHatiAudio();
     void releaseBreathingWakeLock();
+    // Mandatory Prayer Entry: begin 1.15s auto fade-out immediately on button tap
+    velvetAudioEngine.fadeOutForPrayer();
     playStepForward();
     clearTimers();
     triggerShapeTransition('result', {
@@ -497,7 +500,7 @@ export default function RuangHatiView({
       playStepBack();
     } else {
       isClosingRef.current = true;
-      stopProgressiveAmbient(0.65, { includeSfx: true, includeResolving: true });
+      stopProgressiveAmbient(0.7, { includeSfx: true, includeResolving: true });
       onClose(activeMood);
     }
   };
@@ -567,7 +570,7 @@ export default function RuangHatiView({
     triggerShapeTransition('result', {
       onClimax: () => {
         velvetAudioEngine.setMood(validSavedAnswers.emotion);
-        velvetAudioEngine.setMode('prayer');
+        velvetAudioEngine.fadeOutForPrayer();
       },
     });
   };
@@ -859,7 +862,7 @@ export default function RuangHatiView({
             onClick={() => {
               isClosingRef.current = true;
               clearTimers();
-              stopProgressiveAmbient(0.65, { includeSfx: true, includeResolving: true });
+              stopProgressiveAmbient(0.7, { includeSfx: true, includeResolving: true });
               onClose(activeMood);
             }}
             aria-label="Keluar dari Ruang Hati"
@@ -884,17 +887,13 @@ export default function RuangHatiView({
         if (isExiting || isClosingRef.current) return;
         const target = e.target as HTMLElement | null;
         if (target?.closest('[data-rh-exit="true"]')) return;
-        if (soundEnabled) {
+        if (soundEnabled && phase !== 'result' && phase !== 'guided' && phase !== 'complete') {
           unlockRuangHatiAudio();
           const targetMode: VelvetMode =
             phase === 'generating'
               ? 'generating'
               : phase === 'breathing'
               ? 'breathe'
-              : phase === 'result' || phase === 'guided'
-              ? 'prayer'
-              : phase === 'complete'
-              ? 'complete'
               : 'ambient';
           velvetAudioEngine.start({
             mode: targetMode,
@@ -1759,7 +1758,7 @@ export default function RuangHatiView({
                   onClick={() => {
                     isClosingRef.current = true;
                     clearTimers();
-                    stopProgressiveAmbient(0.65, { includeSfx: true, includeResolving: true });
+                    stopProgressiveAmbient(0.7, { includeSfx: true, includeResolving: true });
                     onClose(activeMood);
                   }}
                   className="mt-5 text-[12.5px] font-semibold transition-opacity hover:opacity-75 cursor-pointer py-1"
