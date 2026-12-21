@@ -1,10 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ChevronLeft, Sparkles } from 'lucide-react';
 import { RuangHatiAnswers, RuangHatiQuestion } from '../../data/ruangHatiData';
 
-/** Signature AI-assistant fluid deceleration curve — zero bounce, zero overshoot */
-const SILK_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 const EXIT_EASE: [number, number, number, number] = [0.4, 0, 0.2, 1];
 
 interface RuangHatiQuestionStageProps {
@@ -15,18 +13,24 @@ interface RuangHatiQuestionStageProps {
   isDarkMode: boolean;
   questionStep: number;
   hasSavedGuide: boolean;
+  /** True on initial cold entry to Question 1 so iOS finishes route layout before launching stagger */
+  isInitialMount?: boolean;
   onSelectChoice: (field: keyof RuangHatiAnswers, value: string | number) => void;
   onPreviousQuestion: () => void;
   onResumeSavedGuide: () => void;
 }
 
+type CssVarStyle = React.CSSProperties & {
+  '--rh-delay'?: string;
+};
+
 /**
- * Sequential staggered entrance stage for Ruang Hati personalization questions.
- * Reveals:
- * 1. Main question headline with subtle sequential word/line cascade (preserving natural wrap)
- * 2. Supporting description (150ms after headline)
- * 3. Every choice chip individually from bottom (80ms stagger, left-to-right row flow)
- * 4. Subtle footer navigation control
+ * Pure GPU-composited sequential staggered entrance stage for Ruang Hati questions.
+ * - Uses native CSS @keyframes (translate3d + scale + opacity only) on the compositor thread
+ *   so animations run at locked 60/120fps on BOTH iOS Safari and Android Chrome/WebView
+ *   without flickering or main-thread JS contention.
+ * - Applies a 2-frame double-rAF readiness gate on cold entry into Question 1 so iOS Safari
+ *   completes HomeView unmount & layout before triggering the sequential chip cascade.
  */
 export const RuangHatiQuestionStage: React.FC<RuangHatiQuestionStageProps> = ({
   question,
@@ -36,37 +40,54 @@ export const RuangHatiQuestionStage: React.FC<RuangHatiQuestionStageProps> = ({
   isDarkMode,
   questionStep,
   hasSavedGuide,
+  isInitialMount = false,
   onSelectChoice,
   onPreviousQuestion,
   onResumeSavedGuide,
 }) => {
   const prefersReducedMotion = useReducedMotion();
+  const [isStageReady, setIsStageReady] = useState<boolean>(() => !isInitialMount);
 
-  // Split title into words to create a natural, subtle top-to-bottom sequential line reveal
-  // while keeping 100% native browser text wrapping and zero layout shift.
+  useEffect(() => {
+    if (isStageReady) return;
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        setIsStageReady(true);
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+    };
+  }, [isStageReady]);
+
+  // Split headline into words for a natural, subtle top-to-bottom sequential line reveal
+  // while preserving 100% native browser text wrapping and zero layout shift.
   const titleWords = question.title.split(' ');
-  const wordStagger = titleWords.length > 7 ? 0.022 : 0.032;
-
-  const chipBaseDelay = prefersReducedMotion ? 0 : 0.28;
-  const chipStagger = prefersReducedMotion ? 0 : 0.08;
-  const footerDelay = prefersReducedMotion
-    ? 0
-    : Math.min(0.88, chipBaseDelay + Math.min(question.choices.length, 6) * 0.068 + 0.08);
+  const wordStaggerMs = titleWords.length > 7 ? 22 : 30;
+  const chipBaseDelayMs = 210;
+  const chipStaggerMs = question.choices.length > 7 ? 58 : 72;
+  const footerDelayMs = Math.min(
+    840,
+    chipBaseDelayMs + Math.min(question.choices.length, 7) * chipStaggerMs + 90
+  );
 
   return (
     <motion.div
-      initial={{ opacity: 1 }}
-      animate={{ opacity: 1 }}
+      initial={false}
       exit={
         prefersReducedMotion
-          ? { opacity: 0, transition: { duration: 0.16 } }
+          ? { opacity: 0, transition: { duration: 0.14 } }
           : {
               opacity: 0,
-              y: direction > 0 ? -18 : 16,
-              transition: { duration: 0.28, ease: EXIT_EASE },
+              y: direction > 0 ? -16 : 14,
+              transition: { duration: 0.24, ease: EXIT_EASE },
             }
       }
-      className="flex-1 overflow-y-auto scrollbar-none px-6 sm:px-8 flex flex-col justify-start md:justify-center w-full max-w-2xl mx-auto"
+      className={`flex-1 overflow-y-auto scrollbar-none px-6 sm:px-8 flex flex-col justify-start md:justify-center w-full max-w-2xl mx-auto ${
+        isStageReady ? 'rh-stage-ready' : 'rh-stage-pending'
+      }`}
       style={{
         paddingTop: 'clamp(28px, 8vh, 84px)',
         paddingBottom: 'calc(44px + env(safe-area-inset-bottom, 0px))',
@@ -79,50 +100,36 @@ export const RuangHatiQuestionStage: React.FC<RuangHatiQuestionStageProps> = ({
           style={{ color: 'var(--text-primary)' }}
           aria-label={question.title}
         >
-          {prefersReducedMotion ? (
-            <motion.span
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.22 }}
-            >
-              {question.title}
-            </motion.span>
-          ) : (
-            titleWords.map((word, wordIdx) => (
-              <React.Fragment key={`${word}-${wordIdx}`}>
-                <motion.span
-                  aria-hidden="true"
-                  className="inline-block will-change-transform"
-                  initial={{ opacity: 0, y: 24, scale: 0.99 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{
-                    duration: 0.62,
-                    delay: wordIdx * wordStagger,
-                    ease: SILK_EASE,
-                  }}
-                >
-                  {word}
-                </motion.span>
-                {wordIdx < titleWords.length - 1 ? ' ' : ''}
-              </React.Fragment>
-            ))
-          )}
+          {titleWords.map((word, wordIdx) => (
+            <React.Fragment key={`${word}-${wordIdx}`}>
+              <span
+                aria-hidden="true"
+                className="rh-word-enter"
+                style={
+                  {
+                    '--rh-delay': `${wordIdx * wordStaggerMs}ms`,
+                  } as CssVarStyle
+                }
+              >
+                {word}
+              </span>
+              {wordIdx < titleWords.length - 1 ? ' ' : ''}
+            </React.Fragment>
+          ))}
         </h1>
 
-        {/* 2. Supporting Description — Enters ~150ms after Question */}
-        <motion.p
-          initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{
-            duration: prefersReducedMotion ? 0.2 : 0.58,
-            delay: prefersReducedMotion ? 0 : 0.15,
-            ease: SILK_EASE,
-          }}
-          className="text-[14.5px] sm:text-[15.5px] font-medium leading-relaxed mt-3.5 will-change-transform"
-          style={{ color: 'var(--text-secondary)' }}
+        {/* 2. Supporting Description — Enters ~135ms after Question */}
+        <p
+          className="rh-subtitle-enter text-[14.5px] sm:text-[15.5px] font-medium leading-relaxed mt-3.5"
+          style={
+            {
+              color: 'var(--text-secondary)',
+              '--rh-delay': '135ms',
+            } as CssVarStyle
+          }
         >
           {question.subtitle}
-        </motion.p>
+        </p>
       </div>
 
       {/* 3. Natural-Width Left-Aligned Floating Choice Chips — Individually Staggered */}
@@ -137,82 +144,63 @@ export const RuangHatiQuestionStage: React.FC<RuangHatiQuestionStageProps> = ({
           const hasActiveTap = justSelectedId !== null;
           const isDimmedSibling = hasActiveTap && !isJustTapped;
 
+          const chipStateClass = isJustTapped
+            ? 'is-tapped'
+            : isDimmedSibling
+            ? 'is-dimmed'
+            : '';
+
           return (
-            <motion.button
+            <div
               key={`${question.step}-${String(choice.id)}`}
-              type="button"
-              role="radio"
-              aria-checked={isSelected}
-              onClick={() => onSelectChoice(question.field, choice.id)}
-              initial={
-                prefersReducedMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, y: 18, scale: 0.97 }
-              }
-              animate={
-                isJustTapped
-                  ? {
-                      opacity: 1,
-                      y: 0,
-                      scale: prefersReducedMotion ? 1 : 1.025,
-                      transition: { duration: 0.22, ease: SILK_EASE },
-                    }
-                  : isDimmedSibling
-                  ? {
-                      opacity: 0.52,
-                      y: 0,
-                      scale: 0.99,
-                      transition: { duration: 0.2, ease: EXIT_EASE },
-                    }
-                  : {
-                      opacity: 1,
-                      y: 0,
-                      scale: 1,
-                      transition: {
-                        duration: prefersReducedMotion ? 0.18 : 0.48,
-                        delay: chipBaseDelay + idx * chipStagger,
-                        ease: SILK_EASE,
-                      },
-                    }
-              }
-              whileTap={prefersReducedMotion ? undefined : { scale: 0.965 }}
-              className="inline-flex w-auto max-w-full items-center justify-start px-4.5 py-2.5 min-h-[44px] rounded-full text-[14px] sm:text-[14.5px] font-semibold tracking-tight cursor-pointer text-left will-change-transform transition-[background,box-shadow,color] duration-200"
+              className="rh-chip-slot"
               style={
-                isSelected
-                  ? {
-                      background: 'var(--primary-gradient)',
-                      color: '#ffffff',
-                      boxShadow: isJustTapped
-                        ? '0 10px 28px -4px var(--primary-glow)'
-                        : '0 8px 22px -6px var(--primary-glow)',
-                    }
-                  : {
-                      background: isDarkMode
-                        ? 'rgba(255, 255, 255, 0.08)'
-                        : 'rgba(255, 255, 255, 0.80)',
-                      color: 'var(--text-primary)',
-                      boxShadow: isDarkMode
-                        ? 'inset 0 1px 0 rgba(255, 255, 255, 0.08)'
-                        : '0 2px 10px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9)',
-                    }
+                {
+                  '--rh-delay': `${chipBaseDelayMs + idx * chipStaggerMs}ms`,
+                } as CssVarStyle
               }
             >
-              <span>{choice.label}</span>
-            </motion.button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                onClick={() => onSelectChoice(question.field, choice.id)}
+                className={`rh-choice-chip ${chipStateClass} inline-flex w-auto max-w-full items-center justify-start px-4.5 py-2.5 min-h-[44px] rounded-full text-[14px] sm:text-[14.5px] font-semibold tracking-tight cursor-pointer text-left`}
+                style={
+                  isSelected
+                    ? {
+                        background: 'var(--primary-gradient)',
+                        color: '#ffffff',
+                        boxShadow: isJustTapped
+                          ? '0 10px 28px -4px var(--primary-glow)'
+                          : '0 8px 22px -6px var(--primary-glow)',
+                      }
+                    : {
+                        background: isDarkMode
+                          ? 'rgba(255, 255, 255, 0.08)'
+                          : 'rgba(255, 255, 255, 0.84)',
+                        color: 'var(--text-primary)',
+                        boxShadow: isDarkMode
+                          ? 'inset 0 1px 0 rgba(255, 255, 255, 0.08)'
+                          : '0 2px 10px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9)',
+                      }
+                }
+              >
+                <span>{choice.label}</span>
+              </button>
+            </div>
           );
         })}
       </div>
 
       {/* 4. Subtle Previous Step Control / Resume Previous Session */}
-      <motion.div
-        initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{
-          duration: prefersReducedMotion ? 0.18 : 0.44,
-          delay: footerDelay,
-          ease: SILK_EASE,
-        }}
-        className="mt-10 flex items-center justify-between gap-4 flex-wrap"
+      <div
+        className="rh-footer-enter mt-10 flex items-center justify-between gap-4 flex-wrap"
+        style={
+          {
+            '--rh-delay': `${footerDelayMs}ms`,
+          } as CssVarStyle
+        }
       >
         {questionStep > 0 ? (
           <button
@@ -237,7 +225,7 @@ export const RuangHatiQuestionStage: React.FC<RuangHatiQuestionStageProps> = ({
         ) : (
           <span />
         )}
-      </motion.div>
+      </div>
     </motion.div>
   );
 };

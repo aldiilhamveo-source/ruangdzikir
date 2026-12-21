@@ -40,6 +40,10 @@ function getContext(): AudioContext | null {
   return rhAudioCtx;
 }
 
+export function getSharedRuangHatiAudioContext(): AudioContext | null {
+  return getContext();
+}
+
 function getSoftNoiseBuffer(ctx: AudioContext): AudioBuffer {
   if (noiseBufferCache && noiseBufferCache.sampleRate === ctx.sampleRate) {
     return noiseBufferCache;

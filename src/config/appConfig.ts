@@ -14,6 +14,28 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.121',
+    date: '21 Desember 2026',
+    title: 'Perbaikan Animasi Ruang Hati untuk iOS & Anti-Kedip GPU Android',
+    category: 'Perbaikan',
+    changes: [
+      'Menghilangkan kedipan parah pada aurora dan kartu pilihan di perangkat Android dengan mengganti 6 lapisan blur/border-radius/background-position dan mix-blend-mode menjadi awan cahaya radial-gradient kurva Gaussian murni yang dianimasikan 100% di GPU compositor (transform & opacity saja)',
+      'Memperhalus animasi kemunculan pertanyaan pertama Ruang Hati di iOS Safari dengan memindahkan animasi bertahap ke CSS keyframes murni pada compositor thread, menghilangkan lapisan opasitas layar penuh saat mount, dan menstabilkan 2 frame awal (double-rAF) sebelum chip mulai naik berurutan',
+      'Menghilangkan re-render React berulang saat fase merangkai panduan agar mekarnya aurora dan suara pemrosesan AI berjalan mulus tanpa gangguan di iOS maupun Android'
+    ]
+  },
+  {
+    version: '3.120',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Desain Ulang Suara Pemrosesan AI Resonansi Bass Berkelanjutan',
+    category: 'Pembaruan',
+    changes: [
+      'Merancang ulang suara pemrosesan Ruang Hati menjadi drone bass elektronik futuristik berkelanjutan (sub-bass sine, harmoni triangle/sawtooth berlapis, sapuan filter formant vokal, saturasi hangat, shimmer metalik FM halus, dan kompresor gain staging) yang jelas terdengar di speaker ponsel maupun headphone',
+      'Membangun controller audio khusus (startProcessingSound, updateProcessingIntensity, stopProcessingSound, disposeProcessingAudio) pada satu AudioContext bersama agar suara terus berevolusi selama perangkaian panduan lalu beresolusi hangat saat hasil muncul dan bersih tanpa kebocoran memori',
+      'Menyinkronkan evolusi intensitas suara pemrosesan secara mulus dengan mekarnya cahaya aurora atmosferik penuh layar tanpa garis gelombang ataupun equalizer'
+    ]
+  },
+  {
     version: '3.119',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Animasi Kemunculan Bertahap Pertanyaan & Chip Pilihan',

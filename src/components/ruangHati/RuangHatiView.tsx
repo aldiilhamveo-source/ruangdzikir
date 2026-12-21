@@ -35,11 +35,15 @@ import {
   playChoiceSelect,
   playStepForward,
   playStepBack,
-  playGeneratingSwell,
-  playGuideReveal,
   playGuideTap,
   playCompletionClosing,
 } from '../../utils/ruangHatiAudio';
+import {
+  startProcessingSound,
+  updateProcessingIntensity,
+  stopProcessingSound,
+  disposeProcessingAudio,
+} from '../../utils/ruangHatiProcessingAudio';
 import { RuangHatiAurora, AuroraPhase } from './RuangHatiAurora';
 import { RuangHatiQuestionStage } from './RuangHatiQuestionStage';
 
@@ -93,9 +97,12 @@ export default function RuangHatiView({
 
   // Sound toggle state (persisted locally)
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => getRuangHatiSoundEnabled());
+  const processingIntensityRef = useRef<number>(0);
 
   const advanceTimerRef = useRef<number | null>(null);
   const generateTimerRef = useRef<number | null>(null);
+  const resolveTimerRef = useRef<number | null>(null);
+  const processingRafRef = useRef<number | null>(null);
 
   const clearTimers = useCallback(() => {
     if (advanceTimerRef.current !== null) {
@@ -106,10 +113,21 @@ export default function RuangHatiView({
       window.clearTimeout(generateTimerRef.current);
       generateTimerRef.current = null;
     }
+    if (resolveTimerRef.current !== null) {
+      window.clearTimeout(resolveTimerRef.current);
+      resolveTimerRef.current = null;
+    }
+    if (processingRafRef.current !== null) {
+      window.cancelAnimationFrame(processingRafRef.current);
+      processingRafRef.current = null;
+    }
   }, []);
 
   useEffect(() => {
-    return () => clearTimers();
+    return () => {
+      clearTimers();
+      disposeProcessingAudio();
+    };
   }, [clearTimers]);
 
   const handleToggleSound = () => {
@@ -117,7 +135,12 @@ export default function RuangHatiView({
     const next = !soundEnabled;
     setSoundEnabled(next);
     setRuangHatiSoundEnabled(next);
-    if (next) {
+    if (!next) {
+      stopProcessingSound('abort');
+    } else if (phase === 'generating') {
+      startProcessingSound();
+      updateProcessingIntensity(processingIntensityRef.current);
+    } else {
       playChoiceSelect();
     }
   };
@@ -142,15 +165,16 @@ export default function RuangHatiView({
         playStepForward();
       }, 260);
     } else {
-      // Signature Generating Experience
+      // Signature Continuous AI Processing Experience + Synchronized Fluid Aurora Bloom
       advanceTimerRef.current = window.setTimeout(() => {
         const builtGuide = generateRuangHatiGuide(nextAnswers);
         setGuide(builtGuide);
         setGuidedIndex(0);
         setPracticeCounts({});
         setIsPaused(false);
+        processingIntensityRef.current = 0.08;
         setPhase('generating');
-        playGeneratingSwell();
+        startProcessingSound();
 
         setSavedSession({
           answers: builtGuide.answers,
@@ -159,10 +183,40 @@ export default function RuangHatiView({
           updatedAt: Date.now(),
         });
 
+        const startedAt = performance.now();
+        const peakMs = 2480;
+
+        const stepIntensity = (now: number) => {
+          const linear = Math.min(1, (now - startedAt) / peakMs);
+          // Smooth organic S-curve climb into harmonic climax (audio-thread only; zero React re-renders)
+          const eased =
+            linear < 0.5
+              ? 2 * linear * linear
+              : 1 - Math.pow(-2 * linear + 2, 2) / 2;
+          const intensity = 0.08 + eased * 0.92;
+
+          processingIntensityRef.current = intensity;
+          updateProcessingIntensity(intensity);
+
+          if (linear < 1) {
+            processingRafRef.current = window.requestAnimationFrame(stepIntensity);
+          } else {
+            processingRafRef.current = null;
+          }
+        };
+
+        processingRafRef.current = window.requestAnimationFrame(stepIntensity);
+
+        // Initiate warm deep tonal resolution right at peak bloom
+        resolveTimerRef.current = window.setTimeout(() => {
+          stopProcessingSound('resolve');
+        }, 2520);
+
+        // Reveal personalized guide cleanly as the resolution settles
         generateTimerRef.current = window.setTimeout(() => {
+          processingIntensityRef.current = 0;
           setPhase('result');
-          playGuideReveal();
-        }, 2100);
+        }, 2960);
       }, 280);
     }
   };
@@ -170,6 +224,8 @@ export default function RuangHatiView({
   const handlePreviousQuestion = () => {
     unlockRuangHatiAudio();
     clearTimers();
+    stopProcessingSound('abort');
+    processingIntensityRef.current = 0;
     setJustSelected(null);
     if (questionStep > 0) {
       setDirection(-1);
@@ -184,6 +240,8 @@ export default function RuangHatiView({
   const handleBackControl = () => {
     unlockRuangHatiAudio();
     clearTimers();
+    stopProcessingSound('abort');
+    processingIntensityRef.current = 0;
     setJustSelected(null);
 
     if (phase === 'questions') {
@@ -367,11 +425,7 @@ export default function RuangHatiView({
   const currentPracticeCount = currentPractice ? practiceCounts[currentPractice.id] || 0 : 0;
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.26, ease: 'easeOut' }}
+    <div
       className="fixed inset-0 z-[70] flex flex-col w-full h-[100dvh] max-h-[100dvh] overflow-hidden overflow-x-hidden select-none"
       style={{
         background: isDarkMode
@@ -383,6 +437,8 @@ export default function RuangHatiView({
           : 'linear-gradient(180deg, #F8FBFF 0%, #F2F7FF 58%, #EEF2FF 100%)',
         paddingLeft: 'env(safe-area-inset-left, 0px)',
         paddingRight: 'env(safe-area-inset-right, 0px)',
+        WebkitBackfaceVisibility: 'hidden',
+        backfaceVisibility: 'hidden',
       }}
     >
       {/* Atmospheric Bottom Aurora Background */}
@@ -499,6 +555,7 @@ export default function RuangHatiView({
               type="button"
               onClick={() => {
                 clearTimers();
+                stopProcessingSound('abort');
                 onClose();
               }}
               aria-label="Keluar dari Ruang Hati"
@@ -532,6 +589,7 @@ export default function RuangHatiView({
               isDarkMode={isDarkMode}
               questionStep={questionStep}
               hasSavedGuide={Boolean(validSavedAnswers)}
+              isInitialMount={questionVisitId === 0 && questionStep === 0}
               onSelectChoice={handleSelectChoice}
               onPreviousQuestion={handlePreviousQuestion}
               onResumeSavedGuide={handleResumeSavedGuide}
@@ -547,13 +605,11 @@ export default function RuangHatiView({
               initial={{ opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
               className="flex-1 flex flex-col items-center justify-center text-center px-8 pb-16 max-w-xl mx-auto"
             >
-              <motion.div
-                animate={{ opacity: [0.65, 1, 0.72], scale: [0.96, 1.04, 0.98] }}
-                transition={{ duration: 2.0, repeat: Infinity, ease: 'easeInOut' }}
-                className="w-12 h-12 rounded-full flex items-center justify-center mb-7"
+              <div
+                className="w-12 h-12 rounded-full flex items-center justify-center mb-7 rh-emblem-pulse"
                 style={{
                   background: isDarkMode ? 'rgba(255, 255, 255, 0.09)' : 'rgba(255, 255, 255, 0.85)',
                   color: 'var(--text-accent)',
@@ -567,7 +623,7 @@ export default function RuangHatiView({
                     fill="currentColor"
                   />
                 </svg>
-              </motion.div>
+              </div>
 
               <h2
                 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight leading-snug"
@@ -1316,6 +1372,6 @@ export default function RuangHatiView({
           )}
         </AnimatePresence>
       </div>
-    </motion.div>
+    </div>
   );
 }

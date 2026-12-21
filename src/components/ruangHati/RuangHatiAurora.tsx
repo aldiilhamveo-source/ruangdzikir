@@ -9,6 +9,8 @@ interface RuangHatiAuroraProps {
   isDarkMode: boolean;
   themeColor: 'blue' | 'pink';
   mood?: EmotionId | null;
+  /** Optional 0..1 intensity hint during 'generating' (bloom transitions smoothly on GPU) */
+  processingIntensity?: number;
 }
 
 interface AuroraThemeGradients {
@@ -18,13 +20,40 @@ interface AuroraThemeGradients {
   orb4: string;
   orb5: string;
   orb6: string;
-  blendMode: React.CSSProperties['mixBlendMode'];
 }
 
 /**
- * Multi-stop soft radial-gradient light clouds strictly aligned with Ruang Dzikir's
+ * Generates a mathematically Gaussian 6-stop radial-gradient light cloud whose alpha
+ * decays smoothly to 0% well before the element edge (74%).
+ * This produces genuine ultra-soft atmospheric clouds with ZERO CSS filter: blur()
+ * passes and ZERO mix-blend-mode framebuffer readbacks — preventing Android GPU
+ * tile-eviction flicker and iOS first-frame blur allocation stutters.
+ */
+function buildGaussianCloud(
+  r: number,
+  g: number,
+  b: number,
+  peakAlpha: number,
+  midR: number,
+  midG: number,
+  midB: number,
+  rx = 50,
+  ry = 50,
+  cx = 50,
+  cy = 50
+): string {
+  const a0 = Number(peakAlpha.toFixed(3));
+  const a1 = Number((peakAlpha * 0.78).toFixed(3));
+  const a2 = Number((peakAlpha * 0.48).toFixed(3));
+  const a3 = Number((peakAlpha * 0.22).toFixed(3));
+  const a4 = Number((peakAlpha * 0.07).toFixed(3));
+
+  return `radial-gradient(ellipse ${rx}% ${ry}% at ${cx}% ${cy}%, rgba(${r}, ${g}, ${b}, ${a0}) 0%, rgba(${r}, ${g}, ${b}, ${a1}) 18%, rgba(${midR}, ${midG}, ${midB}, ${a2}) 36%, rgba(${midR}, ${midG}, ${midB}, ${a3}) 52%, rgba(${midR}, ${midG}, ${midB}, ${a4}) 64%, rgba(${midR}, ${midG}, ${midB}, 0) 74%)`;
+}
+
+/**
+ * Theme-calibrated Gaussian light clouds strictly aligned with Ruang Dzikir's
  * 4 native states (Blue Light, Blue Dark, Pink Light, Pink Dark).
- * Soft alpha falloffs fade cleanly to 0% before the layer bounds so no edges ever appear.
  */
 function getAuroraGradients(
   isDarkMode: boolean,
@@ -35,63 +64,61 @@ function getAuroraGradients(
   if (isDarkMode) {
     if (isPink) {
       return {
-        // Luminous rose
-        orb1: 'radial-gradient(ellipse 68% 64% at 45% 48%, rgba(244, 101, 149, 0.58) 0%, rgba(232, 74, 127, 0.32) 38%, rgba(190, 56, 134, 0.12) 64%, rgba(190, 56, 134, 0) 78%)',
-        // Velvety orchid-violet
-        orb2: 'radial-gradient(ellipse 66% 70% at 54% 46%, rgba(168, 85, 247, 0.52) 0%, rgba(139, 92, 246, 0.28) 40%, rgba(107, 56, 188, 0.1) 66%, rgba(107, 56, 188, 0) 80%)',
-        // Warm luminous blush
-        orb3: 'radial-gradient(ellipse 64% 62% at 50% 52%, rgba(251, 138, 188, 0.48) 0%, rgba(244, 101, 149, 0.24) 42%, rgba(244, 101, 149, 0) 76%)',
+        // Luminous rose primary cloud
+        orb1: buildGaussianCloud(246, 108, 156, 0.44, 212, 64, 134, 52, 48, 48, 50),
+        // Velvety orchid-violet counter cloud
+        orb2: buildGaussianCloud(176, 98, 250, 0.38, 132, 72, 224, 50, 52, 52, 48),
+        // Warm luminous blush accent
+        orb3: buildGaussianCloud(255, 148, 198, 0.34, 236, 96, 152, 48, 48, 50, 50),
         // Deep plum atmospheric wash
-        orb4: 'radial-gradient(ellipse 72% 66% at 48% 50%, rgba(147, 51, 234, 0.40) 0%, rgba(192, 68, 148, 0.20) 44%, rgba(192, 68, 148, 0) 78%)',
-        // Soft pearl-rose inner pocket
-        orb5: 'radial-gradient(ellipse 60% 58% at 50% 50%, rgba(255, 198, 226, 0.42) 0%, rgba(247, 116, 160, 0.20) 44%, rgba(247, 116, 160, 0) 76%)',
+        orb4: buildGaussianCloud(158, 72, 238, 0.28, 196, 76, 154, 54, 48, 48, 50),
+        // Soft pearl-rose inner luminous pocket
+        orb5: buildGaussianCloud(255, 206, 232, 0.26, 246, 120, 168, 46, 46, 50, 50),
         // Ethereal upper canopy halo
-        orb6: 'radial-gradient(ellipse 70% 64% at 50% 50%, rgba(236, 85, 136, 0.36) 0%, rgba(164, 92, 238, 0.18) 46%, rgba(164, 92, 238, 0) 78%)',
-        blendMode: 'screen',
+        orb6: buildGaussianCloud(238, 96, 148, 0.26, 168, 96, 240, 52, 48, 50, 50),
       };
     }
 
     // Blue Dark — Luminous cobalt, velvety indigo, ethereal sky cyan
     return {
-      orb1: 'radial-gradient(ellipse 68% 64% at 46% 48%, rgba(78, 149, 255, 0.58) 0%, rgba(47, 124, 246, 0.32) 38%, rgba(36, 88, 204, 0.12) 64%, rgba(36, 88, 204, 0) 78%)',
-      orb2: 'radial-gradient(ellipse 66% 70% at 54% 46%, rgba(124, 96, 250, 0.52) 0%, rgba(92, 108, 242, 0.28) 40%, rgba(62, 76, 196, 0.10) 66%, rgba(62, 76, 196, 0) 80%)',
-      orb3: 'radial-gradient(ellipse 64% 62% at 50% 52%, rgba(72, 192, 255, 0.46) 0%, rgba(78, 149, 255, 0.22) 42%, rgba(78, 149, 255, 0) 76%)',
-      orb4: 'radial-gradient(ellipse 72% 66% at 48% 50%, rgba(56, 108, 238, 0.42) 0%, rgba(98, 92, 228, 0.20) 44%, rgba(98, 92, 228, 0) 78%)',
-      orb5: 'radial-gradient(ellipse 60% 58% at 50% 50%, rgba(186, 230, 255, 0.40) 0%, rgba(92, 162, 255, 0.20) 44%, rgba(92, 162, 255, 0) 76%)',
-      orb6: 'radial-gradient(ellipse 70% 64% at 50% 50%, rgba(78, 149, 255, 0.36) 0%, rgba(128, 104, 248, 0.18) 46%, rgba(128, 104, 248, 0) 78%)',
-      blendMode: 'screen',
+      orb1: buildGaussianCloud(82, 156, 255, 0.44, 46, 114, 236, 52, 48, 48, 50),
+      orb2: buildGaussianCloud(132, 106, 255, 0.38, 86, 100, 232, 50, 52, 52, 48),
+      orb3: buildGaussianCloud(78, 202, 255, 0.34, 68, 146, 250, 48, 48, 50, 50),
+      orb4: buildGaussianCloud(64, 118, 242, 0.28, 104, 98, 230, 54, 48, 48, 50),
+      orb5: buildGaussianCloud(194, 234, 255, 0.24, 96, 168, 255, 46, 46, 50, 50),
+      orb6: buildGaussianCloud(84, 154, 255, 0.26, 132, 110, 248, 52, 48, 50, 50),
     };
   }
 
   // Light Mode — Airy, clearly visible, silky overlapping clouds of colored light
   if (isPink) {
     return {
-      orb1: 'radial-gradient(ellipse 68% 64% at 46% 48%, rgba(242, 108, 164, 0.52) 0%, rgba(238, 134, 184, 0.30) 38%, rgba(244, 174, 212, 0.12) 64%, rgba(244, 174, 212, 0) 78%)',
-      orb2: 'radial-gradient(ellipse 66% 70% at 54% 46%, rgba(188, 132, 252, 0.48) 0%, rgba(206, 156, 252, 0.26) 40%, rgba(218, 182, 255, 0.10) 66%, rgba(218, 182, 255, 0) 80%)',
-      orb3: 'radial-gradient(ellipse 64% 62% at 50% 52%, rgba(255, 148, 198, 0.48) 0%, rgba(248, 172, 212, 0.24) 42%, rgba(248, 172, 212, 0) 76%)',
-      orb4: 'radial-gradient(ellipse 72% 66% at 48% 50%, rgba(224, 136, 224, 0.36) 0%, rgba(196, 152, 248, 0.18) 44%, rgba(196, 152, 248, 0) 78%)',
-      orb5: 'radial-gradient(ellipse 60% 58% at 50% 50%, rgba(255, 196, 226, 0.50) 0%, rgba(244, 132, 186, 0.22) 44%, rgba(244, 132, 186, 0) 76%)',
-      orb6: 'radial-gradient(ellipse 70% 64% at 50% 50%, rgba(240, 126, 182, 0.38) 0%, rgba(192, 142, 250, 0.18) 46%, rgba(192, 142, 250, 0) 78%)',
-      blendMode: 'normal',
+      orb1: buildGaussianCloud(242, 112, 168, 0.42, 240, 148, 196, 52, 48, 48, 50),
+      orb2: buildGaussianCloud(192, 138, 252, 0.38, 210, 166, 254, 50, 52, 52, 48),
+      orb3: buildGaussianCloud(255, 152, 202, 0.36, 248, 178, 216, 48, 48, 50, 50),
+      orb4: buildGaussianCloud(226, 144, 228, 0.28, 202, 160, 248, 54, 48, 48, 50),
+      orb5: buildGaussianCloud(255, 198, 228, 0.38, 246, 142, 192, 46, 46, 50, 50),
+      orb6: buildGaussianCloud(242, 134, 188, 0.28, 198, 152, 250, 52, 48, 50, 50),
     };
   }
 
   // Blue Light — Pure sky azure, dreamy lavender-indigo, airy aqua-sky
   return {
-    orb1: 'radial-gradient(ellipse 68% 64% at 46% 48%, rgba(72, 148, 255, 0.50) 0%, rgba(102, 168, 255, 0.28) 38%, rgba(146, 194, 255, 0.12) 64%, rgba(146, 194, 255, 0) 78%)',
-    orb2: 'radial-gradient(ellipse 66% 70% at 54% 46%, rgba(142, 124, 255, 0.46) 0%, rgba(164, 148, 255, 0.25) 40%, rgba(188, 176, 255, 0.10) 66%, rgba(188, 176, 255, 0) 80%)',
-    orb3: 'radial-gradient(ellipse 64% 62% at 50% 52%, rgba(92, 198, 255, 0.46) 0%, rgba(124, 206, 255, 0.22) 42%, rgba(124, 206, 255, 0) 76%)',
-    orb4: 'radial-gradient(ellipse 72% 66% at 48% 50%, rgba(114, 150, 255, 0.36) 0%, rgba(148, 138, 252, 0.18) 44%, rgba(148, 138, 252, 0) 78%)',
-    orb5: 'radial-gradient(ellipse 60% 58% at 50% 50%, rgba(168, 218, 255, 0.48) 0%, rgba(96, 164, 255, 0.22) 44%, rgba(96, 164, 255, 0) 76%)',
-    orb6: 'radial-gradient(ellipse 70% 64% at 50% 50%, rgba(96, 162, 255, 0.36) 0%, rgba(150, 134, 252, 0.18) 46%, rgba(150, 134, 252, 0) 78%)',
-    blendMode: 'normal',
+    orb1: buildGaussianCloud(74, 150, 255, 0.40, 112, 176, 255, 52, 48, 48, 50),
+    orb2: buildGaussianCloud(146, 128, 255, 0.36, 172, 158, 255, 50, 52, 52, 48),
+    orb3: buildGaussianCloud(96, 202, 255, 0.36, 132, 212, 255, 48, 48, 50, 50),
+    orb4: buildGaussianCloud(118, 154, 255, 0.28, 154, 146, 252, 54, 48, 48, 50),
+    orb5: buildGaussianCloud(174, 222, 255, 0.38, 108, 172, 255, 46, 46, 50, 50),
+    orb6: buildGaussianCloud(102, 166, 255, 0.28, 156, 142, 252, 52, 48, 50, 50),
   };
 }
 
 /**
- * Fluid AI-style ambient aurora built from 6 independent overlapping radial-gradient
- * light clouds animated continuously via GPU-friendly CSS keyframes.
- * Zero wave lines, zero SVG paths, zero static wallpaper gradients.
+ * Fluid AI-style ambient aurora built from 6 independent overlapping Gaussian
+ * radial-gradient light clouds animated strictly on GPU compositor properties
+ * (transform: translate3d/scale/rotate + opacity).
+ * Zero CSS blur filters, zero border-radius/background-position repaints,
+ * zero mix-blend-mode readbacks — silky 60/120fps and flicker-free on both iOS & Android.
  */
 export const RuangHatiAurora: React.FC<RuangHatiAuroraProps> = React.memo(
   ({ phase, isDarkMode, themeColor, mood = null }) => {
@@ -100,13 +127,15 @@ export const RuangHatiAurora: React.FC<RuangHatiAuroraProps> = React.memo(
       [isDarkMode, themeColor]
     );
 
-    // Phase & mood atmospheric framing (smoothly adjusts elevation, spread, and intensity
-    // without restarting or interrupting the 6 independent cloud animations)
+    // Phase & mood atmospheric framing (single smooth GPU compositor transition —
+    // zero per-frame React re-renders during generating!)
     const stageStyle = useMemo<React.CSSProperties>(() => {
       if (phase === 'generating') {
         return {
           opacity: 1,
-          transform: 'translate3d(0, -10%, 0) scale(1.16)',
+          transform: 'translate3d(0, -14%, 0) scale(1.24)',
+          transition:
+            'transform 2350ms cubic-bezier(0.32, 0, 0.24, 1), opacity 1400ms ease-out',
         };
       }
 
@@ -114,17 +143,21 @@ export const RuangHatiAurora: React.FC<RuangHatiAuroraProps> = React.memo(
         return {
           opacity: isDarkMode ? 0.72 : 0.76,
           transform: 'translate3d(0, 6%, 0) scale(0.96)',
+          transition:
+            'transform 1200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 950ms ease-out',
         };
       }
 
       if (phase === 'complete') {
         const atmo = getCompletionAtmosphereForMood(mood);
         const clampedOpacity = Math.max(0.58, Math.min(1, atmo.brightness * 0.88));
-        const shiftYPercent = Math.round(-atmo.rise * 26); // positive rise lifts softly upward
+        const shiftYPercent = Math.round(-atmo.rise * 24);
         const scaleVal = Number((0.96 + (atmo.spread - 1) * 0.55).toFixed(3));
         return {
           opacity: clampedOpacity,
           transform: `translate3d(0, ${shiftYPercent}%, 0) scale(${scaleVal})`,
+          transition:
+            'transform 1300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 1000ms ease-out',
         };
       }
 
@@ -132,18 +165,33 @@ export const RuangHatiAurora: React.FC<RuangHatiAuroraProps> = React.memo(
       return {
         opacity: isDarkMode ? 0.94 : 0.96,
         transform: 'translate3d(0, 0, 0) scale(1)',
+        transition:
+          'transform 1200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 900ms ease-out',
       };
     }, [phase, isDarkMode, mood]);
 
     // Upper ethereal canopy blooms gently during generating & luminous completion moods
-    const upperCanopyOpacity = useMemo(() => {
-      if (phase === 'generating') return 0.95;
-      if (phase === 'complete') {
+    const upperCanopyStyle = useMemo<React.CSSProperties>(() => {
+      let targetOpacity = 0.52;
+      let durationMs = 1100;
+
+      if (phase === 'generating') {
+        targetOpacity = 1;
+        durationMs = 2200;
+      } else if (phase === 'complete') {
         const atmo = getCompletionAtmosphereForMood(mood);
-        return Math.max(0.32, Math.min(0.88, 0.44 + atmo.coreGlow * 2.1));
+        targetOpacity = Math.max(0.32, Math.min(0.88, 0.44 + atmo.coreGlow * 2.1));
+      } else if (phase === 'calm') {
+        targetOpacity = 0.34;
       }
-      if (phase === 'calm') return 0.34;
-      return 0.52;
+
+      return {
+        position: 'absolute',
+        inset: 0,
+        opacity: targetOpacity,
+        transition: `opacity ${durationMs}ms cubic-bezier(0.22, 1, 0.36, 1)`,
+        pointerEvents: 'none',
+      };
     }, [phase, mood]);
 
     return (
@@ -153,12 +201,11 @@ export const RuangHatiAurora: React.FC<RuangHatiAuroraProps> = React.memo(
           <div
             className="rh-aurora-cloud rh-aurora-orb-1"
             style={{
-              left: '-14%',
-              bottom: '-14%',
-              width: '86%',
-              height: '62%',
+              left: '-22%',
+              bottom: '-22%',
+              width: '104%',
+              height: '76%',
               backgroundImage: gradients.orb1,
-              mixBlendMode: gradients.blendMode,
             }}
           />
 
@@ -166,12 +213,11 @@ export const RuangHatiAurora: React.FC<RuangHatiAuroraProps> = React.memo(
           <div
             className="rh-aurora-cloud rh-aurora-orb-2"
             style={{
-              right: '-16%',
-              bottom: '-10%',
-              width: '84%',
-              height: '64%',
+              right: '-24%',
+              bottom: '-18%',
+              width: '102%',
+              height: '78%',
               backgroundImage: gradients.orb2,
-              mixBlendMode: gradients.blendMode,
             }}
           />
 
@@ -179,12 +225,11 @@ export const RuangHatiAurora: React.FC<RuangHatiAuroraProps> = React.memo(
           <div
             className="rh-aurora-cloud rh-aurora-orb-3"
             style={{
-              left: '8%',
-              bottom: '2%',
-              width: '78%',
-              height: '58%',
+              left: '-2%',
+              bottom: '-6%',
+              width: '94%',
+              height: '70%',
               backgroundImage: gradients.orb3,
-              mixBlendMode: gradients.blendMode,
             }}
           />
 
@@ -192,12 +237,11 @@ export const RuangHatiAurora: React.FC<RuangHatiAuroraProps> = React.memo(
           <div
             className="rh-aurora-cloud rh-aurora-orb-4"
             style={{
-              left: '-8%',
-              top: '22%',
-              width: '108%',
-              height: '66%',
+              left: '-16%',
+              top: '14%',
+              width: '126%',
+              height: '78%',
               backgroundImage: gradients.orb4,
-              mixBlendMode: gradients.blendMode,
             }}
           />
 
@@ -205,33 +249,24 @@ export const RuangHatiAurora: React.FC<RuangHatiAuroraProps> = React.memo(
           <div
             className="rh-aurora-cloud rh-aurora-orb-5"
             style={{
-              left: '18%',
-              bottom: '-6%',
-              width: '66%',
-              height: '48%',
+              left: '10%',
+              bottom: '-14%',
+              width: '82%',
+              height: '62%',
               backgroundImage: gradients.orb5,
-              mixBlendMode: gradients.blendMode,
             }}
           />
 
           {/* Cloud 6 — Ethereal upper canopy halo (blooms seamlessly when generating / completing) */}
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              opacity: upperCanopyOpacity,
-              transition: 'opacity 1200ms cubic-bezier(0.22, 1, 0.36, 1)',
-            }}
-          >
+          <div style={upperCanopyStyle}>
             <div
               className="rh-aurora-cloud rh-aurora-orb-6"
               style={{
-                left: '4%',
-                top: '-6%',
-                width: '92%',
-                height: '58%',
+                left: '-6%',
+                top: '-14%',
+                width: '112%',
+                height: '72%',
                 backgroundImage: gradients.orb6,
-                mixBlendMode: gradients.blendMode,
               }}
             />
           </div>
