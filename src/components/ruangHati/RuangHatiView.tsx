@@ -80,7 +80,7 @@ interface SavedSession {
 }
 
 interface RuangHatiViewProps {
-  onClose: () => void;
+  onClose: (exitingMood?: EmotionId | null) => void;
   themeColor: 'blue' | 'pink';
   isDarkMode: boolean;
   /** Attached to root full-screen container so App's opening portal directly reveals Ruang Hati */
@@ -433,7 +433,7 @@ export default function RuangHatiView({
       playStepBack();
     } else {
       stopProgressiveAmbient(1.1);
-      onClose();
+      onClose(activeMood);
     }
   };
 
@@ -786,7 +786,7 @@ export default function RuangHatiView({
             onClick={() => {
               clearTimers();
               stopProgressiveAmbient(1.1);
-              onClose();
+              onClose(activeMood);
             }}
             aria-label="Keluar dari Ruang Hati"
             className="w-10 h-10 rounded-full flex items-center justify-center transition-transform active:scale-90 cursor-pointer"
@@ -1677,7 +1677,11 @@ export default function RuangHatiView({
 
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={() => {
+                    clearTimers();
+                    stopProgressiveAmbient(1.1);
+                    onClose(activeMood);
+                  }}
                   className="mt-5 text-[12.5px] font-semibold transition-opacity hover:opacity-75 cursor-pointer py-1"
                   style={{ color: 'var(--text-muted)' }}
                 >

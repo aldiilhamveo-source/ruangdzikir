@@ -36,7 +36,8 @@ import { getDailyReminderData, isRizqReminderEnabled, isNightReminderEnabled } f
 import { shouldTriggerBaqarahReminder } from './utils/baqarahNightReminder';
 import { allDoaData } from './data/doaData';
 import { getRuangHatiSoundEnabled, unlockRuangHatiAudio } from './utils/ruangHatiAudio';
-import { startProgressiveAmbient } from './utils/ruangHatiProcessingAudio';
+import { startProgressiveAmbient, stopProgressiveAmbient } from './utils/ruangHatiProcessingAudio';
+import { EmotionId } from './data/ruangHatiContextEngine';
 
 export default function App() {
   const { isStandalone } = usePWAInstall();
@@ -47,12 +48,16 @@ export default function App() {
   const [themeColor, setThemeColor] = useLocalStorage<'blue' | 'pink'>('themeColor', 'blue');
   const [themeMode, setThemeMode] = useLocalStorage<'light' | 'dark' | 'auto'>('ruangDzikir_themeMode', 'auto');
   const [activeTab, setActiveTab] = useState<ActiveTab>('beranda');
-  const [ruangHatiStage, setRuangHatiStage] = useState<'closed' | 'entering' | 'open'>('closed');
+  const [ruangHatiStage, setRuangHatiStage] = useState<'closed' | 'entering' | 'open' | 'exiting'>('closed');
   const [ruangHatiTransitionActive, setRuangHatiTransitionActive] = useState<boolean>(false);
   const [ruangHatiTransitionRunId, setRuangHatiTransitionRunId] = useState<number>(0);
+  const [ruangHatiTransitionDirection, setRuangHatiTransitionDirection] = useState<'forward' | 'reverse'>('forward');
+  const [ruangHatiExitMood, setRuangHatiExitMood] = useState<EmotionId | null>(null);
   const ruangHatiPortalRef = useRef<HTMLDivElement | null>(null);
   const ruangHatiStageRef = useRef(ruangHatiStage);
   ruangHatiStageRef.current = ruangHatiStage;
+  const ruangHatiDirectionRef = useRef(ruangHatiTransitionDirection);
+  ruangHatiDirectionRef.current = ruangHatiTransitionDirection;
 
   const isEmbeddedPreview = (() => {
     if (typeof window === 'undefined') return false;
@@ -344,19 +349,37 @@ export default function App() {
           setRuangHatiTransitionActive(false);
           return;
         }
-        setRuangHatiStage('closed');
-        setRuangHatiTransitionActive(false);
+        const wasOpen = ruangHatiStageRef.current === 'open';
         setActiveTab(event.state.tab || 'beranda');
         setSelectedGlobalDoaId(event.state.doaId || null);
         setSelectedCategory(event.state.category || null);
         setSelectedNoteIdForEditor(event.state.noteId || null);
+        if (wasOpen) {
+          stopProgressiveAmbient(1.1);
+          setRuangHatiStage('exiting');
+          setRuangHatiTransitionDirection('reverse');
+          setRuangHatiTransitionRunId((n) => n + 1);
+          setRuangHatiTransitionActive(true);
+        } else {
+          setRuangHatiStage('closed');
+          setRuangHatiTransitionActive(false);
+        }
       } else {
-        setRuangHatiStage('closed');
-        setRuangHatiTransitionActive(false);
+        const wasOpen = ruangHatiStageRef.current === 'open';
         setActiveTab('beranda');
         setSelectedGlobalDoaId(null);
         setSelectedCategory(null);
         setSelectedNoteIdForEditor(null);
+        if (wasOpen) {
+          stopProgressiveAmbient(1.1);
+          setRuangHatiStage('exiting');
+          setRuangHatiTransitionDirection('reverse');
+          setRuangHatiTransitionRunId((n) => n + 1);
+          setRuangHatiTransitionActive(true);
+        } else {
+          setRuangHatiStage('closed');
+          setRuangHatiTransitionActive(false);
+        }
       }
     };
 
@@ -439,15 +462,17 @@ export default function App() {
     }
 
     // Pre-mount RuangHatiView underneath while keeping the current view visible,
-    // and trigger the persistent Shape Transition immediately on Frame 0.
+    // and trigger the persistent forward portal Shape Transition immediately on Frame 0.
+    setRuangHatiExitMood(null);
+    setRuangHatiTransitionDirection('forward');
     setRuangHatiStage('entering');
     setRuangHatiTransitionRunId((n) => n + 1);
     setRuangHatiTransitionActive(true);
   };
 
-  const handleCloseRuangHati = () => {
-    setRuangHatiStage('closed');
-    setRuangHatiTransitionActive(false);
+  const handleCloseRuangHati = (exitingMood?: EmotionId | null) => {
+    if (ruangHatiStageRef.current === 'exiting' || ruangHatiStageRef.current === 'closed') return;
+    stopProgressiveAmbient(1.1);
     if (navStackRef.current.length > 0) {
       const prev = navStackRef.current.pop()!;
       try {
@@ -456,6 +481,12 @@ export default function App() {
         // Ignore history restrictions
       }
     }
+    // Collapse live Ruang Hati back into center portal (Squircle -> 12-Scallop -> Diamond -> Circle -> Beranda)
+    setRuangHatiExitMood(exitingMood ?? null);
+    setRuangHatiTransitionDirection('reverse');
+    setRuangHatiStage('exiting');
+    setRuangHatiTransitionRunId((n) => n + 1);
+    setRuangHatiTransitionActive(true);
   };
 
   const navigateTo = (tab: string, category: string | null = null, pushHistory: boolean = true) => {
@@ -758,28 +789,35 @@ export default function App() {
           />
         </nav>
       )}
-      {/* Persistent App-Level 3-Shape Portal Tunnel (sits right behind the live RuangHatiView portal) */}
+      {/* Persistent App-Level 3-Shape Portal Tunnel (forward opening & reverse closing portal to Beranda) */}
       <RuangHatiLiquidTransition
         active={ruangHatiTransitionActive}
         runId={ruangHatiTransitionRunId}
+        direction={ruangHatiTransitionDirection}
         themeColor={themeColor}
         isDarkMode={isDarkMode}
+        mood={ruangHatiTransitionDirection === 'reverse' ? ruangHatiExitMood : null}
         positionClass="fixed inset-0 z-[75]"
         portalTargetRef={ruangHatiPortalRef}
         onComplete={() => {
-          setRuangHatiStage('open');
+          if (ruangHatiDirectionRef.current === 'reverse') {
+            setRuangHatiStage('closed');
+            setRuangHatiExitMood(null);
+          } else {
+            setRuangHatiStage('open');
+          }
           setRuangHatiTransitionActive(false);
         }}
       />
 
-      {/* Live Pre-Rendered Ruang Hati Portal Layer (opens directly inside Shape 4 over HomeView) */}
+      {/* Live Pre-Rendered Ruang Hati Portal Layer (opens & collapses directly inside Shape 4 over Beranda) */}
       {isRuangHatiMounted && (
         <RuangHatiView
           onClose={handleCloseRuangHati}
           themeColor={themeColor}
           isDarkMode={isDarkMode}
           portalContainerRef={ruangHatiPortalRef}
-          isPortalEntering={ruangHatiStage === 'entering'}
+          isPortalEntering={ruangHatiStage === 'entering' || ruangHatiStage === 'exiting'}
           enteredViaShapeTransition={ruangHatiTransitionRunId > 0}
         />
       )}

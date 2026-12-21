@@ -13,6 +13,8 @@ interface RuangHatiLiquidTransitionProps {
   active: boolean;
   /** Monotonic trigger ID so repeated or chained transitions always start cleanly */
   runId?: number;
+  /** 'forward' expands portal to reveal destination; 'reverse' collapses live screen back into center portal */
+  direction?: 'forward' | 'reverse';
   themeColor: 'blue' | 'pink';
   isDarkMode: boolean;
   /** Optional active cloud mood so portal shape colors harmonize softly with the cloud & aurora */
@@ -248,6 +250,7 @@ function applyElementClipPath(el: HTMLDivElement | null, clipValue: string): voi
 export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps> = ({
   active,
   runId = 0,
+  direction = 'forward',
   themeColor,
   isDarkMode,
   mood = null,
@@ -315,20 +318,23 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
     // Scale needed for a radius-100 unit shape to clear all 4 viewport corners with generous margin
     const coverScale = (Math.hypot(vw, vh) * 0.56) / 100;
 
+    const isReverse = direction === 'reverse';
+
     if (prefersReducedMotion) {
       resetOverlayToIdle();
       if (portalEl) {
         applyElementClipPath(portalEl, '');
-        portalEl.style.opacity = '0';
+        portalEl.style.opacity = isReverse ? '1' : '0';
       }
 
       const startedAt = performance.now();
-      const durationMs = 280;
+      const durationMs = isReverse ? 240 : 280;
 
       const tickReduced = (now: number) => {
         const p = clamp01((now - startedAt) / durationMs);
         if (portalEl) {
-          portalEl.style.opacity = easeOutCubic(p).toFixed(3);
+          const op = isReverse ? 1 - easeOutCubic(p) : easeOutCubic(p);
+          portalEl.style.opacity = op.toFixed(3);
         }
         if (p >= 0.5 && !climaxFired) {
           climaxFired = true;
@@ -339,8 +345,13 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
         } else if (!completed) {
           completed = true;
           if (portalEl) {
-            portalEl.style.opacity = '1';
-            applyElementClipPath(portalEl, '');
+            if (isReverse) {
+              portalEl.style.opacity = '0';
+              applyElementClipPath(portalEl, `circle(0px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`);
+            } else {
+              portalEl.style.opacity = '1';
+              applyElementClipPath(portalEl, '');
+            }
           }
           completeCbRef.current?.();
         }
@@ -349,7 +360,7 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
       rafId = window.requestAnimationFrame(tickReduced);
       return () => {
         if (rafId !== null) window.cancelAnimationFrame(rafId);
-        if (portalEl) {
+        if (portalEl && !isReverse) {
           portalEl.style.opacity = '';
           applyElementClipPath(portalEl, '');
         }
@@ -357,7 +368,7 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
       };
     }
 
-    // Synchronously prepare visible 3-shape tunnel + closed center portal BEFORE browser paints
+    // Synchronously prepare visible 3-shape tunnel + portal state BEFORE browser paints
     svgEl.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
     containerEl.style.visibility = 'visible';
     containerEl.style.opacity = '1';
@@ -366,7 +377,10 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
 
     if (portalEl) {
       portalEl.style.opacity = '1';
-      applyElementClipPath(portalEl, `circle(0px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`);
+      applyElementClipPath(
+        portalEl,
+        isReverse ? '' : `circle(0px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`
+      );
     }
 
     const setGroupTransform = (
@@ -387,50 +401,50 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
       );
     };
 
-    // Total seamless portal choreography (~1.52s) — ends with the live destination UI ALREADY 100% open!
-    const totalDurationMs = 1520;
+    // Seamless portal choreography (~1.52s opening, ~1.30s reverse closing portal)
+    const totalDurationMs = isReverse ? 1300 : 1520;
 
-    const renderFrameAt = (t: number) => {
+    const renderFrameAt = (u: number) => {
       // -----------------------------------------------------------------
-      // SHAPE 1: Soft Circle expanding smoothly from center (t: 0.00 -> 0.42)
+      // SHAPE 1: Soft Circle expanding/collapsing from center (u: 0.00 -> 0.42)
       // -----------------------------------------------------------------
-      const p1 = clamp01(t / 0.42);
+      const p1 = clamp01(u / 0.42);
       const s1 = easeInOutCubic(p1) * coverScale * 1.12;
       const o1 = clamp01(p1 / 0.14);
       setGroupTransform(g1, s1, 0, o1);
 
       // -----------------------------------------------------------------
-      // SHAPE 2: Rotating Rounded Diamond / Squircle-Square (t: 0.11 -> 0.58)
+      // SHAPE 2: Rotating Rounded Diamond / Squircle-Square (u: 0.11 -> 0.58)
       // -----------------------------------------------------------------
-      const p2 = clamp01((t - 0.11) / 0.47);
+      const p2 = clamp01((u - 0.11) / 0.47);
       const s2 = p2 > 0 ? easeInOutQuart(p2) * coverScale * 1.38 : 0;
       const r2 = 38 - easeInOutCubic(p2) * 27;
       const o2 = clamp01(p2 / 0.12);
       setGroupTransform(g2, s2, r2, o2);
 
       // -----------------------------------------------------------------
-      // SHAPE 3: Rotating 12-Scallop Wavy Cookie/Flower (t: 0.24 -> 0.78)
+      // SHAPE 3: Rotating 12-Scallop Wavy Cookie/Flower (u: 0.24 -> 0.78)
       // -----------------------------------------------------------------
-      const p3 = clamp01((t - 0.24) / 0.54);
+      const p3 = clamp01((u - 0.24) / 0.54);
       const s3 = p3 > 0 ? easeInOutQuart(p3) * coverScale * 1.26 : 0;
       const r3 = -10 + easeInOutCubic(p3) * 34;
       const o3 = clamp01(p3 / 0.10);
       setGroupTransform(g3, s3, r3, o3);
 
       // -----------------------------------------------------------------
-      // SHAPE 4: LIVE DESTINATION UI PORTAL (Rotating Plush Squircle, t: 0.43 -> 1.00)
-      // Directly clips and expands the REAL destination screen inside the 12-scallop seal!
+      // SHAPE 4: LIVE DESTINATION UI PORTAL (Rotating Plush Squircle, u: 0.43 -> 1.00)
+      // Forward: opens destination UI inside the 12-scallop seal.
+      // Reverse: collapses live Ruang Hati back into center Squircle -> 12-Scallop -> Diamond -> Circle -> Beranda!
       // -----------------------------------------------------------------
       const currentPortalEl = portalTargetRef?.current ?? portalEl;
       if (currentPortalEl) {
-        const p4 = clamp01((t - 0.43) / 0.57);
+        const p4 = clamp01((u - 0.43) / 0.57);
         if (p4 <= 0) {
           applyElementClipPath(
             currentPortalEl,
             `circle(0px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`
           );
         } else if (p4 >= 0.995) {
-          // Already exceeds all 4 viewport corners with margin — clear clip seamlessly
           applyElementClipPath(currentPortalEl, '');
         } else {
           const s4 = easeInOutQuart(p4) * coverScale * 1.42;
@@ -443,25 +457,26 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
       }
     };
 
-    // Paint initial center circle IMMEDIATELY inside useLayoutEffect (zero frame-0 delay)
-    renderFrameAt(0.015);
+    // Paint initial frame IMMEDIATELY inside useLayoutEffect (zero frame-0 delay or flicker)
+    renderFrameAt(isReverse ? 0.99 : 0.015);
 
     const startedAt = performance.now();
 
     const tick = (now: number) => {
       const elapsed = now - startedAt;
       const t = clamp01(elapsed / totalDurationMs);
+      const u = isReverse ? 1 - t : t;
 
-      renderFrameAt(t);
+      renderFrameAt(u);
 
-      // Trigger audio resolution right as the live destination portal surges wide
+      // Trigger climax callback (audio resolution cue)
       if (t >= 0.72 && !climaxFired) {
         climaxFired = true;
         climaxCbRef.current?.();
       }
 
-      // Release backdrop pointer capture once the portal has opened wide
-      if (t >= 0.92) {
+      // Release backdrop pointer capture once the portal has nearly settled
+      if (t >= 0.9) {
         containerEl.style.pointerEvents = 'none';
       }
 
@@ -471,7 +486,16 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
         completed = true;
         const currentPortalEl = portalTargetRef?.current ?? portalEl;
         if (currentPortalEl) {
-          applyElementClipPath(currentPortalEl, '');
+          if (isReverse) {
+            // Keep collapsed cleanly so unmounting Ruang Hati produces ZERO 1-frame flash
+            currentPortalEl.style.opacity = '0';
+            applyElementClipPath(
+              currentPortalEl,
+              `circle(0px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`
+            );
+          } else {
+            applyElementClipPath(currentPortalEl, '');
+          }
         }
         resetOverlayToIdle();
         completeCbRef.current?.();
@@ -483,12 +507,12 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       const currentPortalEl = portalTargetRef?.current ?? portalEl;
-      if (currentPortalEl) {
+      if (currentPortalEl && !isReverse) {
         applyElementClipPath(currentPortalEl, '');
       }
       resetOverlayToIdle();
     };
-  }, [active, runId, portalTargetRef]);
+  }, [active, runId, direction, portalTargetRef]);
 
   return (
     <div

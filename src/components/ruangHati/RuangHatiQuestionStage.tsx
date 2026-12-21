@@ -177,14 +177,20 @@ export const RuangHatiQuestionStage: React.FC<RuangHatiQuestionStageProps> = ({
                 style={
                   isSelected
                     ? {
-                        background: uiTokens.buttonGradient,
+                        background: uiTokens.glassSelectedBg,
+                        border: uiTokens.glassSelectedBorder,
                         color: uiTokens.buttonTextColor,
-                        boxShadow: uiTokens.buttonShadow,
+                        boxShadow: uiTokens.glassSelectedShadow,
+                        backdropFilter: 'blur(20px) saturate(165%)',
+                        WebkitBackdropFilter: 'blur(20px) saturate(165%)',
                       }
                     : {
-                        background: uiTokens.softSurfaceBg,
+                        background: uiTokens.glassPillBg,
+                        border: uiTokens.glassPillBorder,
                         color: 'var(--text-primary)',
-                        boxShadow: uiTokens.softSurfaceShadow,
+                        boxShadow: uiTokens.glassPillShadow,
+                        backdropFilter: 'blur(20px) saturate(165%)',
+                        WebkitBackdropFilter: 'blur(20px) saturate(165%)',
                       }
                 }
               >

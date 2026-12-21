@@ -387,6 +387,18 @@ export interface MoodUiTokens {
   softSurfaceBg: string;
   /** Soft cloud-tinted elevation shadow for secondary pills & chips */
   softSurfaceShadow: string;
+  /** Frosted glassmorphism background for unselected question choice pills */
+  glassPillBg: string;
+  /** Crisp specular glass rim border for unselected question choice pills */
+  glassPillBorder: string;
+  /** Luminous bevel & ambient depth shadow for unselected glassmorphism pills */
+  glassPillShadow: string;
+  /** Frosted glowing mood-tinted glass fill for selected question choice pills */
+  glassSelectedBg: string;
+  /** Specular glass rim border for selected question choice pills */
+  glassSelectedBorder: string;
+  /** Soft luminous glow + inner edge refraction for selected glassmorphism pills */
+  glassSelectedShadow: string;
   /** Soft tinted icon/step badge background */
   softBadgeBg: string;
   /** Readable mood-harmonized accent color for text, icons & progress dots */
@@ -421,6 +433,12 @@ export function getMoodUiTokensFromPalette(
       buttonShadow: `0 10px 28px -8px rgba(${crown[0]}, ${crown[1]}, ${crown[2]}, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.24)`,
       softSurfaceBg: `rgba(${crown[0]}, ${crown[1]}, ${crown[2]}, 0.14)`,
       softSurfaceShadow: `inset 0 1px 0 rgba(255, 255, 255, 0.09)`,
+      glassPillBg: `linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(${crown[0]}, ${crown[1]}, ${crown[2]}, 0.15) 54%, rgba(255, 255, 255, 0.05) 100%)`,
+      glassPillBorder: `1px solid rgba(255, 255, 255, 0.22)`,
+      glassPillShadow: `0 8px 24px -8px rgba(0, 0, 0, 0.42), inset 0 1px 0.5px rgba(255, 255, 255, 0.28), inset 0 -1px 1px rgba(${crown[0]}, ${crown[1]}, ${crown[2]}, 0.16)`,
+      glassSelectedBg: `linear-gradient(135deg, rgba(${btnStart[0]}, ${btnStart[1]}, ${btnStart[2]}, 0.84) 0%, rgba(${btnEnd[0]}, ${btnEnd[1]}, ${btnEnd[2]}, 0.90) 100%)`,
+      glassSelectedBorder: `1px solid rgba(255, 255, 255, 0.36)`,
+      glassSelectedShadow: `0 10px 28px -6px rgba(${crown[0]}, ${crown[1]}, ${crown[2]}, 0.48), inset 0 1.5px 1px rgba(255, 255, 255, 0.34)`,
       softBadgeBg: `rgba(${crown[0]}, ${crown[1]}, ${crown[2]}, 0.22)`,
       accentText: `rgb(${accent[0]}, ${accent[1]}, ${accent[2]})`,
       accentGlow: `rgba(${crown[0]}, ${crown[1]}, ${crown[2]}, 0.38)`,
@@ -445,6 +463,12 @@ export function getMoodUiTokensFromPalette(
     buttonShadow: `0 10px 26px -8px rgba(${crown[0]}, ${crown[1]}, ${crown[2]}, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.38)`,
     softSurfaceBg: `linear-gradient(180deg, rgba(255, 255, 255, 0.84) 0%, rgba(${lower[0]}, ${lower[1]}, ${lower[2]}, 0.58) 100%)`,
     softSurfaceShadow: `0 3px 14px -4px rgba(${crown[0]}, ${crown[1]}, ${crown[2]}, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.92)`,
+    glassPillBg: `linear-gradient(135deg, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0.30) 56%, rgba(${lower[0]}, ${lower[1]}, ${lower[2]}, 0.38) 100%)`,
+    glassPillBorder: `1px solid rgba(255, 255, 255, 0.78)`,
+    glassPillShadow: `0 8px 22px -6px rgba(${crown[0]}, ${crown[1]}, ${crown[2]}, 0.18), 0 1px 3px rgba(15, 23, 42, 0.05), inset 0 1.5px 1px rgba(255, 255, 255, 0.94), inset 0 -1px 1px rgba(${crown[0]}, ${crown[1]}, ${crown[2]}, 0.10)`,
+    glassSelectedBg: `linear-gradient(135deg, rgba(${btnStart[0]}, ${btnStart[1]}, ${btnStart[2]}, 0.84) 0%, rgba(${btnEnd[0]}, ${btnEnd[1]}, ${btnEnd[2]}, 0.90) 100%)`,
+    glassSelectedBorder: `1px solid rgba(255, 255, 255, 0.64)`,
+    glassSelectedShadow: `0 10px 26px -6px rgba(${crown[0]}, ${crown[1]}, ${crown[2]}, 0.42), inset 0 1.5px 1px rgba(255, 255, 255, 0.48)`,
     softBadgeBg: `rgba(${crown[0]}, ${crown[1]}, ${crown[2]}, 0.14)`,
     accentText: `rgb(${accent[0]}, ${accent[1]}, ${accent[2]})`,
     accentGlow: `rgba(${crown[0]}, ${crown[1]}, ${crown[2]}, 0.30)`,

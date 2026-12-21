@@ -14,6 +14,16 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.138',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Portal Reverse Shape Transition Saat Keluar ke Beranda & Pil Pilihan Glassmorphism',
+    category: 'Pembaruan',
+    changes: [
+      'Menambahkan transisi Shape Transition arah terbalik (reverse portal) saat keluar dari Ruang Hati kembali ke Beranda (baik lewat tombol X, tombol kembali di Pertanyaan 1, "Kembali ke Beranda", maupun tombol kembali perangkat): layar Ruang Hati menyusut berputar ke tengah menjadi squircle -> segel 12 kelopak -> berlian -> lingkaran sebelum menyingkap Beranda secara mulus dengan warna mengikuti suasana hati aktif',
+      'Memperbarui seluruh pil pilihan pertanyaan Ruang Hati dengan gaya glassmorphism buram transparan (frosted backdrop-filter, bingkai kilau kaca halus, dan pantulan tepi lembut) yang menyatu harmonis dengan latar Aurora di mode Terang maupun Gelap'
+    ]
+  },
+  {
     version: '3.137',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Riak Napas Bulat Murni Bebas Kotak & Spektrum Warna Abu-abu hingga Hijau',
