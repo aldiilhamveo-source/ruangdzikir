@@ -14,6 +14,16 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.129',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Slider Kapsul Tebal Gaya Referensi & Animasi Teks Mood Naik-Turun Halus',
+    category: 'Pembaruan',
+    changes: [
+      'Menyesuaikan bentuk slider Pertanyaan 1 menjadi kapsul tebal yang bersih dengan bulatan thumb putih murni berada rapi di dalam rel kapsul serta label ujung minimalis kiri-kanan sesuai referensi',
+      'Menambahkan animasi transisi vertikal halus pada label dan deskripsi suasana hati (muncul lembut dari bawah, lalu bergulir keluar ke atas secara bersamaan dengan efek mask tepi halus saat slider digeser)'
+    ]
+  },
+  {
     version: '3.128',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Slider Suasana Hati Horizontal dengan Karakter Blob Blur Morfing',

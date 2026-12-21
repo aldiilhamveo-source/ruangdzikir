@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { RuangHatiQuestion } from '../../data/ruangHatiData';
 import { EmotionId } from '../../data/ruangHatiContextEngine';
@@ -11,7 +11,11 @@ import {
 } from './RuangHatiMoodBlob';
 
 const EXIT_EASE: [number, number, number, number] = [0.4, 0, 0.2, 1];
+const TEXT_SLIDE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const MAX_MOOD_INDEX = MOOD_SLIDER_SPECS.length - 1;
+const CAPSULE_HEIGHT_PX = 38;
+const THUMB_SIZE_PX = 30;
+const THUMB_INSET_PX = (CAPSULE_HEIGHT_PX - THUMB_SIZE_PX) / 2;
 
 function clampMood(v: number): number {
   return Math.max(0, Math.min(MAX_MOOD_INDEX, v));
@@ -50,9 +54,9 @@ interface RuangHatiMoodSliderStageProps {
 
 /**
  * Question 1 interactive Mood Slider Stage for Ruang Hati.
- * Features a feathered, softly blurred organic pastel blob character whose colors,
- * posture, and minimalist white line-art facial expression continuously morph in real time
- * as the user glides horizontally across all 10 emotional states.
+ * - Continuously morphing blurred organic pastel blob character.
+ * - Silky bottom-in / top-out animated mood typography.
+ * - Thick recessed capsule slider with inset pure-white thumb matching the reference style.
  */
 export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> = ({
   question,
@@ -165,8 +169,10 @@ export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> =
     const el = trackRef.current;
     if (!el) return targetRef.current;
     const rect = el.getBoundingClientRect();
-    if (rect.width <= 0) return targetRef.current;
-    const ratio = (clientX - rect.left) / rect.width;
+    const edgeOffset = THUMB_INSET_PX + THUMB_SIZE_PX / 2;
+    const usableWidth = rect.width - edgeOffset * 2;
+    if (usableWidth <= 0) return targetRef.current;
+    const ratio = (clientX - (rect.left + edgeOffset)) / usableWidth;
     return clampMood(ratio * MAX_MOOD_INDEX);
   }, []);
 
@@ -284,10 +290,21 @@ export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> =
 
   const activeIndex = Math.round(clampMood(displayValue));
   const activeSpec = MOOD_SLIDER_SPECS[activeIndex];
-  const progressPct = (clampMood(displayValue) / MAX_MOOD_INDEX) * 100;
+  const progressRatio = clampMood(displayValue) / MAX_MOOD_INDEX;
   const [accentR, accentG, accentB] = getLiveSliderRgb(displayValue, isDarkMode);
-  const accentColor = `rgb(${accentR}, ${accentG}, ${accentB})`;
-  const accentGlow = `rgba(${accentR}, ${accentG}, ${accentB}, ${isDarkMode ? 0.45 : 0.34})`;
+
+  // Subtle recessed capsule trough matching the reference screenshot while adapting to Light & Dark modes
+  const capsuleBg = isDarkMode
+    ? `linear-gradient(180deg, rgba(${accentR}, ${accentG}, ${accentB}, 0.16) 0%, rgba(255, 255, 255, 0.11) 100%)`
+    : `linear-gradient(180deg, rgba(${accentR}, ${accentG}, ${accentB}, 0.16) 0%, rgba(148, 163, 184, 0.22) 100%)`;
+
+  const capsuleShadow = isDarkMode
+    ? 'inset 0 1px 3px rgba(0, 0, 0, 0.32), 0 1px 0 rgba(255, 255, 255, 0.08)'
+    : 'inset 0 1px 3px rgba(15, 23, 42, 0.09), 0 1px 0 rgba(255, 255, 255, 0.72)';
+
+  const thumbLeftExpr = `calc(${THUMB_INSET_PX + THUMB_SIZE_PX / 2}px + (100% - ${
+    THUMB_INSET_PX * 2 + THUMB_SIZE_PX
+  }px) * ${progressRatio.toFixed(5)})`;
 
   return (
     <motion.div
@@ -323,7 +340,7 @@ export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> =
         </p>
       </div>
 
-      {/* 2. Center Focal Stage — Interactive Blurred Morphing Blob + Live Mood Label */}
+      {/* 2. Center Focal Stage — Interactive Blurred Morphing Blob + Animated Vertical Mood Label */}
       <div className="flex-1 flex flex-col items-center justify-center w-full py-2 min-h-[268px]">
         <div
           onPointerDown={handleBlobPointerDown}
@@ -339,27 +356,76 @@ export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> =
           />
         </div>
 
-        {/* Live Mood Name & Empathetic Caption */}
-        <div className="text-center mt-1 px-2 min-h-[72px] flex flex-col items-center justify-start">
-          <h2
-            className="text-[24px] sm:text-[27px] font-extrabold tracking-[-0.02em] leading-tight transition-colors duration-150"
-            style={{ color: 'var(--text-primary)' }}
+        {/* Live Mood Title & Caption — Smooth Simultaneous Enter-From-Bottom / Exit-To-Top */}
+        <div className="w-full max-w-[330px] text-center mt-1 px-2 flex flex-col items-center">
+          {/* Animated Mood Title Slot */}
+          <div
+            className="relative w-full h-[38px] overflow-hidden"
+            style={{
+              WebkitMaskImage:
+                'linear-gradient(to bottom, transparent 0%, black 16%, black 84%, transparent 100%)',
+              maskImage:
+                'linear-gradient(to bottom, transparent 0%, black 16%, black 84%, transparent 100%)',
+            }}
           >
-            {activeSpec.label}
-          </h2>
-          <p
-            className="text-[13px] sm:text-[14px] font-medium leading-relaxed mt-1.5 max-w-[300px]"
-            style={{ color: 'var(--text-secondary)' }}
+            <AnimatePresence initial={false}>
+              <motion.h2
+                key={activeSpec.id}
+                initial={prefersReducedMotion ? { opacity: 0 } : { y: '88%', opacity: 0 }}
+                animate={{ y: '0%', opacity: 1 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { y: '-88%', opacity: 0 }}
+                transition={{
+                  duration: prefersReducedMotion ? 0.12 : 0.28,
+                  ease: TEXT_SLIDE_EASE,
+                }}
+                className="absolute inset-0 flex items-center justify-center text-[25px] sm:text-[28px] font-extrabold tracking-[-0.025em] leading-none whitespace-nowrap"
+                style={{
+                  color: 'var(--text-primary)',
+                  willChange: 'transform, opacity',
+                }}
+              >
+                {activeSpec.label}
+              </motion.h2>
+            </AnimatePresence>
+          </div>
+
+          {/* Animated Empathetic Caption Slot */}
+          <div
+            className="relative w-full h-[44px] mt-1 overflow-hidden"
+            style={{
+              WebkitMaskImage:
+                'linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%)',
+              maskImage:
+                'linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%)',
+            }}
           >
-            {activeSpec.caption}
-          </p>
+            <AnimatePresence initial={false}>
+              <motion.p
+                key={`caption-${activeSpec.id}`}
+                initial={prefersReducedMotion ? { opacity: 0 } : { y: 16, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { y: -16, opacity: 0 }}
+                transition={{
+                  duration: prefersReducedMotion ? 0.12 : 0.3,
+                  ease: TEXT_SLIDE_EASE,
+                }}
+                className="absolute inset-0 flex items-start justify-center text-[13px] sm:text-[14px] font-medium leading-snug px-2 pt-0.5"
+                style={{
+                  color: 'var(--text-secondary)',
+                  willChange: 'transform, opacity',
+                }}
+              >
+                {activeSpec.caption}
+              </motion.p>
+            </AnimatePresence>
+          </div>
         </div>
       </div>
 
-      {/* 3. Horizontal Mood Slider + Primary Confirm Action */}
+      {/* 3. Reference-Style Thick Recessed Capsule Slider + Primary Confirm Action */}
       <div className="w-full max-w-md flex flex-col items-center shrink-0">
-        {/* Horizontal Touch-Friendly Mood Slider */}
-        <div className="w-full px-1 mb-5">
+        <div className="w-full mb-5">
+          {/* Generous Touch Hitbox wrapping the Thick Capsule Track */}
           <div
             ref={trackRef}
             role="slider"
@@ -376,86 +442,39 @@ export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> =
             onKeyDown={handleSliderKeyDown}
             className="relative w-full h-[52px] flex items-center touch-none select-none cursor-pointer focus-visible:outline-none"
           >
-            {/* Base Track Rail */}
+            {/* Plush Thick Recessed Capsule Trough */}
             <div
-              className="relative w-full h-[10px] rounded-full overflow-hidden"
+              className="relative w-full rounded-full"
               style={{
-                background: isDarkMode
-                  ? 'rgba(255, 255, 255, 0.11)'
-                  : 'rgba(15, 23, 42, 0.08)',
+                height: `${CAPSULE_HEIGHT_PX}px`,
+                background: capsuleBg,
+                boxShadow: capsuleShadow,
               }}
             >
-              {/* Live Tinted Fill Bar */}
+              {/* Pure-White Circular Thumb strictly inset within the capsule bounds */}
               <div
-                className="absolute inset-y-0 left-0 rounded-full"
+                className="absolute top-1/2 pointer-events-none rounded-full"
                 style={{
-                  width: `${progressPct}%`,
-                  background: `linear-gradient(90deg, rgba(${accentR}, ${accentG}, ${accentB}, 0.55) 0%, ${accentColor} 100%)`,
+                  left: thumbLeftExpr,
+                  width: `${THUMB_SIZE_PX}px`,
+                  height: `${THUMB_SIZE_PX}px`,
+                  background: '#FFFFFF',
+                  transform: `translate3d(-50%, -50%, 0) scale(${isDragging ? 1.07 : 1})`,
+                  transition: 'transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease',
+                  boxShadow: isDragging
+                    ? '0 4px 14px rgba(15, 23, 42, 0.22), 0 1px 3px rgba(15, 23, 42, 0.12)'
+                    : '0 2px 8px rgba(15, 23, 42, 0.16), 0 0.5px 1.5px rgba(15, 23, 42, 0.10)',
                 }}
               />
             </div>
-
-            {/* Subtle Spectrum Stops along the Track */}
-            <div
-              className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex items-center justify-between px-[5px] pointer-events-none"
-              aria-hidden="true"
-            >
-              {MOOD_SLIDER_SPECS.map((spec, idx) => {
-                const isPassed = idx <= displayValue + 0.15;
-                const isCurrent = idx === activeIndex;
-                return (
-                  <span
-                    key={spec.id}
-                    className="rounded-full transition-opacity duration-150"
-                    style={{
-                      width: isCurrent ? '0px' : '4px',
-                      height: isCurrent ? '0px' : '4px',
-                      background: isPassed
-                        ? 'rgba(255, 255, 255, 0.72)'
-                        : isDarkMode
-                        ? 'rgba(255, 255, 255, 0.24)'
-                        : 'rgba(15, 23, 42, 0.18)',
-                      opacity: isCurrent ? 0 : 0.85,
-                    }}
-                  />
-                );
-              })}
-            </div>
-
-            {/* Tactile Glowing Thumb */}
-            <div
-              className="absolute top-1/2 pointer-events-none"
-              style={{
-                left: `${progressPct}%`,
-                transform: `translate3d(-50%, -50%, 0) scale(${isDragging ? 1.15 : 1})`,
-                transition: 'transform 160ms cubic-bezier(0.22, 1, 0.36, 1)',
-              }}
-            >
-              <div
-                className="w-[30px] h-[30px] rounded-full flex items-center justify-center"
-                style={{
-                  background: '#FFFFFF',
-                  border: `3px solid ${accentColor}`,
-                  boxShadow: isDragging
-                    ? `0 6px 20px ${accentGlow}, 0 0 0 6px rgba(${accentR}, ${accentG}, ${accentB}, 0.16)`
-                    : `0 4px 14px ${accentGlow}, 0 1px 4px rgba(15, 23, 42, 0.14)`,
-                }}
-              >
-                <span
-                  className="w-2 h-2 rounded-full"
-                  style={{ background: accentColor }}
-                />
-              </div>
-            </div>
           </div>
 
-          {/* Quiet Unboxed Endpoint Labels */}
+          {/* Reference-Style Clean Left & Right Uppercase Endpoint Labels */}
           <div
-            className="flex items-center justify-between text-[11px] font-semibold tracking-wide px-0.5 -mt-1.5"
+            className="flex items-center justify-between text-[10.5px] font-bold uppercase tracking-[0.08em] px-1 -mt-0.5"
             style={{ color: 'var(--text-muted)' }}
           >
             <span>Sedih</span>
-            <span>Tenang</span>
             <span>Bersyukur</span>
           </div>
         </div>
