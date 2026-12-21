@@ -14,6 +14,16 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.130',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Animasi Teks Mood Per Kata (In-Out Berurutan) & Jarak Deskripsi Lebih Lega',
+    category: 'Pembaruan',
+    changes: [
+      'Menambahkan animasi per kata pada judul dan deskripsi suasana hati di Pertanyaan 1: setiap kata muncul berurutan lembut dari bawah dan keluar berurutan ke atas dengan jeda ritme halus antara judul dan deskripsi',
+      'Memberikan jarak bernapas yang lebih lega antara baris kedua deskripsi suasana hati dan rel kapsul slider agar tidak lagi terasa mepet di layar ponsel'
+    ]
+  },
+  {
     version: '3.129',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Slider Kapsul Tebal Gaya Referensi & Animasi Teks Mood Naik-Turun Halus',

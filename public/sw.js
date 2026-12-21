@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ruang-dzikir-cache-v3.129';
+const CACHE_NAME = 'ruang-dzikir-cache-v3.130';
 
 const STATIC_ASSETS = [
   '/',

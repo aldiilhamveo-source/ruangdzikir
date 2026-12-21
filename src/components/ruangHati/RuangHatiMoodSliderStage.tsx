@@ -11,11 +11,77 @@ import {
 } from './RuangHatiMoodBlob';
 
 const EXIT_EASE: [number, number, number, number] = [0.4, 0, 0.2, 1];
-const TEXT_SLIDE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const TEXT_ENTER_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const TEXT_EXIT_EASE: [number, number, number, number] = [0.4, 0, 0.2, 1];
 const MAX_MOOD_INDEX = MOOD_SLIDER_SPECS.length - 1;
 const CAPSULE_HEIGHT_PX = 38;
 const THUMB_SIZE_PX = 30;
 const THUMB_INSET_PX = (CAPSULE_HEIGHT_PX - THUMB_SIZE_PX) / 2;
+
+const TITLE_CONTAINER_VARIANTS = {
+  initial: {},
+  animate: {
+    transition: {
+      delayChildren: 0.01,
+      staggerChildren: 0.068,
+    },
+  },
+  exit: {
+    transition: {
+      staggerChildren: 0.045,
+    },
+  },
+};
+
+const TITLE_WORD_VARIANTS = {
+  initial: { y: '108%', opacity: 0 },
+  animate: {
+    y: '0%',
+    opacity: 1,
+    transition: { duration: 0.34, ease: TEXT_ENTER_EASE },
+  },
+  exit: {
+    y: '-108%',
+    opacity: 0,
+    transition: { duration: 0.24, ease: TEXT_EXIT_EASE },
+  },
+};
+
+const CAPTION_CONTAINER_VARIANTS = {
+  initial: {},
+  animate: {
+    transition: {
+      delayChildren: 0.115,
+      staggerChildren: 0.026,
+    },
+  },
+  exit: {
+    transition: {
+      delayChildren: 0.035,
+      staggerChildren: 0.016,
+    },
+  },
+};
+
+const CAPTION_WORD_VARIANTS = {
+  initial: { y: '115%', opacity: 0 },
+  animate: {
+    y: '0%',
+    opacity: 1,
+    transition: { duration: 0.3, ease: TEXT_ENTER_EASE },
+  },
+  exit: {
+    y: '-115%',
+    opacity: 0,
+    transition: { duration: 0.2, ease: TEXT_EXIT_EASE },
+  },
+};
+
+const REDUCED_MOTION_VARIANTS = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1, transition: { duration: 0.12 } },
+  exit: { opacity: 0, transition: { duration: 0.1 } },
+};
 
 function clampMood(v: number): number {
   return Math.max(0, Math.min(MAX_MOOD_INDEX, v));
@@ -55,7 +121,7 @@ interface RuangHatiMoodSliderStageProps {
 /**
  * Question 1 interactive Mood Slider Stage for Ruang Hati.
  * - Continuously morphing blurred organic pastel blob character.
- * - Silky bottom-in / top-out animated mood typography.
+ * - Per-word staggered bottom-in / top-out kinetic mood title & caption with clear visual rhythm.
  * - Thick recessed capsule slider with inset pure-white thumb matching the reference style.
  */
 export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> = ({
@@ -290,6 +356,9 @@ export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> =
 
   const activeIndex = Math.round(clampMood(displayValue));
   const activeSpec = MOOD_SLIDER_SPECS[activeIndex];
+  const titleWords = activeSpec.label.split(' ');
+  const captionWords = activeSpec.caption.split(' ');
+
   const progressRatio = clampMood(displayValue) / MAX_MOOD_INDEX;
   const [accentR, accentG, accentB] = getLiveSliderRgb(displayValue, isDarkMode);
 
@@ -340,8 +409,8 @@ export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> =
         </p>
       </div>
 
-      {/* 2. Center Focal Stage — Interactive Blurred Morphing Blob + Animated Vertical Mood Label */}
-      <div className="flex-1 flex flex-col items-center justify-center w-full py-2 min-h-[268px]">
+      {/* 2. Center Focal Stage — Interactive Blurred Morphing Blob + Per-Word Animated Title & Caption */}
+      <div className="flex-1 flex flex-col items-center justify-center w-full py-1 min-h-[280px]">
         <div
           onPointerDown={handleBlobPointerDown}
           onPointerMove={handleBlobPointerMove}
@@ -356,66 +425,72 @@ export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> =
           />
         </div>
 
-        {/* Live Mood Title & Caption — Smooth Simultaneous Enter-From-Bottom / Exit-To-Top */}
-        <div className="w-full max-w-[330px] text-center mt-1 px-2 flex flex-col items-center">
-          {/* Animated Mood Title Slot */}
-          <div
-            className="relative w-full h-[38px] overflow-hidden"
-            style={{
-              WebkitMaskImage:
-                'linear-gradient(to bottom, transparent 0%, black 16%, black 84%, transparent 100%)',
-              maskImage:
-                'linear-gradient(to bottom, transparent 0%, black 16%, black 84%, transparent 100%)',
-            }}
-          >
+        {/* Live Mood Title & Caption — Per-Word Enter-From-Bottom / Exit-To-Top with Rhythm Gap */}
+        <div className="w-full max-w-[340px] text-center mt-1 mb-5 sm:mb-7 px-2 flex flex-col items-center">
+          {/* Per-Word Animated Mood Title Slot */}
+          <div className="relative w-full h-[40px]">
             <AnimatePresence initial={false}>
               <motion.h2
                 key={activeSpec.id}
-                initial={prefersReducedMotion ? { opacity: 0 } : { y: '88%', opacity: 0 }}
-                animate={{ y: '0%', opacity: 1 }}
-                exit={prefersReducedMotion ? { opacity: 0 } : { y: '-88%', opacity: 0 }}
-                transition={{
-                  duration: prefersReducedMotion ? 0.12 : 0.28,
-                  ease: TEXT_SLIDE_EASE,
-                }}
-                className="absolute inset-0 flex items-center justify-center text-[25px] sm:text-[28px] font-extrabold tracking-[-0.025em] leading-none whitespace-nowrap"
-                style={{
-                  color: 'var(--text-primary)',
-                  willChange: 'transform, opacity',
-                }}
+                variants={prefersReducedMotion ? REDUCED_MOTION_VARIANTS : TITLE_CONTAINER_VARIANTS}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+                aria-label={activeSpec.label}
+                className="absolute inset-0 flex items-center justify-center flex-wrap gap-x-[0.28em] text-[25px] sm:text-[28px] font-extrabold tracking-[-0.025em] leading-none"
+                style={{ color: 'var(--text-primary)' }}
               >
-                {activeSpec.label}
+                {titleWords.map((word, idx) => (
+                  <span
+                    key={`${activeSpec.id}-title-${idx}`}
+                    aria-hidden="true"
+                    className="inline-block overflow-hidden py-[3px] -my-[3px]"
+                  >
+                    <motion.span
+                      variants={prefersReducedMotion ? REDUCED_MOTION_VARIANTS : TITLE_WORD_VARIANTS}
+                      className="inline-block"
+                      style={{ willChange: 'transform, opacity' }}
+                    >
+                      {word}
+                    </motion.span>
+                  </span>
+                ))}
               </motion.h2>
             </AnimatePresence>
           </div>
 
-          {/* Animated Empathetic Caption Slot */}
-          <div
-            className="relative w-full h-[44px] mt-1 overflow-hidden"
-            style={{
-              WebkitMaskImage:
-                'linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%)',
-              maskImage:
-                'linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%)',
-            }}
-          >
+          {/* Per-Word Animated Empathetic Caption Slot (offset slightly behind title) */}
+          <div className="relative w-full h-[50px] mt-2">
             <AnimatePresence initial={false}>
               <motion.p
                 key={`caption-${activeSpec.id}`}
-                initial={prefersReducedMotion ? { opacity: 0 } : { y: 16, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                exit={prefersReducedMotion ? { opacity: 0 } : { y: -16, opacity: 0 }}
-                transition={{
-                  duration: prefersReducedMotion ? 0.12 : 0.3,
-                  ease: TEXT_SLIDE_EASE,
-                }}
-                className="absolute inset-0 flex items-start justify-center text-[13px] sm:text-[14px] font-medium leading-snug px-2 pt-0.5"
-                style={{
-                  color: 'var(--text-secondary)',
-                  willChange: 'transform, opacity',
-                }}
+                variants={
+                  prefersReducedMotion ? REDUCED_MOTION_VARIANTS : CAPTION_CONTAINER_VARIANTS
+                }
+                initial="initial"
+                animate="animate"
+                exit="exit"
+                aria-label={activeSpec.caption}
+                className="absolute inset-x-0 top-0 flex flex-wrap items-start justify-center gap-x-[0.28em] gap-y-[2px] text-[13.5px] sm:text-[14px] font-medium leading-[1.42] px-2"
+                style={{ color: 'var(--text-secondary)' }}
               >
-                {activeSpec.caption}
+                {captionWords.map((word, idx) => (
+                  <span
+                    key={`${activeSpec.id}-cap-${idx}`}
+                    aria-hidden="true"
+                    className="inline-block overflow-hidden py-[1px] -my-[1px]"
+                  >
+                    <motion.span
+                      variants={
+                        prefersReducedMotion ? REDUCED_MOTION_VARIANTS : CAPTION_WORD_VARIANTS
+                      }
+                      className="inline-block"
+                      style={{ willChange: 'transform, opacity' }}
+                    >
+                      {word}
+                    </motion.span>
+                  </span>
+                ))}
               </motion.p>
             </AnimatePresence>
           </div>
