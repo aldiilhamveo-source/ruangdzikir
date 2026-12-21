@@ -14,6 +14,16 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.133',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Karakter Blob Blur Berekspresi Sedang Merangkai Panduan',
+    category: 'Pembaruan',
+    changes: [
+      'Mengganti ikon bintang statis pada layar "Merangkai panduan untukmu..." dengan karakter blob pastel blur lembut yang selaras dengan suasana hati pilihanmu',
+      'Menghadirkan animasi ekspresi hidup seolah sedang berpikir dan merangkai bacaan (mata melirik lembut kanan-kiri, kedipan halus, alis berpikir tipis, mulut merenung yang beralih menjadi senyum hangat, serta titik cahaya lembut melayang di atasnya) tanpa CSS filter: blur() agar tetap mulus dan bebas kedip di iOS maupun Android'
+    ]
+  },
+  {
     version: '3.132',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Fade-In & Fade-Out Halus pada Musik Ambience',

@@ -50,7 +50,11 @@ import { EmotionId } from '../../data/ruangHatiContextEngine';
 import { RuangHatiAurora, AuroraPhase } from './RuangHatiAurora';
 import { RuangHatiQuestionStage } from './RuangHatiQuestionStage';
 import { RuangHatiMoodSliderStage } from './RuangHatiMoodSliderStage';
-import { DEFAULT_MOOD_SLIDER_INDEX, MOOD_SLIDER_SPECS } from './RuangHatiMoodBlob';
+import {
+  DEFAULT_MOOD_SLIDER_INDEX,
+  MOOD_SLIDER_SPECS,
+  RuangHatiCraftingBlob,
+} from './RuangHatiMoodBlob';
 import { RuangHatiLiquidTransition } from './RuangHatiLiquidTransition';
 
 type ScreenPhase = 'questions' | 'generating' | 'result' | 'guided' | 'complete';
@@ -816,26 +820,17 @@ export default function RuangHatiView({
             <div className="relative z-20 flex-1 min-h-0 w-full flex flex-col overflow-hidden">
               <motion.div
                 key="generating-stage"
-                initial={{ opacity: 0, scale: 0.98 }}
+                initial={{ opacity: 0, scale: 0.96 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
                 className="flex-1 flex flex-col items-center justify-center text-center px-8 pb-16 max-w-xl mx-auto"
               >
-                <div
-                  className="w-12 h-12 rounded-full flex items-center justify-center mb-7 rh-emblem-pulse"
-                  style={{
-                    background: isDarkMode ? 'rgba(255, 255, 255, 0.09)' : 'rgba(255, 255, 255, 0.85)',
-                    color: 'var(--text-accent)',
-                    boxShadow: '0 0 36px var(--primary-glow)',
-                  }}
-                  aria-hidden="true"
-                >
-                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none">
-                    <path
-                      d="M12 3.5C12.9 8.1 15.9 11.1 20.5 12C15.9 12.9 12.9 15.9 12 20.5C11.1 15.9 8.1 12.9 3.5 12C8.1 11.1 11.1 8.1 12 3.5Z"
-                      fill="currentColor"
-                    />
-                  </svg>
+                <div className="mb-3">
+                  <RuangHatiCraftingBlob
+                    mood={activeMood}
+                    isDarkMode={isDarkMode}
+                    themeColor={themeColor}
+                  />
                 </div>
 
                 <h2

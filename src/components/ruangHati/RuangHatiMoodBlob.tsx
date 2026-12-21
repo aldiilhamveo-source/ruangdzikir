@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { EmotionId } from '../../data/ruangHatiContextEngine';
 
 type RGB = [number, number, number];
@@ -480,6 +480,393 @@ export const RuangHatiMoodBlob: React.FC<RuangHatiMoodBlobProps> = ({
             strokeLinejoin="round"
             fill="none"
           />
+        </svg>
+      </div>
+    </div>
+  );
+};
+
+interface RuangHatiCraftingBlobProps {
+  mood: EmotionId | null;
+  isDarkMode: boolean;
+  themeColor?: 'blue' | 'pink';
+}
+
+interface CraftingKeyframe {
+  faceX: number;
+  faceY: number;
+  faceTilt: number;
+  blobTilt: number;
+  scaleX: number;
+  scaleY: number;
+  leftEye: [number, number, number, number, number, number];
+  rightEye: [number, number, number, number, number, number];
+  browOpacity: number;
+  leftBrow: [number, number, number, number];
+  rightBrow: [number, number, number, number];
+  mouth: [number, number, number, number, number, number, number, number];
+}
+
+// Expressive keyframes for "sedang berpikir lembut & merangkai panduan":
+// 0: Thoughtful glance upper-right ("hmm, merangkai yang paling pas...")
+// 1: Soft blink mid-thought
+// 2: Thoughtful glance upper-left ("menyelaraskan dzikir & doa...")
+// 3: Warm knowing "aha!" smile right as the guide is ready
+const CRAFTING_FRAMES: readonly CraftingKeyframe[] = [
+  {
+    faceX: 9,
+    faceY: -7,
+    faceTilt: 5,
+    blobTilt: 4,
+    scaleX: 0.99,
+    scaleY: 1.02,
+    leftEye: [73, 76, 80, 69, 87, 76],
+    rightEye: [115, 76, 122, 69, 129, 76],
+    browOpacity: 0.72,
+    leftBrow: [73, 62, 87, 58],
+    rightBrow: [114, 59, 128, 63],
+    mouth: [91, 102, 96, 98, 104, 106, 110, 101],
+  },
+  {
+    faceX: 1,
+    faceY: -5,
+    faceTilt: 0,
+    blobTilt: 0,
+    scaleX: 1.03,
+    scaleY: 0.97,
+    leftEye: [71, 76, 80, 77, 89, 76],
+    rightEye: [112, 76, 121, 77, 130, 76],
+    browOpacity: 0.45,
+    leftBrow: [72, 63, 87, 62],
+    rightBrow: [113, 62, 128, 63],
+    mouth: [90, 102, 96, 103, 105, 103, 111, 101],
+  },
+  {
+    faceX: -8,
+    faceY: -7,
+    faceTilt: -5,
+    blobTilt: -4.5,
+    scaleX: 0.98,
+    scaleY: 1.025,
+    leftEye: [71, 76, 78, 69, 85, 76],
+    rightEye: [113, 76, 120, 69, 127, 76],
+    browOpacity: 0.72,
+    leftBrow: [71, 63, 85, 59],
+    rightBrow: [113, 58, 127, 62],
+    mouth: [90, 101, 97, 106, 105, 99, 111, 102],
+  },
+  {
+    faceX: 3,
+    faceY: -3,
+    faceTilt: -4,
+    blobTilt: -4,
+    scaleX: 1.03,
+    scaleY: 0.99,
+    leftEye: [70, 78, 79, 66, 88, 77],
+    rightEye: [112, 75, 121, 63, 130, 75],
+    browOpacity: 0,
+    leftBrow: [71, 60, 87, 59],
+    rightBrow: [113, 59, 129, 60],
+    mouth: [86, 96, 93, 113, 110, 113, 116, 95],
+  },
+];
+
+function smoothstep(t: number): number {
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+}
+
+function sampleCraftingFrame(elapsedSec: number): CraftingKeyframe {
+  // 2.2s smooth story loop: right-think -> quick soft blink -> left-think -> warm ready smile
+  const cycle = elapsedSec % 2.2;
+  let fromIdx = 0;
+  let toIdx = 0;
+  let localT = 0;
+
+  if (cycle < 0.45) {
+    fromIdx = 0;
+    toIdx = 0;
+    localT = 0;
+  } else if (cycle < 0.62) {
+    fromIdx = 0;
+    toIdx = 1;
+    localT = (cycle - 0.45) / 0.17;
+  } else if (cycle < 0.85) {
+    fromIdx = 1;
+    toIdx = 2;
+    localT = (cycle - 0.62) / 0.23;
+  } else if (cycle < 1.2) {
+    fromIdx = 2;
+    toIdx = 2;
+    localT = 0;
+  } else if (cycle < 1.65) {
+    fromIdx = 2;
+    toIdx = 3;
+    localT = (cycle - 1.2) / 0.45;
+  } else if (cycle < 1.95) {
+    fromIdx = 3;
+    toIdx = 3;
+    localT = 0;
+  } else {
+    fromIdx = 3;
+    toIdx = 0;
+    localT = (cycle - 1.95) / 0.25;
+  }
+
+  const t = smoothstep(localT);
+  const A = CRAFTING_FRAMES[fromIdx];
+  const B = CRAFTING_FRAMES[toIdx];
+
+  return {
+    faceX: lerp(A.faceX, B.faceX, t),
+    faceY: lerp(A.faceY, B.faceY, t),
+    faceTilt: lerp(A.faceTilt, B.faceTilt, t),
+    blobTilt: lerp(A.blobTilt, B.blobTilt, t),
+    scaleX: lerp(A.scaleX, B.scaleX, t),
+    scaleY: lerp(A.scaleY, B.scaleY, t),
+    leftEye: A.leftEye.map((v, i) => lerp(v, B.leftEye[i], t)) as CraftingKeyframe['leftEye'],
+    rightEye: A.rightEye.map((v, i) => lerp(v, B.rightEye[i], t)) as CraftingKeyframe['rightEye'],
+    browOpacity: lerp(A.browOpacity, B.browOpacity, t),
+    leftBrow: A.leftBrow.map((v, i) => lerp(v, B.leftBrow[i], t)) as CraftingKeyframe['leftBrow'],
+    rightBrow: A.rightBrow.map((v, i) => lerp(v, B.rightBrow[i], t)) as CraftingKeyframe['rightBrow'],
+    mouth: A.mouth.map((v, i) => lerp(v, B.mouth[i], t)) as CraftingKeyframe['mouth'],
+  };
+}
+
+/**
+ * Expressive blurred pastel blob character for the "Merangkai panduan untukmu..." screen.
+ * Reuses the exact same zero-blur-filter feathered watercolor cloud aesthetic as Question 1,
+ * animated with a living thoughtful crafting expression (glancing left/right, subtle brow,
+ * soft contemplative mouth -> warm knowing smile + tiny floating light motes).
+ */
+export const RuangHatiCraftingBlob: React.FC<RuangHatiCraftingBlobProps> = ({
+  mood,
+  isDarkMode,
+  themeColor = 'blue',
+}) => {
+  const [elapsedSec, setElapsedSec] = useState<number>(0);
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    let rafId = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      setElapsedSec((now - start) / 1000);
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
+
+  const moodSpec = MOOD_SLIDER_SPECS[getMoodIndexById(mood)];
+  // Blend user's chosen mood gently with luminous ethereal crafting aura so it feels magical & cohesive
+  const craftCrownTarget: RGB =
+    themeColor === 'pink'
+      ? isDarkMode
+        ? [196, 118, 240]
+        : [176, 114, 232]
+      : isDarkMode
+      ? [102, 134, 250]
+      : [94, 122, 238];
+  const craftMidTarget: RGB =
+    themeColor === 'pink'
+      ? isDarkMode
+        ? [144, 88, 206]
+        : [214, 168, 244]
+      : isDarkMode
+      ? [118, 120, 224]
+      : [164, 168, 244];
+  const craftLowerTarget: RGB =
+    themeColor === 'pink'
+      ? isDarkMode
+        ? [92, 54, 148]
+        : [252, 228, 244]
+      : isDarkMode
+      ? [76, 72, 164]
+      : [242, 228, 248];
+
+  const pulseMix = 0.42 + 0.14 * Math.sin(elapsedSec * 2.4);
+  const crown = lerpRgb(
+    isDarkMode ? moodSpec.crownDark : moodSpec.crownLight,
+    craftCrownTarget,
+    pulseMix
+  );
+  const mid = lerpRgb(
+    isDarkMode ? moodSpec.midDark : moodSpec.midLight,
+    craftMidTarget,
+    pulseMix
+  );
+  const lower = lerpRgb(
+    isDarkMode ? moodSpec.lowerDark : moodSpec.lowerLight,
+    craftLowerTarget,
+    pulseMix
+  );
+
+  const frame = sampleCraftingFrame(elapsedSec);
+  const leftEyePath = `M ${frame.leftEye[0].toFixed(1)} ${frame.leftEye[1].toFixed(
+    1
+  )} Q ${frame.leftEye[2].toFixed(1)} ${frame.leftEye[3].toFixed(1)} ${frame.leftEye[4].toFixed(
+    1
+  )} ${frame.leftEye[5].toFixed(1)}`;
+  const rightEyePath = `M ${frame.rightEye[0].toFixed(1)} ${frame.rightEye[1].toFixed(
+    1
+  )} Q ${frame.rightEye[2].toFixed(1)} ${frame.rightEye[3].toFixed(1)} ${frame.rightEye[4].toFixed(
+    1
+  )} ${frame.rightEye[5].toFixed(1)}`;
+  const leftBrowPath = `M ${frame.leftBrow[0].toFixed(1)} ${frame.leftBrow[1].toFixed(
+    1
+  )} L ${frame.leftBrow[2].toFixed(1)} ${frame.leftBrow[3].toFixed(1)}`;
+  const rightBrowPath = `M ${frame.rightBrow[0].toFixed(1)} ${frame.rightBrow[1].toFixed(
+    1
+  )} L ${frame.rightBrow[2].toFixed(1)} ${frame.rightBrow[3].toFixed(1)}`;
+  const mouthPath = `M ${frame.mouth[0].toFixed(1)} ${frame.mouth[1].toFixed(
+    1
+  )} C ${frame.mouth[2].toFixed(1)} ${frame.mouth[3].toFixed(1)}, ${frame.mouth[4].toFixed(
+    1
+  )} ${frame.mouth[5].toFixed(1)}, ${frame.mouth[6].toFixed(1)} ${frame.mouth[7].toFixed(1)}`;
+
+  // Gentle organic shifting of the 5 blurred watercolor cloud lobes as it weaves
+  const driftX = Math.sin(elapsedSec * 1.9) * 3.2;
+  const driftY = Math.cos(elapsedSec * 1.6) * 2.4;
+
+  const blobBackground = [
+    gaussianCloud(
+      crown,
+      isDarkMode ? 0.92 : 0.94,
+      `${(54 + driftX).toFixed(1)}%`,
+      `${(33 + driftY).toFixed(1)}%`,
+      '44%',
+      '38%'
+    ),
+    gaussianCloud(
+      mid,
+      isDarkMode ? 0.8 : 0.84,
+      `${(37 - driftX * 0.8).toFixed(1)}%`,
+      `${(43 - driftY * 0.7).toFixed(1)}%`,
+      '39%',
+      '37%'
+    ),
+    gaussianCloud(mid, isDarkMode ? 0.84 : 0.88, '50%', '50%', '48%', '44%'),
+    gaussianCloud(
+      lower,
+      isDarkMode ? 0.72 : 0.86,
+      `${(58 - driftX * 0.6).toFixed(1)}%`,
+      `${(64 + driftY * 0.6).toFixed(1)}%`,
+      '46%',
+      '36%'
+    ),
+    gaussianCloud(
+      lower,
+      isDarkMode ? 0.62 : 0.8,
+      `${(40 + driftX * 0.5).toFixed(1)}%`,
+      '63%',
+      '44%',
+      '36%'
+    ),
+  ].join(', ');
+
+  // 3 tiny soft luminous weaving motes orbiting gently around the upper crown
+  const motes = [0, 1, 2].map((idx) => {
+    const phase = elapsedSec * 1.65 + idx * ((Math.PI * 2) / 3);
+    const x = 100 + Math.cos(phase) * (54 + idx * 5);
+    const y = 34 + Math.sin(phase * 1.3) * 14 - idx * 3;
+    const opacity = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(phase + 0.8));
+    const r = idx === 1 ? 3.2 : 2.4;
+    return { x, y, opacity, r };
+  });
+
+  return (
+    <div
+      className="relative w-[196px] h-[184px] sm:w-[222px] sm:h-[206px] flex items-center justify-center select-none pointer-events-none"
+      aria-hidden="true"
+    >
+      <div
+        className="relative w-full h-full flex items-center justify-center rh-mood-blob-breath"
+        style={{
+          WebkitBackfaceVisibility: 'hidden',
+          backfaceVisibility: 'hidden',
+        }}
+      >
+        {/* Feathered 5-lobe diffused pastel blob body */}
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage: blobBackground,
+            transform: `translate3d(0, 0, 0) rotate(${frame.blobTilt.toFixed(2)}deg) scale(${frame.scaleX.toFixed(
+              3
+            )}, ${frame.scaleY.toFixed(3)})`,
+            WebkitBackfaceVisibility: 'hidden',
+            backfaceVisibility: 'hidden',
+          }}
+        />
+
+        {/* Minimalist pure-white line-art thoughtful crafting face + delicate weaving light motes */}
+        <svg
+          viewBox="0 0 200 200"
+          className="relative z-10 w-[74%] h-[74%] overflow-visible"
+          style={{
+            WebkitBackfaceVisibility: 'hidden',
+            backfaceVisibility: 'hidden',
+          }}
+        >
+          {/* Delicate softly glowing light motes drifting above as it weaves */}
+          <g>
+            {motes.map((mote, i) => (
+              <circle
+                key={i}
+                cx={mote.x.toFixed(1)}
+                cy={mote.y.toFixed(1)}
+                r={mote.r}
+                fill="#FFFFFF"
+                opacity={Number(mote.opacity.toFixed(3))}
+              />
+            ))}
+          </g>
+
+          {/* Expressive moving face group */}
+          <g
+            transform={`translate(${frame.faceX.toFixed(1)}, ${frame.faceY.toFixed(
+              1
+            )}) rotate(${frame.faceTilt.toFixed(2)} 100 92)`}
+          >
+            {frame.browOpacity > 0.02 && (
+              <g
+                stroke="#FFFFFF"
+                strokeWidth="4"
+                strokeLinecap="round"
+                fill="none"
+                opacity={Number(frame.browOpacity.toFixed(3))}
+              >
+                <path d={leftBrowPath} />
+                <path d={rightBrowPath} />
+              </g>
+            )}
+
+            <g
+              stroke="#FFFFFF"
+              strokeWidth="5.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            >
+              <path d={leftEyePath} />
+              <path d={rightEyePath} />
+            </g>
+
+            <path
+              d={mouthPath}
+              stroke="#FFFFFF"
+              strokeWidth="5.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+          </g>
         </svg>
       </div>
     </div>
