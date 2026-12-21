@@ -1,4 +1,11 @@
 import React, { useId, useLayoutEffect, useRef } from 'react';
+import { EmotionId } from '../../data/ruangHatiContextEngine';
+import {
+  boostSaturation,
+  getMoodCloudPalette,
+  lerpRgb,
+  RGB,
+} from './RuangHatiMoodBlob';
 
 interface RuangHatiLiquidTransitionProps {
   /** Whether the nested multi-shape portal transition is currently active */
@@ -7,6 +14,8 @@ interface RuangHatiLiquidTransitionProps {
   runId?: number;
   themeColor: 'blue' | 'pink';
   isDarkMode: boolean;
+  /** Optional active cloud mood so portal shape colors harmonize softly with the cloud & aurora */
+  mood?: EmotionId | null;
   /** Positioning/stacking classes for the persistent 3-shape backdrop overlay */
   positionClass?: string;
   /**
@@ -33,15 +42,46 @@ interface PortalShapePalette {
   scallopEnd: string;
 }
 
+function rgbToCss(rgb: RGB): string {
+  return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+}
+
 /**
- * Strictly preserves Ruang Dzikir's 4 native theme palettes
- * (Blue Light, Blue Dark, Pink Light, Pink Dark).
- * Shapes 1–3 form the cascading geometric tunnel, while Shape 4 is the LIVE destination UI portal itself.
+ * Derives soft, cohesive 3-shape portal colors harmonized with the active cloud mood
+ * (falling back cleanly to Ruang Dzikir's 4 native theme palettes when no mood is supplied).
  */
 function getPortalShapePalette(
   isDarkMode: boolean,
-  themeColor: 'blue' | 'pink'
+  themeColor: 'blue' | 'pink',
+  mood?: EmotionId | null
 ): PortalShapePalette {
+  if (mood) {
+    const raw = getMoodCloudPalette(mood, isDarkMode);
+    const crown = boostSaturation(raw.crown, isDarkMode ? 1.15 : 1.2);
+    const mid = boostSaturation(raw.mid, isDarkMode ? 1.12 : 1.18);
+    const lower = boostSaturation(raw.lower, isDarkMode ? 1.1 : 1.15);
+
+    if (isDarkMode) {
+      return {
+        circleStart: rgbToCss(lerpRgb(crown, [230, 238, 255], 0.24)),
+        circleEnd: rgbToCss(crown),
+        diamondStart: rgbToCss(lerpRgb(lower, [10, 14, 30], 0.52)),
+        diamondEnd: rgbToCss(lerpRgb(lower, [6, 10, 22], 0.72)),
+        scallopStart: rgbToCss(lerpRgb(crown, [235, 240, 255], 0.14)),
+        scallopEnd: rgbToCss(mid),
+      };
+    }
+
+    return {
+      circleStart: rgbToCss(lower),
+      circleEnd: rgbToCss(mid),
+      diamondStart: rgbToCss(lerpRgb(crown, [28, 36, 74], 0.42)),
+      diamondEnd: rgbToCss(lerpRgb(crown, [18, 24, 54], 0.6)),
+      scallopStart: rgbToCss(mid),
+      scallopEnd: rgbToCss(crown),
+    };
+  }
+
   const isPink = themeColor === 'pink';
 
   if (isDarkMode) {
@@ -209,6 +249,7 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
   runId = 0,
   themeColor,
   isDarkMode,
+  mood = null,
   positionClass = 'absolute inset-0 z-30',
   portalTargetRef,
   onExpansionClimax,
@@ -230,7 +271,7 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
   climaxCbRef.current = onExpansionClimax;
   completeCbRef.current = onComplete;
 
-  const palette = getPortalShapePalette(isDarkMode, themeColor);
+  const palette = getPortalShapePalette(isDarkMode, themeColor, mood);
 
   useLayoutEffect(() => {
     const containerEl = containerRef.current;

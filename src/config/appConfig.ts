@@ -14,6 +14,28 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.136',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Aba-Aba Atur Napas, Efek Riak, Ekspresi Awan Tenang & Keselarasan Warna Lembut',
+    category: 'Pembaruan',
+    changes: [
+      'Menambahkan layar aba-aba pembuka sebelum atur napas dengan tombol "Mulai atur napas" yang beralih mulus menggunakan Shape Transition menuju panduan napas beserta hitung mundur lembut 3 · 2 · 1 sebelum tarikan napas pertama',
+      'Menghadirkan efek riak konsentris lembut (tanpa garis tepi keras & tanpa CSS filter: blur()) yang selaras dengan ritme tarik napas, tahan, dan hembuskan, serta ekspresi wajah awan terpejam yang tenang dan lembut mengikuti setiap napas',
+      'Memperbaiki warna latar Aurora agar tetap cerah lembut (tidak berubah keabu-abuan setelah Pertanyaan 2) dan menyelaraskan seluruh tombol, chip pilihan, indikator progres, serta transisi Shape Ruang Hati dengan palet warna soft yang menyatu dengan warna awan'
+    ]
+  },
+  {
+    version: '3.135',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Persiapan Atur Napas Blob Blur Kondisional & Aurora Serasi Warna Awan',
+    category: 'Fitur Baru',
+    changes: [
+      'Menghadirkan pengalaman atur napas layar penuh yang lembut sebelum memulai rangkaian doa khusus bagi pengguna yang memilih suasana hati Sedih, Sedang cemas, Lelah, Merasa gelisah, Kesepian, atau Merasa kosong (tidak muncul untuk Bahagia dan Bersyukur)',
+      'Merancang orb atur napas berbentuk blob awan blur organik bercahaya tanpa garis tepi dengan ritme halus 3 putaran (Tarik napas 4 detik, Tahan 2 detik, Hembuskan 6 detik), tombol Lewati kapan saja, layar penutup "Sudah siap?" dengan tombol "Mulai berdoa", dukungan mode terang/gelap serta reduced-motion, dan transisi Shape Transition mulus ke panduan doa',
+      'Menyelaraskan warna latar Aurora Ruang Hati secara otomatis mengikuti palet warna karakter awan sesuai suasana hati yang dipilih sehingga keseluruhan tampilan terasa menyatu dan serasi'
+    ]
+  },
+  {
     version: '3.134',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Karakter Blob Bentuk Awan dengan Gumpalan Kiri-Kanan Bergerak Mandiri',

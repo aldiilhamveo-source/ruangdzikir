@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ChevronLeft } from 'lucide-react';
 import { RuangHatiAnswers, RuangHatiQuestion } from '../../data/ruangHatiData';
+import { EmotionId } from '../../data/ruangHatiContextEngine';
+import { getMoodUiTokens } from './RuangHatiMoodBlob';
 
 const EXIT_EASE: [number, number, number, number] = [0.4, 0, 0.2, 1];
 
@@ -11,6 +13,7 @@ interface RuangHatiQuestionStageProps {
   justSelectedId: string | number | null;
   direction: 1 | -1;
   isDarkMode: boolean;
+  mood?: EmotionId | null;
   questionStep: number;
   hasSavedGuide: boolean;
   /** True on initial cold entry to Question 1 so iOS finishes route layout before launching stagger */
@@ -40,6 +43,7 @@ export const RuangHatiQuestionStage: React.FC<RuangHatiQuestionStageProps> = ({
   justSelectedId,
   direction,
   isDarkMode,
+  mood = null,
   questionStep,
   hasSavedGuide,
   isInitialMount = false,
@@ -49,6 +53,7 @@ export const RuangHatiQuestionStage: React.FC<RuangHatiQuestionStageProps> = ({
   onResumeSavedGuide,
 }) => {
   const prefersReducedMotion = useReducedMotion();
+  const uiTokens = getMoodUiTokens(mood, isDarkMode);
   const [isStageReady, setIsStageReady] = useState<boolean>(() => instantReveal || !isInitialMount);
 
   useEffect(() => {
@@ -172,20 +177,14 @@ export const RuangHatiQuestionStage: React.FC<RuangHatiQuestionStageProps> = ({
                 style={
                   isSelected
                     ? {
-                        background: 'var(--primary-gradient)',
+                        background: uiTokens.buttonGradient,
                         color: '#ffffff',
-                        boxShadow: isJustTapped
-                          ? '0 10px 28px -4px var(--primary-glow)'
-                          : '0 8px 22px -6px var(--primary-glow)',
+                        boxShadow: uiTokens.buttonShadow,
                       }
                     : {
-                        background: isDarkMode
-                          ? 'rgba(255, 255, 255, 0.08)'
-                          : 'rgba(255, 255, 255, 0.84)',
+                        background: uiTokens.softSurfaceBg,
                         color: 'var(--text-primary)',
-                        boxShadow: isDarkMode
-                          ? 'inset 0 1px 0 rgba(255, 255, 255, 0.08)'
-                          : '0 2px 10px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9)',
+                        boxShadow: uiTokens.softSurfaceShadow,
                       }
                 }
               >
@@ -220,7 +219,7 @@ export const RuangHatiQuestionStage: React.FC<RuangHatiQuestionStageProps> = ({
             type="button"
             onClick={onResumeSavedGuide}
             className="inline-flex items-center text-[12.5px] font-semibold transition-opacity hover:opacity-85 cursor-pointer py-1.5"
-            style={{ color: 'var(--text-accent)' }}
+            style={{ color: uiTokens.accentText }}
           >
             <span>Buka panduan terakhirmu</span>
           </button>

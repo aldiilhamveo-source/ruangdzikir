@@ -8,6 +8,8 @@ import {
   RuangHatiMoodBlob,
   MOOD_SLIDER_SPECS,
   getMoodIndexById,
+  getInterpolatedMoodPalette,
+  getMoodUiTokensFromPalette,
 } from './RuangHatiMoodBlob';
 
 const EXIT_EASE: [number, number, number, number] = [0.4, 0, 0.2, 1];
@@ -85,26 +87,6 @@ const REDUCED_MOTION_VARIANTS = {
 
 function clampMood(v: number): number {
   return Math.max(0, Math.min(MAX_MOOD_INDEX, v));
-}
-
-function lerpNum(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
-}
-
-function getLiveSliderRgb(moodValue: number, isDarkMode: boolean): [number, number, number] {
-  const clamped = clampMood(moodValue);
-  const lo = Math.floor(clamped);
-  const hi = Math.min(MAX_MOOD_INDEX, lo + 1);
-  const frac = clamped - lo;
-  const specA = MOOD_SLIDER_SPECS[lo];
-  const specB = MOOD_SLIDER_SPECS[hi];
-  const rgbA = isDarkMode ? specA.crownDark : specA.crownLight;
-  const rgbB = isDarkMode ? specB.crownDark : specB.crownLight;
-  return [
-    Math.round(lerpNum(rgbA[0], rgbB[0], frac)),
-    Math.round(lerpNum(rgbA[1], rgbB[1], frac)),
-    Math.round(lerpNum(rgbA[2], rgbB[2], frac)),
-  ];
 }
 
 interface RuangHatiMoodSliderStageProps {
@@ -360,12 +342,14 @@ export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> =
   const captionWords = activeSpec.caption.split(' ');
 
   const progressRatio = clampMood(displayValue) / MAX_MOOD_INDEX;
-  const [accentR, accentG, accentB] = getLiveSliderRgb(displayValue, isDarkMode);
+  const livePalette = getInterpolatedMoodPalette(displayValue, isDarkMode);
+  const liveUiTokens = getMoodUiTokensFromPalette(livePalette, isDarkMode);
+  const [accentR, accentG, accentB] = livePalette.crown;
 
   // Subtle recessed capsule trough matching the reference screenshot while adapting to Light & Dark modes
   const capsuleBg = isDarkMode
-    ? `linear-gradient(180deg, rgba(${accentR}, ${accentG}, ${accentB}, 0.16) 0%, rgba(255, 255, 255, 0.11) 100%)`
-    : `linear-gradient(180deg, rgba(${accentR}, ${accentG}, ${accentB}, 0.16) 0%, rgba(148, 163, 184, 0.22) 100%)`;
+    ? `linear-gradient(180deg, rgba(${accentR}, ${accentG}, ${accentB}, 0.22) 0%, rgba(255, 255, 255, 0.10) 100%)`
+    : `linear-gradient(180deg, rgba(${accentR}, ${accentG}, ${accentB}, 0.22) 0%, rgba(${livePalette.lower[0]}, ${livePalette.lower[1]}, ${livePalette.lower[2]}, 0.52) 100%)`;
 
   const capsuleShadow = isDarkMode
     ? 'inset 0 1px 3px rgba(0, 0, 0, 0.32), 0 1px 0 rgba(255, 255, 255, 0.08)'
@@ -554,23 +538,27 @@ export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> =
           </div>
         </div>
 
-        {/* Primary Confirm CTA in Thumb Zone */}
+        {/* Soft Cloud-Harmonized Primary Confirm CTA in Thumb Zone */}
         <button
           type="button"
           onClick={() => onConfirmMood(activeSpec.id)}
-          className="w-full h-[52px] rounded-full bg-gradient-blue-active text-white font-extrabold text-[14.5px] tracking-wide shadow-glow-blue flex items-center justify-center gap-2 transition-transform active:scale-[0.98] cursor-pointer"
+          className="w-full h-[52px] rounded-full text-white font-extrabold text-[14.5px] tracking-wide flex items-center justify-center gap-2 transition-transform active:scale-[0.98] cursor-pointer"
+          style={{
+            background: liveUiTokens.buttonGradient,
+            boxShadow: liveUiTokens.buttonShadow,
+          }}
         >
           <span>Lanjutkan</span>
           <ArrowRight className="w-4 h-4" strokeWidth={2.5} />
         </button>
 
-        {/* Clean Saved Guide Resume Link (No Sparkle/Blink Icon) */}
+        {/* Clean Saved Guide Resume Link (Cloud-Harmonized Accent) */}
         {hasSavedGuide && (
           <button
             type="button"
             onClick={onResumeSavedGuide}
             className="mt-3 py-1.5 text-[12.5px] font-semibold transition-opacity hover:opacity-80 cursor-pointer"
-            style={{ color: 'var(--text-accent)' }}
+            style={{ color: liveUiTokens.accentText }}
           >
             Buka panduan terakhirmu
           </button>

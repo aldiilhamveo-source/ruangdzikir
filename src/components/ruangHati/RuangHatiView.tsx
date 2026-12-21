@@ -54,10 +54,23 @@ import {
   DEFAULT_MOOD_SLIDER_INDEX,
   MOOD_SLIDER_SPECS,
   RuangHatiCraftingBlob,
+  getMoodUiTokens,
 } from './RuangHatiMoodBlob';
 import { RuangHatiLiquidTransition } from './RuangHatiLiquidTransition';
+import {
+  RuangHatiBreathingIntroStage,
+  RuangHatiBreathingStage,
+  shouldShowBreathingPreparation,
+} from './RuangHatiBreathingStage';
 
-type ScreenPhase = 'questions' | 'generating' | 'result' | 'guided' | 'complete';
+type ScreenPhase =
+  | 'questions'
+  | 'generating'
+  | 'breathing-intro'
+  | 'breathing'
+  | 'result'
+  | 'guided'
+  | 'complete';
 
 interface SavedSession {
   answers: RuangHatiAnswers;
@@ -203,11 +216,24 @@ export default function RuangHatiView({
       setProgressiveAudioStage(getQuestionAudioStage(questionStep));
     } else if (phase === 'generating') {
       setProgressiveAudioStage('generating');
+    } else if (phase === 'breathing-intro' || phase === 'breathing') {
+      setProgressiveAudioStage('q1');
     } else {
       // Safe no-op if Stage 6 resolveProgressiveAmbient() is already fading out gracefully
       stopProgressiveAmbient(1.25);
     }
   }, [phase, questionStep, soundEnabled]);
+
+  // Keep the next likely Shape Transition target pre-mounted invisibly behind the closed portal
+  // while idling on breathing-intro or breathing so transitions open with zero blank frame.
+  useEffect(() => {
+    if (liquidTransitionActive || !guide) return;
+    if (phase === 'breathing-intro' && pendingPhase === null) {
+      setPendingPhase('breathing');
+    } else if (phase === 'breathing' && pendingPhase === null) {
+      setPendingPhase('result');
+    }
+  }, [phase, pendingPhase, liquidTransitionActive, guide]);
 
   const handleToggleSound = () => {
     unlockRuangHatiAudio();
@@ -221,6 +247,8 @@ export default function RuangHatiView({
     } else if (phase === 'generating') {
       startProgressiveAmbient('generating', 1.35);
       updateGenerationSound(processingIntensityRef.current);
+    } else if (phase === 'breathing-intro' || phase === 'breathing') {
+      startProgressiveAmbient('q1', 1.45);
     } else {
       playChoiceSelect();
     }
@@ -267,6 +295,9 @@ export default function RuangHatiView({
     // Deterministically update & reconcile downstream answers if an earlier answer changed
     const nextAnswers = reconcileAnswersAfterChange(answers, field, value);
     setAnswers(nextAnswers);
+    if (field === 'emotion') {
+      setPreviewMood(value as EmotionId);
+    }
 
     const isLastQuestion = questionStep >= TOTAL_QUESTION_STEPS - 1;
 
@@ -278,7 +309,7 @@ export default function RuangHatiView({
       setQuestionVisitId((v) => v + 1);
       playStepForward();
     } else {
-      // Immediately enter AI Processing screen while pre-rendering the full Prayer Guide portal
+      // Immediately enter AI Processing screen while pre-rendering the next destination portal
       setJustSelected(null);
       const builtGuide = generateRuangHatiGuide(nextAnswers);
       setGuide(builtGuide);
@@ -288,10 +319,12 @@ export default function RuangHatiView({
       setLiquidTransitionActive(false);
       processingIntensityRef.current = 0.08;
 
-      // Mount & pre-render the complete Prayer Guide screen immediately behind 'generating'
-      // so title, description, practices, and controls are 100% painted before the portal opens.
+      const needsBreathing = shouldShowBreathingPreparation(nextAnswers.emotion);
+
+      // Pre-render the destination right behind 'generating' so the live Shape Transition opens
+      // straight into either the breathing intro cue or the ready Prayer Guide with zero blank frame.
       setPhase('generating');
-      setPendingPhase('result');
+      setPendingPhase(needsBreathing ? 'breathing-intro' : 'result');
       setProgressiveAudioStage('generating');
 
       setSavedSession({
@@ -325,15 +358,42 @@ export default function RuangHatiView({
 
       processingRafRef.current = window.requestAnimationFrame(stepIntensity);
 
-      // Launch the live 4-layer portal Shape Transition right over 'generating':
-      // Shape 4 directly opens the real Prayer Guide screen with zero black pause or veil.
       generateTimerRef.current = window.setTimeout(() => {
-        triggerShapeTransition('result', {
-          onClimax: () => resolveProgressiveAmbient(),
-        });
+        if (needsBreathing) {
+          triggerShapeTransition('breathing-intro', {
+            onClimax: () => {
+              updateGenerationSound(0);
+              setProgressiveAudioStage('q1');
+            },
+          });
+        } else {
+          // Launch the live 4-layer portal Shape Transition right over 'generating':
+          // Shape 4 directly opens the real Prayer Guide screen with zero black pause or veil.
+          triggerShapeTransition('result', {
+            onClimax: () => resolveProgressiveAmbient(),
+          });
+        }
       }, 1360);
     }
   };
+
+  const handleStartBreathingFromIntro = useCallback(() => {
+    if (liquidTransitionActive) return;
+    unlockRuangHatiAudio();
+    playStepForward();
+    clearTimers();
+    triggerShapeTransition('breathing');
+  }, [liquidTransitionActive, clearTimers, triggerShapeTransition]);
+
+  const handleProceedFromBreathing = useCallback(() => {
+    if (liquidTransitionActive) return;
+    unlockRuangHatiAudio();
+    playStepForward();
+    clearTimers();
+    triggerShapeTransition('result', {
+      onClimax: () => resolveProgressiveAmbient(),
+    });
+  }, [liquidTransitionActive, clearTimers, triggerShapeTransition]);
 
   const handleLiquidExpansionClimax = useCallback(() => {
     pendingTransitionRef.current?.onClimax?.();
@@ -388,11 +448,17 @@ export default function RuangHatiView({
       handlePreviousQuestion();
       return;
     }
-    if (phase === 'generating') {
-      // Keep the same ambient running and let useEffect smoothly glide Stage 5 -> Stage 4
+    if (phase === 'generating' || phase === 'breathing-intro') {
+      // Keep the same ambient running and let useEffect smoothly glide back to Stage 4
+      setDirection(-1);
       setPhase('questions');
       setQuestionStep(TOTAL_QUESTION_STEPS - 1);
       setQuestionVisitId((v) => v + 1);
+      playStepBack();
+      return;
+    }
+    if (phase === 'breathing') {
+      setPhase('breathing-intro');
       playStepBack();
       return;
     }
@@ -555,6 +621,8 @@ export default function RuangHatiView({
   const getAuroraPhaseFor = (targetPhase: ScreenPhase): AuroraPhase =>
     targetPhase === 'generating'
       ? 'generating'
+      : targetPhase === 'breathing-intro' || targetPhase === 'breathing'
+      ? 'breathing'
       : targetPhase === 'complete'
       ? 'complete'
       : targetPhase === 'questions'
@@ -564,7 +632,12 @@ export default function RuangHatiView({
   const activeMood =
     phase === 'questions' && questionStep === 0
       ? previewMood
-      : guide?.answers.emotion ?? answers.emotion ?? null;
+      : guide?.answers.emotion ?? answers.emotion ?? previewMood;
+
+  const moodUi = useMemo(
+    () => getMoodUiTokens(activeMood, isDarkMode),
+    [activeMood, isDarkMode]
+  );
 
   const completion = useMemo(() => {
     if (!guide) return null;
@@ -581,13 +654,7 @@ export default function RuangHatiView({
   const currentPractice = guide ? guide.practices[guidedIndex] : null;
   const currentPracticeCount = currentPractice ? practiceCounts[currentPractice.id] || 0 : 0;
 
-  const themeCanvasBg = isDarkMode
-    ? themeColor === 'pink'
-      ? 'linear-gradient(180deg, #130818 0%, #190B21 55%, #1B102B 100%)'
-      : 'linear-gradient(180deg, #060E23 0%, #091532 55%, #0D193D 100%)'
-    : themeColor === 'pink'
-    ? 'linear-gradient(180deg, #FDF9FC 0%, #F9F2FA 58%, #F4EEFC 100%)'
-    : 'linear-gradient(180deg, #F8FBFF 0%, #F2F7FF 58%, #EEF2FF 100%)';
+  const themeCanvasBg = moodUi.canvasBg;
 
   const isPhaseMounted = (target: ScreenPhase) => phase === target || pendingPhase === target;
   const isPortalTarget = (target: ScreenPhase) => pendingPhase === target && phase !== target;
@@ -598,7 +665,9 @@ export default function RuangHatiView({
       ref: portal ? internalPortalRef : undefined,
       'aria-hidden': portal,
       className: portal
-        ? 'absolute inset-0 z-40 flex flex-col w-full h-full overflow-hidden'
+        ? `absolute inset-0 z-40 flex flex-col w-full h-full overflow-hidden ${
+            liquidTransitionActive ? '' : 'pointer-events-none'
+          }`
         : 'absolute inset-0 z-10 flex flex-col w-full h-full overflow-hidden',
       style: {
         background: themeCanvasBg,
@@ -623,7 +692,8 @@ export default function RuangHatiView({
         aria-label={forPhase === 'questions' && questionStep === 0 ? 'Tutup Ruang Hati' : 'Kembali'}
         className="w-10 h-10 rounded-full flex items-center justify-center transition-transform active:scale-90 cursor-pointer shrink-0"
         style={{
-          background: isDarkMode ? 'rgba(255, 255, 255, 0.07)' : 'rgba(255, 255, 255, 0.72)',
+          background: moodUi.softSurfaceBg,
+          boxShadow: moodUi.softSurfaceShadow,
           color: 'var(--text-primary)',
         }}
       >
@@ -656,7 +726,7 @@ export default function RuangHatiView({
                     width: isCurrent ? '24px' : '8px',
                     background:
                       isCurrent || isDone
-                        ? 'var(--primary)'
+                        ? moodUi.progressFill
                         : isDarkMode
                         ? 'rgba(255, 255, 255, 0.16)'
                         : 'rgba(15, 23, 42, 0.12)',
@@ -698,8 +768,9 @@ export default function RuangHatiView({
           title={soundEnabled ? 'Suara aktif' : 'Suara senyap'}
           className="w-10 h-10 rounded-full flex items-center justify-center transition-transform active:scale-90 cursor-pointer"
           style={{
-            background: isDarkMode ? 'rgba(255, 255, 255, 0.07)' : 'rgba(255, 255, 255, 0.72)',
-            color: soundEnabled ? 'var(--text-accent)' : 'var(--text-muted)',
+            background: moodUi.softSurfaceBg,
+            boxShadow: moodUi.softSurfaceShadow,
+            color: soundEnabled ? moodUi.accentText : 'var(--text-muted)',
           }}
         >
           {soundEnabled ? (
@@ -720,7 +791,8 @@ export default function RuangHatiView({
             aria-label="Keluar dari Ruang Hati"
             className="w-10 h-10 rounded-full flex items-center justify-center transition-transform active:scale-90 cursor-pointer"
             style={{
-              background: isDarkMode ? 'rgba(255, 255, 255, 0.07)' : 'rgba(255, 255, 255, 0.72)',
+              background: moodUi.softSurfaceBg,
+              boxShadow: moodUi.softSurfaceShadow,
               color: 'var(--text-secondary)',
             }}
           >
@@ -735,10 +807,20 @@ export default function RuangHatiView({
     <div
       ref={portalContainerRef}
       onPointerDown={() => {
-        if ((phase === 'questions' || phase === 'generating') && soundEnabled) {
+        if (
+          (phase === 'questions' ||
+            phase === 'generating' ||
+            phase === 'breathing-intro' ||
+            phase === 'breathing') &&
+          soundEnabled
+        ) {
           unlockRuangHatiAudio();
           startProgressiveAmbient(
-            phase === 'generating' ? 'generating' : getQuestionAudioStage(questionStep)
+            phase === 'generating'
+              ? 'generating'
+              : phase === 'breathing-intro' || phase === 'breathing'
+              ? 'q1'
+              : getQuestionAudioStage(questionStep)
           );
         }
       }}
@@ -791,6 +873,7 @@ export default function RuangHatiView({
                     }
                     direction={direction}
                     isDarkMode={isDarkMode}
+                    mood={activeMood}
                     questionStep={questionStep}
                     hasSavedGuide={Boolean(validSavedAnswers)}
                     isInitialMount={questionVisitId === 0 && questionStep === 0}
@@ -851,6 +934,49 @@ export default function RuangHatiView({
         )}
 
         {/* ================================================================
+            STAGE 2.4: BREATHING OPENING CUE (ABA-ABA) -> Shape Transition -> Active Breathing
+           ================================================================ */}
+        {isPhaseMounted('breathing-intro') && guide && (
+          <div {...getSlotProps('breathing-intro')}>
+            <RuangHatiAurora
+              phase={getAuroraPhaseFor('breathing-intro')}
+              isDarkMode={isDarkMode}
+              themeColor={themeColor}
+              mood={activeMood}
+            />
+            {renderTopHeader('breathing-intro')}
+            <RuangHatiBreathingIntroStage
+              mood={activeMood}
+              isDarkMode={isDarkMode}
+              onStartBreathing={handleStartBreathingFromIntro}
+              onSkip={handleProceedFromBreathing}
+            />
+          </div>
+        )}
+
+        {/* ================================================================
+            STAGE 2.5: ACTIVE GUIDED BREATHING (Ripples + Calm Cloud Face)
+           ================================================================ */}
+        {isPhaseMounted('breathing') && guide && (
+          <div {...getSlotProps('breathing')}>
+            <RuangHatiAurora
+              phase={getAuroraPhaseFor('breathing')}
+              isDarkMode={isDarkMode}
+              themeColor={themeColor}
+              mood={activeMood}
+            />
+            {renderTopHeader('breathing')}
+            <RuangHatiBreathingStage
+              mood={activeMood}
+              isDarkMode={isDarkMode}
+              themeColor={themeColor}
+              isActive={phase === 'breathing'}
+              onProceed={handleProceedFromBreathing}
+            />
+          </div>
+        )}
+
+        {/* ================================================================
             STAGE 3: PERSONALIZED GUIDE RESULT (Opens directly inside Shape 4 Portal)
            ================================================================ */}
         {isPhaseMounted('result') && guide && (
@@ -887,7 +1013,7 @@ export default function RuangHatiView({
                   <div className="flex items-center flex-wrap gap-x-4 gap-y-2 mt-5">
                     <span
                       className="inline-flex items-center gap-1.5 text-[12px] font-bold"
-                      style={{ color: 'var(--text-accent)' }}
+                      style={{ color: moodUi.accentText }}
                     >
                       <Clock className="w-3.5 h-3.5" strokeWidth={2.2} />
                       <span>Sekitar {guide.estimatedMinutes} menit</span>
@@ -928,9 +1054,7 @@ export default function RuangHatiView({
                           key={tag}
                           className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold"
                           style={{
-                            background: isDarkMode
-                              ? 'rgba(255, 255, 255, 0.07)'
-                              : 'rgba(255, 255, 255, 0.72)',
+                            background: moodUi.softSurfaceBg,
                             color: 'var(--text-secondary)',
                           }}
                         >
@@ -958,12 +1082,8 @@ export default function RuangHatiView({
                         onClick={() => handleStartGuided(idx)}
                         className="w-full text-left p-4.5 rounded-[22px] transition-transform active:scale-[0.985] cursor-pointer flex items-start gap-3.5"
                         style={{
-                          background: isDarkMode
-                            ? 'rgba(255, 255, 255, 0.06)'
-                            : 'rgba(255, 255, 255, 0.76)',
-                          boxShadow: isDarkMode
-                            ? 'inset 0 1px 0 rgba(255, 255, 255, 0.06)'
-                            : '0 2px 14px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9)',
+                          background: moodUi.softSurfaceBg,
+                          boxShadow: moodUi.softSurfaceShadow,
                         }}
                       >
                         <span
@@ -971,12 +1091,12 @@ export default function RuangHatiView({
                           style={
                             isCompletedStep
                               ? {
-                                  background: 'var(--primary-gradient)',
+                                  background: moodUi.buttonGradient,
                                   color: '#ffffff',
                                 }
                               : {
-                                  background: 'var(--primary-soft)',
-                                  color: 'var(--text-accent)',
+                                  background: moodUi.softBadgeBg,
+                                  color: moodUi.accentText,
                                 }
                           }
                         >
@@ -994,7 +1114,7 @@ export default function RuangHatiView({
                             {item.recommendedCount && (
                               <span
                                 className="text-[10.5px] font-bold shrink-0 tabular-nums"
-                                style={{ color: 'var(--text-accent)' }}
+                                style={{ color: moodUi.accentText }}
                               >
                                 {item.recommendedCount}x
                               </span>
@@ -1018,7 +1138,7 @@ export default function RuangHatiView({
                 </div>
               </div>
 
-              {/* Floating Primary Action CTA (scoped to this pre-render layer) */}
+              {/* Floating Primary Action CTA (Soft Cloud-Harmonized) */}
               <div
                 className="absolute inset-x-0 bottom-0 z-20 px-6 flex justify-center pointer-events-none"
                 style={{
@@ -1028,7 +1148,11 @@ export default function RuangHatiView({
                 <button
                   type="button"
                   onClick={() => handleStartGuided()}
-                  className="pointer-events-auto w-full max-w-md h-[54px] rounded-full bg-gradient-blue-active text-white font-extrabold text-[14px] tracking-wide shadow-glow-blue flex items-center justify-center gap-2 transition-transform active:scale-[0.98] cursor-pointer"
+                  className="pointer-events-auto w-full max-w-md h-[54px] rounded-full text-white font-extrabold text-[14px] tracking-wide flex items-center justify-center gap-2 transition-transform active:scale-[0.98] cursor-pointer"
+                  style={{
+                    background: moodUi.buttonGradient,
+                    boxShadow: moodUi.buttonShadow,
+                  }}
                 >
                   <span>{guidedIndex > 0 ? 'Lanjutkan panduan' : 'Mulai panduan'}</span>
                   <ArrowRight className="w-4 h-4" strokeWidth={2.5} />
@@ -1063,7 +1187,7 @@ export default function RuangHatiView({
                     className="h-full rounded-full transition-all duration-400"
                     style={{
                       width: `${((guidedIndex + 1) / guide.practices.length) * 100}%`,
-                      background: 'var(--primary-gradient)',
+                      background: moodUi.progressFill,
                     }}
                   />
                 </div>
@@ -1077,7 +1201,7 @@ export default function RuangHatiView({
                   }}
                   className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer active:scale-95 transition-transform shrink-0"
                   style={{
-                    background: isDarkMode ? 'rgba(255, 255, 255, 0.07)' : 'rgba(255, 255, 255, 0.72)',
+                    background: moodUi.softSurfaceBg,
                     color: 'var(--text-secondary)',
                   }}
                 >
@@ -1129,7 +1253,11 @@ export default function RuangHatiView({
                           playChoiceSelect();
                           setIsPaused(false);
                         }}
-                        className="mt-2 px-6 py-3 rounded-full bg-gradient-blue-active text-white font-bold text-[13px] shadow-glow-blue inline-flex items-center gap-2 active:scale-95 transition-transform cursor-pointer"
+                        className="mt-2 px-6 py-3 rounded-full text-white font-bold text-[13px] inline-flex items-center gap-2 active:scale-95 transition-transform cursor-pointer"
+                        style={{
+                          background: moodUi.buttonGradient,
+                          boxShadow: moodUi.buttonShadow,
+                        }}
                       >
                         <Play className="w-4 h-4 fill-current" />
                         <span>Lanjutkan bacaan</span>
@@ -1148,7 +1276,7 @@ export default function RuangHatiView({
                       <div className="flex flex-col gap-1.5">
                         <span
                           className="text-[10.5px] font-extrabold uppercase tracking-[0.14em]"
-                          style={{ color: 'var(--text-accent)' }}
+                          style={{ color: moodUi.accentText }}
                         >
                           {currentPractice.categoryLabel}
                         </span>
@@ -1170,12 +1298,8 @@ export default function RuangHatiView({
                       <div
                         className="rounded-[26px] px-5 sm:px-7 py-7 sm:py-8"
                         style={{
-                          background: isDarkMode
-                            ? 'rgba(255, 255, 255, 0.055)'
-                            : 'rgba(255, 255, 255, 0.80)',
-                          boxShadow: isDarkMode
-                            ? 'inset 0 1px 0 rgba(255, 255, 255, 0.06)'
-                            : '0 4px 20px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.92)',
+                          background: moodUi.softSurfaceBg,
+                          boxShadow: moodUi.softSurfaceShadow,
                         }}
                       >
                         <p
@@ -1192,7 +1316,7 @@ export default function RuangHatiView({
                         <div>
                           <span
                             className="text-[10px] font-extrabold uppercase tracking-[0.14em] block mb-1"
-                            style={{ color: 'var(--text-accent)' }}
+                            style={{ color: moodUi.accentText }}
                           >
                             Latin
                           </span>
@@ -1207,7 +1331,7 @@ export default function RuangHatiView({
                         <div>
                           <span
                             className="text-[10px] font-extrabold uppercase tracking-[0.14em] block mb-1"
-                            style={{ color: 'var(--text-accent)' }}
+                            style={{ color: moodUi.accentText }}
                           >
                             Artinya
                           </span>
@@ -1225,9 +1349,8 @@ export default function RuangHatiView({
                         <div
                           className="rounded-[22px] p-4 flex items-center justify-between gap-3"
                           style={{
-                            background: isDarkMode
-                              ? 'rgba(255, 255, 255, 0.055)'
-                              : 'rgba(255, 255, 255, 0.72)',
+                            background: moodUi.softSurfaceBg,
+                            boxShadow: moodUi.softSurfaceShadow,
                           }}
                         >
                           <div className="flex flex-col min-w-0">
@@ -1255,9 +1378,7 @@ export default function RuangHatiView({
                                 aria-label="Reset hitungan"
                                 className="w-9 h-9 rounded-full flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
                                 style={{
-                                  background: isDarkMode
-                                    ? 'rgba(255, 255, 255, 0.07)'
-                                    : 'rgba(15, 23, 42, 0.05)',
+                                  background: moodUi.softBadgeBg,
                                   color: 'var(--text-secondary)',
                                 }}
                               >
@@ -1274,7 +1395,11 @@ export default function RuangHatiView({
                                 currentPractice.recommendedCount !== null &&
                                 currentPracticeCount >= currentPractice.recommendedCount
                               }
-                              className="h-10 px-4.5 rounded-full bg-gradient-blue-active text-white text-[12.5px] font-extrabold tabular-nums shadow-glow-blue active:scale-95 transition-transform cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5"
+                              className="h-10 px-4.5 rounded-full text-white text-[12.5px] font-extrabold tabular-nums active:scale-95 transition-transform cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5"
+                              style={{
+                                background: moodUi.buttonGradient,
+                                boxShadow: moodUi.buttonShadow,
+                              }}
                             >
                               {currentPractice.recommendedCount !== null &&
                               currentPracticeCount >= currentPractice.recommendedCount ? (
@@ -1304,7 +1429,7 @@ export default function RuangHatiView({
                               setShowOptionalCounter(true);
                             }}
                             className="text-[11.5px] font-bold shrink-0 cursor-pointer"
-                            style={{ color: 'var(--text-accent)' }}
+                            style={{ color: moodUi.accentText }}
                           >
                             Buka penghitung
                           </button>
@@ -1336,7 +1461,7 @@ export default function RuangHatiView({
                 </AnimatePresence>
               </div>
 
-              {/* Bottom Previous & Next Navigation Controls (scoped to this pre-render layer) */}
+              {/* Bottom Previous & Next Navigation Controls (Soft Cloud-Harmonized) */}
               {!isPaused && (
                 <div
                   className="absolute inset-x-0 bottom-0 z-20 px-6 flex justify-center pointer-events-none"
@@ -1351,9 +1476,8 @@ export default function RuangHatiView({
                       disabled={guidedIndex === 0}
                       className="h-[50px] px-5 rounded-full font-bold text-[13px] inline-flex items-center gap-1.5 transition-transform active:scale-95 cursor-pointer disabled:opacity-35 disabled:pointer-events-none"
                       style={{
-                        background: isDarkMode
-                          ? 'rgba(255, 255, 255, 0.08)'
-                          : 'rgba(255, 255, 255, 0.82)',
+                        background: moodUi.softSurfaceBg,
+                        boxShadow: moodUi.softSurfaceShadow,
                         color: 'var(--text-primary)',
                       }}
                     >
@@ -1364,7 +1488,11 @@ export default function RuangHatiView({
                     <button
                       type="button"
                       onClick={handleGuidedNext}
-                      className="h-[50px] px-6 rounded-full bg-gradient-blue-active text-white font-extrabold text-[13.5px] shadow-glow-blue inline-flex items-center gap-2 transition-transform active:scale-95 cursor-pointer"
+                      className="h-[50px] px-6 rounded-full text-white font-extrabold text-[13.5px] inline-flex items-center gap-2 transition-transform active:scale-95 cursor-pointer"
+                      style={{
+                        background: moodUi.buttonGradient,
+                        boxShadow: moodUi.buttonShadow,
+                      }}
                     >
                       <span>
                         {guidedIndex < guide.practices.length - 1 ? 'Selanjutnya' : 'Selesai'}
@@ -1402,15 +1530,13 @@ export default function RuangHatiView({
                   paddingBottom: 'calc(32px + env(safe-area-inset-bottom, 0px))',
                 }}
               >
-                {/* Calm Luminous Presence Emblem (Theme-Colored, Soft Breathing Halo) */}
+                {/* Calm Luminous Presence Emblem (Cloud-Harmonized Soft Breathing Halo) */}
                 <div
                   className="relative w-14 h-14 rounded-full flex items-center justify-center mb-6"
                   style={{
-                    background: isDarkMode
-                      ? 'rgba(255, 255, 255, 0.08)'
-                      : 'rgba(255, 255, 255, 0.84)',
-                    color: 'var(--text-accent)',
-                    boxShadow: `0 0 ${Math.round(28 + completion.atmosphere.coreGlow * 90)}px var(--primary-glow)`,
+                    background: moodUi.softSurfaceBg,
+                    color: moodUi.accentText,
+                    boxShadow: `0 0 ${Math.round(28 + completion.atmosphere.coreGlow * 90)}px ${moodUi.accentGlow}`,
                   }}
                   aria-hidden="true"
                 >
@@ -1452,19 +1578,15 @@ export default function RuangHatiView({
                 <div
                   className="w-full mt-6 rounded-[24px] p-5 text-left flex flex-col gap-4"
                   style={{
-                    background: isDarkMode
-                      ? 'rgba(255, 255, 255, 0.055)'
-                      : 'rgba(255, 255, 255, 0.76)',
-                    boxShadow: isDarkMode
-                      ? 'inset 0 1px 0 rgba(255, 255, 255, 0.07)'
-                      : '0 4px 20px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.92)',
+                    background: moodUi.softSurfaceBg,
+                    boxShadow: moodUi.softSurfaceShadow,
                   }}
                 >
                   {/* Closing Reflection */}
                   <div className="flex flex-col gap-1.5">
                     <span
                       className="text-[10px] font-extrabold uppercase tracking-[0.14em]"
-                      style={{ color: 'var(--text-accent)' }}
+                      style={{ color: moodUi.accentText }}
                     >
                       Refleksi Penutup
                     </span>
@@ -1487,8 +1609,8 @@ export default function RuangHatiView({
                     <span
                       className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5"
                       style={{
-                        background: 'var(--primary-soft)',
-                        color: 'var(--text-accent)',
+                        background: moodUi.softBadgeBg,
+                        color: moodUi.accentText,
                       }}
                       aria-hidden="true"
                     >
@@ -1524,7 +1646,11 @@ export default function RuangHatiView({
                   <button
                     type="button"
                     onClick={handleRepeatGuide}
-                    className="w-full sm:w-auto px-6 h-[48px] rounded-full bg-gradient-blue-active text-white font-extrabold text-[13.5px] shadow-glow-blue inline-flex items-center justify-center gap-2 transition-transform active:scale-95 cursor-pointer"
+                    className="w-full sm:w-auto px-6 h-[48px] rounded-full text-white font-extrabold text-[13.5px] inline-flex items-center justify-center gap-2 transition-transform active:scale-95 cursor-pointer"
+                    style={{
+                      background: moodUi.buttonGradient,
+                      boxShadow: moodUi.buttonShadow,
+                    }}
                   >
                     <RotateCcw className="w-4 h-4" strokeWidth={2.3} />
                     <span>Ulangi panduan</span>
@@ -1535,9 +1661,8 @@ export default function RuangHatiView({
                     onClick={handleRestartQuestions}
                     className="w-full sm:w-auto px-6 h-[48px] rounded-full font-bold text-[13.5px] inline-flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
                     style={{
-                      background: isDarkMode
-                        ? 'rgba(255, 255, 255, 0.08)'
-                        : 'rgba(255, 255, 255, 0.82)',
+                      background: moodUi.softSurfaceBg,
+                      boxShadow: moodUi.softSurfaceShadow,
                       color: 'var(--text-primary)',
                     }}
                   >
@@ -1557,12 +1682,13 @@ export default function RuangHatiView({
             </div>
           </div>
         )}
-        {/* Persistent Internal 3-Shape Portal Tunnel (sits at z-30 right between z-10 outgoing screen and z-40 live incoming portal) */}
+        {/* Persistent Internal 3-Shape Portal Tunnel (Cloud-Harmonized, sits at z-30 between outgoing & incoming portal) */}
         <RuangHatiLiquidTransition
           active={liquidTransitionActive}
           runId={liquidTransitionRunId}
           themeColor={themeColor}
           isDarkMode={isDarkMode}
+          mood={activeMood}
           positionClass="absolute inset-0 z-30"
           portalTargetRef={internalPortalRef}
           onExpansionClimax={handleLiquidExpansionClimax}

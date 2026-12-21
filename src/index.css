@@ -2033,6 +2033,25 @@ button, select, a, div {
   animation-duration: 3.1s;
 }
 
+@keyframes rhBreathIntroRipple {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.88);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.56;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1.42);
+    opacity: 0;
+  }
+}
+
+.rh-breath-intro-ripple {
+  animation: rhBreathIntroRipple 4.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rh-aurora-viewport,
   .rh-aurora-cloud,
@@ -2041,6 +2060,7 @@ button, select, a, div {
   .rh-cloud-puff-left,
   .rh-cloud-puff-right,
   .rh-cloud-puff-top,
+  .rh-breath-intro-ripple,
   .rh-stage-ready .rh-word-enter,
   .rh-stage-ready .rh-subtitle-enter,
   .rh-stage-ready .rh-chip-slot,
