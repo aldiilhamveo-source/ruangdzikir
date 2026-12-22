@@ -963,7 +963,7 @@ export default function RuangHatiView({
             <div className="relative z-20 flex-1 flex flex-col min-h-0 w-full">
               <div
                 className="flex-1 overflow-y-auto scrollbar-none px-6 sm:px-8 pt-4 w-full max-w-2xl mx-auto"
-                style={{ paddingBottom: 'calc(112px + env(safe-area-inset-bottom, 0px))' }}
+                style={{ paddingBottom: 'calc(140px + env(safe-area-inset-bottom, 0px))' }}
               >
                 {/* Personalized Editorial Header */}
                 <div className="text-left mb-6">
@@ -1110,11 +1110,27 @@ export default function RuangHatiView({
                 </div>
               </div>
 
-              {/* Floating Primary Action CTA (Soft Cloud-Harmonized) */}
+              {/* Frosted Glass Bottom Mist Scrim (keeps scrolled cards softly diffused behind CTA) */}
               <div
-                className="absolute inset-x-0 bottom-0 z-20 px-6 flex justify-center pointer-events-none"
+                aria-hidden="true"
+                className="absolute inset-x-0 bottom-0 z-10 pointer-events-none"
                 style={{
-                  paddingBottom: 'calc(18px + env(safe-area-inset-bottom, 0px))',
+                  height: 'calc(108px + env(safe-area-inset-bottom, 0px))',
+                  background: isDarkMode
+                    ? 'linear-gradient(to top, rgba(12, 16, 15, 0.78) 0%, rgba(12, 16, 15, 0.42) 52%, transparent 100%)'
+                    : 'linear-gradient(to top, rgba(250, 252, 255, 0.80) 0%, rgba(250, 252, 255, 0.42) 52%, transparent 100%)',
+                  backdropFilter: 'blur(18px) saturate(150%)',
+                  WebkitBackdropFilter: 'blur(18px) saturate(150%)',
+                  maskImage: 'linear-gradient(to top, black 0%, black 50%, transparent 100%)',
+                  WebkitMaskImage: 'linear-gradient(to top, black 0%, black 50%, transparent 100%)',
+                }}
+              />
+
+              {/* Floating Frosted Primary Action CTA */}
+              <div
+                className="absolute inset-x-0 z-20 px-6 flex justify-center pointer-events-none"
+                style={{
+                  bottom: 'max(16px, env(safe-area-inset-bottom, 0px))',
                 }}
               >
                 <button
@@ -1125,6 +1141,8 @@ export default function RuangHatiView({
                     background: moodUi.buttonGradient,
                     color: moodUi.buttonTextColor,
                     boxShadow: moodUi.buttonShadow,
+                    backdropFilter: 'blur(20px) saturate(160%)',
+                    WebkitBackdropFilter: 'blur(20px) saturate(160%)',
                   }}
                 >
                   <span>{guidedIndex > 0 ? 'Lanjutkan panduan' : 'Mulai panduan'}</span>
@@ -1194,7 +1212,7 @@ export default function RuangHatiView({
               {/* Single Focused Activity Card */}
               <div
                 className="flex-1 overflow-y-auto scrollbar-none px-6 sm:px-8 pt-4 w-full max-w-2xl mx-auto"
-                style={{ paddingBottom: 'calc(112px + env(safe-area-inset-bottom, 0px))' }}
+                style={{ paddingBottom: 'calc(140px + env(safe-area-inset-bottom, 0px))' }}
               >
                 <AnimatePresence initial={false} mode="wait">
                   {isPaused ? (
@@ -1435,51 +1453,75 @@ export default function RuangHatiView({
                 </AnimatePresence>
               </div>
 
-              {/* Bottom Previous & Next Navigation Controls (Soft Cloud-Harmonized) */}
+              {/* Bottom Frosted Glass Mist & Navigation Controls */}
               {!isPaused && (
-                <div
-                  className="absolute inset-x-0 bottom-0 z-20 px-6 flex justify-center pointer-events-none"
-                  style={{
-                    paddingBottom: 'calc(18px + env(safe-area-inset-bottom, 0px))',
-                  }}
-                >
-                  <div className="w-full max-w-2xl flex items-center justify-between gap-3 pointer-events-auto">
-                    <button
-                      type="button"
-                      onClick={handleGuidedPrev}
-                      disabled={guidedIndex === 0}
-                      className="h-[50px] px-5 rounded-full font-bold text-[13px] inline-flex items-center gap-1.5 transition-transform active:scale-95 cursor-pointer disabled:opacity-35 disabled:pointer-events-none"
-                      style={{
-                        background: moodUi.softSurfaceBg,
-                        boxShadow: moodUi.softSurfaceShadow,
-                        color: 'var(--text-primary)',
-                      }}
-                    >
-                      <ChevronLeft className="w-4 h-4" strokeWidth={2.4} />
-                      <span>Sebelumnya</span>
-                    </button>
+                <>
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-x-0 bottom-0 z-10 pointer-events-none"
+                    style={{
+                      height: 'calc(104px + env(safe-area-inset-bottom, 0px))',
+                      background: isDarkMode
+                        ? 'linear-gradient(to top, rgba(12, 16, 15, 0.80) 0%, rgba(12, 16, 15, 0.44) 52%, transparent 100%)'
+                        : 'linear-gradient(to top, rgba(250, 252, 255, 0.82) 0%, rgba(250, 252, 255, 0.44) 52%, transparent 100%)',
+                      backdropFilter: 'blur(18px) saturate(150%)',
+                      WebkitBackdropFilter: 'blur(18px) saturate(150%)',
+                      maskImage: 'linear-gradient(to top, black 0%, black 52%, transparent 100%)',
+                      WebkitMaskImage: 'linear-gradient(to top, black 0%, black 52%, transparent 100%)',
+                    }}
+                  />
+                  <div
+                    className="absolute inset-x-0 z-20 px-6 flex justify-center pointer-events-none"
+                    style={{
+                      bottom: 'max(16px, env(safe-area-inset-bottom, 0px))',
+                    }}
+                  >
+                    <div className="w-full max-w-2xl flex items-center justify-between gap-3 pointer-events-auto">
+                      <button
+                        type="button"
+                        onClick={handleGuidedPrev}
+                        disabled={guidedIndex === 0}
+                        className="h-[50px] px-5 rounded-full font-bold text-[13px] inline-flex items-center gap-1.5 transition-transform active:scale-95 cursor-pointer disabled:opacity-35 disabled:pointer-events-none"
+                        style={{
+                          background: isDarkMode
+                            ? 'rgba(24, 30, 28, 0.72)'
+                            : 'rgba(255, 255, 255, 0.78)',
+                          backdropFilter: 'blur(24px) saturate(170%)',
+                          WebkitBackdropFilter: 'blur(24px) saturate(170%)',
+                          boxShadow: isDarkMode
+                            ? '0 10px 26px -8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12)'
+                            : '0 8px 22px -6px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85)',
+                          color: 'var(--text-primary)',
+                        }}
+                      >
+                        <ChevronLeft className="w-4 h-4" strokeWidth={2.4} />
+                        <span>Sebelumnya</span>
+                      </button>
 
-                    <button
-                      type="button"
-                      onClick={handleGuidedNext}
-                      className="h-[50px] px-6 rounded-full font-extrabold text-[13.5px] inline-flex items-center gap-2 transition-transform active:scale-95 cursor-pointer"
-                      style={{
-                        background: moodUi.buttonGradient,
-                        color: moodUi.buttonTextColor,
-                        boxShadow: moodUi.buttonShadow,
-                      }}
-                    >
-                      <span>
-                        {guidedIndex < guide.practices.length - 1 ? 'Selanjutnya' : 'Selesai'}
-                      </span>
-                      {guidedIndex < guide.practices.length - 1 ? (
-                        <ArrowRight className="w-4 h-4" strokeWidth={2.5} />
-                      ) : (
-                        <Check className="w-4 h-4" strokeWidth={2.6} />
-                      )}
-                    </button>
+                      <button
+                        type="button"
+                        onClick={handleGuidedNext}
+                        className="h-[50px] px-6 rounded-full font-extrabold text-[13.5px] inline-flex items-center gap-2 transition-transform active:scale-95 cursor-pointer"
+                        style={{
+                          background: moodUi.buttonGradient,
+                          color: moodUi.buttonTextColor,
+                          boxShadow: moodUi.buttonShadow,
+                          backdropFilter: 'blur(20px) saturate(160%)',
+                          WebkitBackdropFilter: 'blur(20px) saturate(160%)',
+                        }}
+                      >
+                        <span>
+                          {guidedIndex < guide.practices.length - 1 ? 'Selanjutnya' : 'Selesai'}
+                        </span>
+                        {guidedIndex < guide.practices.length - 1 ? (
+                          <ArrowRight className="w-4 h-4" strokeWidth={2.5} />
+                        ) : (
+                          <Check className="w-4 h-4" strokeWidth={2.6} />
+                        )}
+                      </button>
+                    </div>
                   </div>
-                </div>
+                </>
               )}
             </div>
           </motion.div>

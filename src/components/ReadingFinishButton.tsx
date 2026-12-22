@@ -22,7 +22,7 @@ export default function ReadingFinishButton({
   if (!mounted) return null;
 
   return createPortal(
-    <div className="reading-finish-wrapper enter pb-safe">
+    <div className="reading-finish-wrapper enter">
       <button
         type="button"
         onClick={onClick}

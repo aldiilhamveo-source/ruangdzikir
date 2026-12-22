@@ -1111,7 +1111,7 @@ export default function HomeView({
       initial="hidden"
       animate="show"
       className="flex flex-col relative overflow-x-clip"
-      style={{ paddingBottom: 'calc(96px + env(safe-area-inset-bottom, 0px))' }}
+      style={{ paddingBottom: 'calc(120px + env(safe-area-inset-bottom, 0px))' }}
     >
       {/* 1. Atmospheric Sky & Mosque Silhouette Horizon */}
       <SkyAtmosphere themeColor={themeColor} timeOfDay={period} />

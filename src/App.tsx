@@ -275,8 +275,9 @@ export default function App() {
   useEffect(() => {
     setIsBottomNavCompact(false);
     scrollTopRef.current = 0;
-    if (typeof window !== 'undefined') {
-      window.scrollTo(0, 0);
+    const rootEl = document.getElementById('root');
+    if (rootEl) {
+      rootEl.scrollTop = 0;
     }
   }, [activeTab]);
 
@@ -305,14 +306,16 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const onWindowScroll = () => {
-      const currentScrollTop = window.scrollY || document.documentElement.scrollTop || 0;
-      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-      updateCompactNavFromScroll(currentScrollTop, maxScroll);
+    const rootEl = document.getElementById('root');
+    if (!rootEl) return;
+    const onRootScroll = () => {
+      updateCompactNavFromScroll(
+        rootEl.scrollTop,
+        Math.max(0, rootEl.scrollHeight - rootEl.clientHeight)
+      );
     };
-    window.addEventListener('scroll', onWindowScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onWindowScroll);
+    rootEl.addEventListener('scroll', onRootScroll, { passive: true });
+    return () => rootEl.removeEventListener('scroll', onRootScroll);
   }, []);
 
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {

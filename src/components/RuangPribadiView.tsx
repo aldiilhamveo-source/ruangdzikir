@@ -151,7 +151,7 @@ export const RuangPribadiView: React.FC<RuangPribadiViewProps> = ({ onOpenEditor
   return (
     <div
       className="w-full max-w-4xl mx-auto px-5 md:px-8 pt-7"
-      style={{ paddingBottom: 'calc(96px + env(safe-area-inset-bottom, 0px))' }}
+      style={{ paddingBottom: 'calc(120px + env(safe-area-inset-bottom, 0px))' }}
     >
       {/* Header */}
       <div className="flex items-center justify-between mb-5 gap-3">

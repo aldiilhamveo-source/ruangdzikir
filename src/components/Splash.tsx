@@ -206,8 +206,11 @@ export default function Splash({ onComplete }: SplashProps) {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.7, duration: 0.5 }}
-        className="absolute bottom-8 z-10 flex flex-col items-center select-none text-center gap-1 bg-transparent"
-        style={{ backgroundColor: 'transparent' }}
+        className="absolute z-10 flex flex-col items-center select-none text-center gap-1 bg-transparent"
+        style={{
+          bottom: 'max(24px, env(safe-area-inset-bottom, 0px))',
+          backgroundColor: 'transparent',
+        }}
       >
         <span
           className="text-[11px] font-extrabold tracking-[0.25em] font-sans bg-transparent"

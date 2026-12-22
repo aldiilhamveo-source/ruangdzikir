@@ -14,6 +14,29 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.160',
+    date: '21 Desember 2026',
+    title: 'Ruang Hati: Tombol Bawah Frosted Glass & Ruang Scroll Lebih Lega',
+    category: 'Pembaruan',
+    changes: [
+      'Menambahkan lapisan kabut frosted glass halus (blur 18px dengan mask gradasi lembut) di belakang tombol bawah "Mulai panduan" serta tombol navigasi "Sebelumnya" / "Selanjutnya" pada Ruang Hati agar teks yang digulir tidak lagi bertabrakan secara kasar',
+      'Meningkatkan efek frosted glass (blur 24px, saturasi 170%, dan opasitas seimbang tanpa garis tepi putih mencolok) pada tombol "Sebelumnya", "Selanjutnya", "Selesai", dan "Mulai panduan" agar tetap jelas terbaca di mode Terang maupun Gelap',
+      'Menambah jarak scroll bawah menjadi calc(140px + env(safe-area-inset-bottom, 0px)) agar penghitung bacaan dan sumber rujukan dapat digulir tuntas ke atas tombol'
+    ]
+  },
+  {
+    version: '3.159',
+    date: '21 Desember 2026',
+    title: 'Perbaikan Full Screen Edge-to-Edge iOS PWA (Tanpa Strip Kosong Bawah)',
+    category: 'Perbaikan',
+    changes: [
+      'Menghapus seluruh penguncian 100vh, 100dvh, dan -webkit-fill-available pada html, body, #root (termasuk min-h-[100dvh] dan max-w-md di index.html), lalu mengunci kanvas dengan html { position: fixed; inset: 0; overflow: hidden } dan #root { position: fixed; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch } agar Splash Screen, Ruang Hati, Detail Dzikir, dan Beranda benar-benar tembus 100% sampai tepi bawah fisik layar',
+      'Memperbarui listener scroll dan reset posisi scroll pergantian tab di App.tsx ke elemen #root sehingga animasi morphing floating bottom navbar tetap berjalan halus',
+      'Menempelkan tombol bawah "SELESAI DIBACA" (menghapus duplikasi pb-safe), "Mulai panduan", navigasi panduan, serta footer Splash ke bottom: max(16px, env(safe-area-inset-bottom, 0px)) tanpa ruang kosong berlebih',
+      'Meningkatkan padding-bottom area scroll konten (Ruang Hati, Beranda, Dzikir, Profil, Ruang Pribadi) menjadi minimal calc(120px + env(safe-area-inset-bottom, 0px)) agar kartu terbawah tidak pernah tertimpa tombol melayang'
+    ]
+  },
+  {
     version: '3.158',
     date: '21 Desember 2026',
     title: 'Audio Ducking Menu Breathe & Hard Teardown/Rebuild AudioContext iOS PWA',
