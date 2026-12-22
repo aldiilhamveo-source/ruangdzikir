@@ -14,6 +14,15 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.164',
+    date: '22 Desember 2026',
+    title: 'Gradasi Transparan Halus Pangkal Tangan Karakter Breathe',
+    category: 'Pembaruan',
+    changes: [
+      'Menambahkan mask gradasi transparan lembut di pangkal kedua tangan karakter Breathe (tahap pembuka dan sesi atur napas aktif) sehingga transisi lengan yang menempel pada tubuh awan menyatu secara halus tanpa potongan garis tajam'
+    ]
+  },
+  {
     version: '3.163',
     date: '22 Desember 2026',
     title: 'Karakter Awan Breathe dengan Tangan, Efek Hembusan Halus & Lambaian Sapaan',

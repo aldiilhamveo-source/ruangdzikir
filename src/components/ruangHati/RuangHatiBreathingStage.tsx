@@ -597,6 +597,8 @@ export const RuangHatiBreathingIntroStage: React.FC<RuangHatiBreathingIntroStage
   const prefersReducedMotion = useReducedMotion();
   const introOrbGradId = useId();
   const introOrbHighlightId = useId();
+  const introHandFadeGradId = useId();
+  const introHandFadeMaskId = useId();
   const sky = useBreathingSkyTheme(mood, isDarkMode);
   const uiTokens = useMemo(() => getMoodUiTokens(mood, isDarkMode), [mood, isDarkMode]);
 
@@ -650,6 +652,30 @@ export const RuangHatiBreathingIntroStage: React.FC<RuangHatiBreathingIntroStage
                   <stop offset="0%" stopColor={sky.orbHighlightColor} stopOpacity="1" />
                   <stop offset="100%" stopColor={sky.orbHighlightColor} stopOpacity="0" />
                 </radialGradient>
+                <linearGradient
+                  id={introHandFadeGradId}
+                  gradientUnits="userSpaceOnUse"
+                  x1="-10"
+                  y1="0"
+                  x2="32"
+                  y2="20"
+                >
+                  <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
+                  <stop offset="18%" stopColor="#FFFFFF" stopOpacity="0.08" />
+                  <stop offset="48%" stopColor="#FFFFFF" stopOpacity="0.62" />
+                  <stop offset="78%" stopColor="#FFFFFF" stopOpacity="0.94" />
+                  <stop offset="100%" stopColor="#FFFFFF" stopOpacity="1" />
+                </linearGradient>
+                <mask
+                  id={introHandFadeMaskId}
+                  maskUnits="userSpaceOnUse"
+                  x="-26"
+                  y="-30"
+                  width="110"
+                  height="100"
+                >
+                  <rect x="-26" y="-30" width="110" height="100" fill={`url(#${introHandFadeGradId})`} />
+                </mask>
               </defs>
 
               <circle
@@ -713,9 +739,34 @@ export const RuangHatiBreathingIntroStage: React.FC<RuangHatiBreathingIntroStage
                   />
                 </g>
 
-                {/* Left cartoon arm & open hand */}
+                {/* Left cartoon arm & open hand with smooth transparent shoulder fade */}
                 <g transform="translate(-74, 16) rotate(-4)">
                   <g transform="scale(-1, 1)">
+                    <g mask={`url(#${introHandFadeMaskId})`}>
+                      <path d={RIGHT_ARM_FILL_PATH} fill={sky.handFill} />
+                      <path
+                        d={RIGHT_ARM_STROKE_PATH}
+                        fill="none"
+                        stroke={sky.handHaloStroke}
+                        strokeWidth="7.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d={RIGHT_ARM_STROKE_PATH}
+                        fill="none"
+                        stroke={sky.handStroke}
+                        strokeWidth="4.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </g>
+                  </g>
+                </g>
+
+                {/* Right cartoon arm & open hand with smooth transparent shoulder fade */}
+                <g transform="translate(74, 16) rotate(4)">
+                  <g mask={`url(#${introHandFadeMaskId})`}>
                     <path d={RIGHT_ARM_FILL_PATH} fill={sky.handFill} />
                     <path
                       d={RIGHT_ARM_STROKE_PATH}
@@ -734,27 +785,6 @@ export const RuangHatiBreathingIntroStage: React.FC<RuangHatiBreathingIntroStage
                       strokeLinejoin="round"
                     />
                   </g>
-                </g>
-
-                {/* Right cartoon arm & open hand */}
-                <g transform="translate(74, 16) rotate(4)">
-                  <path d={RIGHT_ARM_FILL_PATH} fill={sky.handFill} />
-                  <path
-                    d={RIGHT_ARM_STROKE_PATH}
-                    fill="none"
-                    stroke={sky.handHaloStroke}
-                    strokeWidth="7.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d={RIGHT_ARM_STROKE_PATH}
-                    fill="none"
-                    stroke={sky.handStroke}
-                    strokeWidth="4.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
                 </g>
 
                 {/* Image-2 signature tall vertical pill eyes + gentle smile mouth */}
@@ -857,6 +887,8 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
   const prefersReducedMotion = useReducedMotion();
   const activeOrbGradId = useId();
   const activeOrbHighlightId = useId();
+  const activeHandFadeGradId = useId();
+  const activeHandFadeMaskId = useId();
 
   const [breathPhase, setBreathPhase] = useState<BreathPhase>('countdown');
   const [countdownNum, setCountdownNum] = useState<number>(3);
@@ -1566,6 +1598,30 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
                   <stop offset="0%" stopColor={sky.orbHighlightColor} stopOpacity="1" />
                   <stop offset="100%" stopColor={sky.orbHighlightColor} stopOpacity="0" />
                 </radialGradient>
+                <linearGradient
+                  id={activeHandFadeGradId}
+                  gradientUnits="userSpaceOnUse"
+                  x1="-10"
+                  y1="0"
+                  x2="32"
+                  y2="20"
+                >
+                  <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
+                  <stop offset="18%" stopColor="#FFFFFF" stopOpacity="0.08" />
+                  <stop offset="48%" stopColor="#FFFFFF" stopOpacity="0.62" />
+                  <stop offset="78%" stopColor="#FFFFFF" stopOpacity="0.94" />
+                  <stop offset="100%" stopColor="#FFFFFF" stopOpacity="1" />
+                </linearGradient>
+                <mask
+                  id={activeHandFadeMaskId}
+                  maskUnits="userSpaceOnUse"
+                  x="-26"
+                  y="-30"
+                  width="110"
+                  height="100"
+                >
+                  <rect x="-26" y="-30" width="110" height="100" fill={`url(#${activeHandFadeGradId})`} />
+                </mask>
               </defs>
 
               <circle
@@ -1634,10 +1690,37 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
                   />
                 </g>
 
-                {/* Left cartoon arm & 4-fingered open hand (shoulder pivot at -74, 16) */}
+                {/* Left cartoon arm & 4-fingered open hand with smooth transparent shoulder fade */}
                 <g transform="translate(-74, 16)">
                   <g ref={leftArmRef} transform="rotate(-4)">
                     <g transform="scale(-1, 1)">
+                      <g mask={`url(#${activeHandFadeMaskId})`}>
+                        <path d={RIGHT_ARM_FILL_PATH} fill={sky.handFill} />
+                        <path
+                          d={RIGHT_ARM_STROKE_PATH}
+                          fill="none"
+                          stroke={sky.handHaloStroke}
+                          strokeWidth="7.4"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        <path
+                          d={RIGHT_ARM_STROKE_PATH}
+                          fill="none"
+                          stroke={sky.handStroke}
+                          strokeWidth="4.2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </g>
+                    </g>
+                  </g>
+                </g>
+
+                {/* Right cartoon arm & 4-fingered open hand with smooth transparent shoulder fade + waving greeting accents */}
+                <g transform="translate(74, 16)">
+                  <g ref={rightArmRef} transform="rotate(4)">
+                    <g mask={`url(#${activeHandFadeMaskId})`}>
                       <path d={RIGHT_ARM_FILL_PATH} fill={sky.handFill} />
                       <path
                         d={RIGHT_ARM_STROKE_PATH}
@@ -1656,29 +1739,6 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
                         strokeLinejoin="round"
                       />
                     </g>
-                  </g>
-                </g>
-
-                {/* Right cartoon arm & 4-fingered open hand + waving greeting accents (shoulder pivot at +74, 16) */}
-                <g transform="translate(74, 16)">
-                  <g ref={rightArmRef} transform="rotate(4)">
-                    <path d={RIGHT_ARM_FILL_PATH} fill={sky.handFill} />
-                    <path
-                      d={RIGHT_ARM_STROKE_PATH}
-                      fill="none"
-                      stroke={sky.handHaloStroke}
-                      strokeWidth="7.4"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d={RIGHT_ARM_STROKE_PATH}
-                      fill="none"
-                      stroke={sky.handStroke}
-                      strokeWidth="4.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
                     {/* Delicate curved wave lines beside the hand during "Sudah siap?" greeting */}
                     <g
                       ref={waveLinesRef}
