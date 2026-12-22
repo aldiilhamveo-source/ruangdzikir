@@ -7,6 +7,7 @@ import {
   saveDailyReminderData 
 } from '../utils/dailyReminder';
 import { triggerFeedback } from '../utils/feedback';
+import { usePerformanceConfig } from '../performance';
 
 interface DailyDzikirReminderModalProps {
   isOpen: boolean;
@@ -21,6 +22,9 @@ export const DailyDzikirReminderModal: React.FC<DailyDzikirReminderModalProps> =
   onSnooze,
   themeColor = 'blue'
 }) => {
+  const perfConfig = usePerformanceConfig();
+  const isInstant = perfConfig.modalTransitionMode === 'instant';
+  const isLightweight = perfConfig.modalTransitionMode === 'lightweight';
   const [data, setData] = useState<DailyReminderData>(() => getDailyReminderData());
   const [isCompletedJustNow, setIsCompletedJustNow] = useState(false);
   const isIncrementingRef = useRef(false);
@@ -112,22 +116,36 @@ export const DailyDzikirReminderModal: React.FC<DailyDzikirReminderModalProps> =
           className="fixed inset-0 z-[110] flex items-center justify-center p-4"
           style={{ pointerEvents: 'auto' }}
         >
-          {/* Backdrop with Flat Linear Fade */}
+          {/* Backdrop with adaptive blur and transition */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.15, ease: 'linear' }}
+            transition={{ duration: isInstant ? 0.08 : 0.15, ease: 'linear' }}
             onClick={handleClose}
-            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
+            className={`absolute inset-0 bg-slate-900/40 ${
+              perfConfig.enableGlassEffects ? 'backdrop-blur-xs' : ''
+            }`}
           />
 
-          {/* Modal Card with Flat Linear Motion */}
+          {/* Modal Card with adaptive motion */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 6 }}
+            initial={
+              isInstant
+                ? { opacity: 0 }
+                : isLightweight
+                ? { opacity: 0, scale: 0.97 }
+                : { opacity: 0, scale: 0.95, y: 6 }
+            }
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 6 }}
-            transition={{ duration: 0.18, ease: 'linear' }}
+            exit={
+              isInstant
+                ? { opacity: 0 }
+                : isLightweight
+                ? { opacity: 0, scale: 0.97 }
+                : { opacity: 0, scale: 0.95, y: 6 }
+            }
+            transition={{ duration: isInstant ? 0.08 : isLightweight ? 0.14 : 0.18, ease: 'linear' }}
             className="relative w-full max-w-[360px] glass-panel rounded-[30px] p-6 overflow-hidden flex flex-col items-center text-center z-10"
           >
             {/* Top Close Button (X) */}

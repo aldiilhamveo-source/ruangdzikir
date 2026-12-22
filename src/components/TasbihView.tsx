@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ChevronLeft, RotateCcw, Check, Infinity as InfinityIcon, SlidersHorizontal, X } from 'lucide-react';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { triggerFeedback, unlockAudio } from '../utils/feedback';
-import { isAndroid } from '../utils/platform';
+import { usePerformanceConfig, useDemandingMonitor } from '../performance';
 import { TasbihZenRipple, RippleEvent } from './TasbihZenRipple';
 
 interface DhikrStage {
@@ -49,6 +49,7 @@ export default function TasbihView({
 }: {
   navigateTo?: (tab: string, hajatCat?: string | null) => void;
 }) {
+  const perfConfig = usePerformanceConfig();
   const [themeColor] = useLocalStorage<'blue' | 'pink'>('themeColor', 'blue');
   const [themeMode] = useLocalStorage<'light' | 'dark' | 'auto'>('ruangDzikir_themeMode', 'auto');
   const [tasbihMode, setTasbihMode] = useLocalStorage<'terpandu' | 'bebas'>(
@@ -141,14 +142,20 @@ export default function TasbihView({
   const isComplete = isFreeMode ? isFreeComplete : isGuidedComplete;
   const activeCountForReset = isFreeMode ? safeFreeCount : guidedTotalCount;
 
+  useDemandingMonitor(
+    ripples.length > 0 && !perfConfig.useLightweightEffects,
+    'tasbih-ripples'
+  );
+
   const spawnRipple = useCallback((isMilestone: boolean) => {
+    if (perfConfig.maxConcurrentRipples <= 0) return;
     const rippleId = nextRippleIdRef.current++;
-    const maxKeptPrev = isAndroid ? -1 : -5;
+    const keepPrev = Math.max(0, perfConfig.maxConcurrentRipples - 1);
     setRipples((prev) => [
-      ...prev.slice(maxKeptPrev),
+      ...(keepPrev > 0 ? prev.slice(-keepPrev) : []),
       { id: rippleId, createdAt: Date.now(), isMilestone },
     ]);
-    const cleanupMs = isAndroid
+    const cleanupMs = perfConfig.useLightweightEffects
       ? (isMilestone ? 1350 : 1100)
       : (isMilestone ? 2750 : 2250);
     const timerId = window.setTimeout(() => {
@@ -156,7 +163,7 @@ export default function TasbihView({
       setRipples((prev) => prev.filter((r) => r.id !== rippleId));
     }, cleanupMs);
     rippleTimersRef.current.set(rippleId, timerId);
-  }, []);
+  }, [perfConfig.maxConcurrentRipples, perfConfig.useLightweightEffects]);
 
   const clearRipples = useCallback(() => {
     rippleTimersRef.current.forEach((timerId) => window.clearTimeout(timerId));

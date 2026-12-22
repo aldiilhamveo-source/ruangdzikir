@@ -2,6 +2,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Heart, X } from 'lucide-react';
 import { triggerFeedback } from '../utils/feedback';
+import { usePerformanceConfig } from '../performance';
 
 interface RuangHatiPromoModalProps {
   isOpen: boolean;
@@ -14,6 +15,10 @@ export const RuangHatiPromoModal: React.FC<RuangHatiPromoModalProps> = ({
   onTry,
   onDismiss,
 }) => {
+  const perfConfig = usePerformanceConfig();
+  const isInstant = perfConfig.modalTransitionMode === 'instant';
+  const isLightweight = perfConfig.modalTransitionMode === 'lightweight';
+
   const handleTry = () => {
     triggerFeedback('tap');
     onTry();
@@ -34,30 +39,49 @@ export const RuangHatiPromoModal: React.FC<RuangHatiPromoModalProps> = ({
           aria-modal="true"
           aria-labelledby="ruang-hati-promo-title"
         >
-          {/* Soft blurred backdrop */}
+          {/* Soft backdrop (blur enabled on high/medium, crisp dim overlay on low/minimal) */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18, ease: 'linear' }}
+            transition={{ duration: isInstant ? 0.08 : 0.18, ease: 'linear' }}
             onClick={handleDismiss}
-            className="absolute inset-0 bg-slate-900/45 backdrop-blur-xs"
+            className={`absolute inset-0 bg-slate-900/45 ${
+              perfConfig.enableGlassEffects ? 'backdrop-blur-xs' : ''
+            }`}
           />
 
           {/* Glassmorphism welcome card */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.94, y: 10 }}
+            initial={
+              isInstant
+                ? { opacity: 0 }
+                : isLightweight
+                ? { opacity: 0, scale: 0.97 }
+                : { opacity: 0, scale: 0.94, y: 10 }
+            }
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 6 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            exit={
+              isInstant
+                ? { opacity: 0 }
+                : isLightweight
+                ? { opacity: 0, scale: 0.97 }
+                : { opacity: 0, scale: 0.95, y: 6 }
+            }
+            transition={{
+              duration: isInstant ? 0.08 : isLightweight ? 0.15 : 0.22,
+              ease: isInstant || isLightweight ? 'linear' : [0.22, 1, 0.36, 1],
+            }}
             className="relative w-full max-w-[348px] glass-panel rounded-[30px] p-6 pt-7 overflow-hidden flex flex-col items-center text-center z-10"
           >
-            {/* Subtle ambient glow behind icon */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-48 h-48 rounded-full opacity-35 blur-3xl"
-              style={{ background: 'var(--primary)' }}
-            />
+            {/* Subtle ambient glow behind icon (high/medium only) */}
+            {perfConfig.enableGlassEffects && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-48 h-48 rounded-full opacity-35 blur-3xl"
+                style={{ background: 'var(--primary)' }}
+              />
+            )}
 
             {/* Close button */}
             <button

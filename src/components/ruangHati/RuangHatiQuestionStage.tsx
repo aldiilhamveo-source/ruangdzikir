@@ -4,6 +4,7 @@ import { ChevronLeft } from 'lucide-react';
 import { RuangHatiAnswers, RuangHatiQuestion } from '../../data/ruangHatiData';
 import { EmotionId } from '../../data/ruangHatiContextEngine';
 import { getMoodUiTokens } from './RuangHatiMoodBlob';
+import { usePerformanceConfig } from '../../performance';
 
 const EXIT_EASE: [number, number, number, number] = [0.4, 0, 0.2, 1];
 
@@ -52,12 +53,15 @@ export const RuangHatiQuestionStage: React.FC<RuangHatiQuestionStageProps> = ({
   onPreviousQuestion,
   onResumeSavedGuide,
 }) => {
-  const prefersReducedMotion = useReducedMotion();
+  const osReducedMotion = useReducedMotion();
+  const perfConfig = usePerformanceConfig();
+  const prefersReducedMotion = Boolean(osReducedMotion || perfConfig.reducedMotion || perfConfig.tier === 'minimal');
+  const effectiveInstantReveal = Boolean(instantReveal || !perfConfig.enableStaggeredEntrances);
   const uiTokens = getMoodUiTokens(mood, isDarkMode);
-  const [isStageReady, setIsStageReady] = useState<boolean>(() => instantReveal || !isInitialMount);
+  const [isStageReady, setIsStageReady] = useState<boolean>(() => effectiveInstantReveal || !isInitialMount);
 
   useEffect(() => {
-    if (isStageReady || instantReveal) return;
+    if (isStageReady || effectiveInstantReveal) return;
     let raf2 = 0;
     const raf1 = window.requestAnimationFrame(() => {
       raf2 = window.requestAnimationFrame(() => {
@@ -68,7 +72,7 @@ export const RuangHatiQuestionStage: React.FC<RuangHatiQuestionStageProps> = ({
       window.cancelAnimationFrame(raf1);
       if (raf2) window.cancelAnimationFrame(raf2);
     };
-  }, [isStageReady]);
+  }, [isStageReady, effectiveInstantReveal]);
 
   // Split headline into words for a natural, subtle top-to-bottom sequential line reveal
   // while preserving 100% native browser text wrapping and zero layout shift.
@@ -81,11 +85,18 @@ export const RuangHatiQuestionStage: React.FC<RuangHatiQuestionStageProps> = ({
     chipBaseDelayMs + Math.min(question.choices.length, 7) * chipStaggerMs + 90
   );
 
+  const pillBackdropFilter =
+    perfConfig.blurMode === 'full'
+      ? 'blur(20px) saturate(165%)'
+      : perfConfig.blurMode === 'reduced'
+      ? 'blur(10px) saturate(140%)'
+      : undefined;
+
   return (
     <motion.div
       initial={false}
       exit={
-        prefersReducedMotion
+        prefersReducedMotion || !perfConfig.enableStaggeredEntrances
           ? { opacity: 0, transition: { duration: 0.08 } }
           : {
               opacity: 0,
@@ -94,7 +105,7 @@ export const RuangHatiQuestionStage: React.FC<RuangHatiQuestionStageProps> = ({
             }
       }
       className={`flex-1 overflow-y-auto scrollbar-none px-6 sm:px-8 flex flex-col justify-start md:justify-center w-full max-w-2xl mx-auto ${
-        instantReveal ? 'rh-stage-instant' : isStageReady ? 'rh-stage-ready' : 'rh-stage-pending'
+        effectiveInstantReveal ? 'rh-stage-instant' : isStageReady ? 'rh-stage-ready' : 'rh-stage-pending'
       }`}
       style={{
         paddingTop: 'clamp(28px, 8vh, 84px)',
@@ -181,16 +192,23 @@ export const RuangHatiQuestionStage: React.FC<RuangHatiQuestionStageProps> = ({
                         border: uiTokens.glassSelectedBorder,
                         color: uiTokens.buttonTextColor,
                         boxShadow: uiTokens.glassSelectedShadow,
-                        backdropFilter: 'blur(20px) saturate(165%)',
-                        WebkitBackdropFilter: 'blur(20px) saturate(165%)',
+                        ...(pillBackdropFilter
+                          ? { backdropFilter: pillBackdropFilter, WebkitBackdropFilter: pillBackdropFilter }
+                          : {}),
                       }
                     : {
-                        background: uiTokens.glassPillBg,
+                        background:
+                          perfConfig.blurMode === 'none'
+                            ? isDarkMode
+                              ? 'rgba(24, 30, 38, 0.90)'
+                              : 'rgba(255, 255, 255, 0.90)'
+                            : uiTokens.glassPillBg,
                         border: uiTokens.glassPillBorder,
                         color: 'var(--text-primary)',
                         boxShadow: uiTokens.glassPillShadow,
-                        backdropFilter: 'blur(20px) saturate(165%)',
-                        WebkitBackdropFilter: 'blur(20px) saturate(165%)',
+                        ...(pillBackdropFilter
+                          ? { backdropFilter: pillBackdropFilter, WebkitBackdropFilter: pillBackdropFilter }
+                          : {}),
                       }
                 }
               >

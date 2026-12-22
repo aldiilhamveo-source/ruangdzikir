@@ -22,7 +22,7 @@ import { useLocalStorage } from '../hooks/useLocalStorage';
 import { normalizeFontSize } from '../hooks/useReadingPreferences';
 import { afterPrayerGuide } from '../data/afterPrayerData';
 import { triggerFeedback, unlockAudio } from '../utils/feedback';
-import { isAndroid } from '../utils/platform';
+import { usePerformanceConfig, useDemandingMonitor } from '../performance';
 import AppDetailHeader from './AppDetailHeader';
 import { GlassCard, GlassIconBadge } from './ui/GlassUI';
 import { TasbihBeadsIcon } from './ui/IslamicAtmosphereArtwork';
@@ -51,6 +51,8 @@ interface SetelahSholatGuideViewProps {
 }
 
 export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSholatGuideViewProps) {
+  const perfConfig = usePerformanceConfig();
+  const isLightweight = perfConfig.useLightweightEffects;
   const totalSteps = afterPrayerGuide.length;
 
   // Navigation internal mode: 'dashboard' | 'guide' | 'all-list' | 'completion'
@@ -122,8 +124,13 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
     return DOME_ARC_LENGTH * (1 - clamped);
   });
 
+  useDemandingMonitor(
+    screenRipples.length > 0 && !isLightweight,
+    'after-prayer-ripples'
+  );
+
   useEffect(() => {
-    if (isAndroid) {
+    if (isLightweight) {
       prevStepIdRef.current = activeStep.id;
       return;
     }
@@ -134,7 +141,7 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
     } else {
       targetArcProgress.set(counterProgressRatio);
     }
-  }, [activeStep.id, counterProgressRatio, targetArcProgress, smoothArcProgress]);
+  }, [activeStep.id, counterProgressRatio, targetArcProgress, smoothArcProgress, isLightweight]);
 
   const clearRipples = () => {
     rippleTimersRef.current.forEach((timerId) => window.clearTimeout(timerId));
@@ -232,46 +239,48 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
         triggerFeedback('tap');
       }
 
-      if (!isAndroid) {
+      if (!isLightweight && !perfConfig.reducedMotion) {
         domeControls.start({
           scale: [1, 0.972, 1],
           transition: { duration: 0.28, times: [0, 0.35, 1], ease: [0.22, 1, 0.36, 1] },
         });
       }
 
-      const originX =
-        typeof clientX === 'number' && clientX > 0
-          ? clientX
-          : typeof window !== 'undefined'
-          ? window.innerWidth / 2
-          : 180;
-      const originY =
-        typeof clientY === 'number' && clientY > 0
-          ? clientY
-          : typeof window !== 'undefined'
-          ? window.innerHeight - 64
-          : 560;
+      if (perfConfig.maxConcurrentRipples > 0) {
+        const originX =
+          typeof clientX === 'number' && clientX > 0
+            ? clientX
+            : typeof window !== 'undefined'
+            ? window.innerWidth / 2
+            : 180;
+        const originY =
+          typeof clientY === 'number' && clientY > 0
+            ? clientY
+            : typeof window !== 'undefined'
+            ? window.innerHeight - 64
+            : 560;
 
-      const rippleId = nextRippleIdRef.current++;
-      const maxKeptPrev = isAndroid ? -1 : -5;
-      setScreenRipples((prev) => [
-        ...prev.slice(maxKeptPrev),
-        { id: rippleId, x: originX, y: originY, isComplete },
-      ]);
+        const rippleId = nextRippleIdRef.current++;
+        const keepPrev = Math.max(0, perfConfig.maxConcurrentRipples - 1);
+        setScreenRipples((prev) => [
+          ...(keepPrev > 0 ? prev.slice(-keepPrev) : []),
+          { id: rippleId, x: originX, y: originY, isComplete },
+        ]);
 
-      const cleanupMs = isAndroid
-        ? isComplete
-          ? 1350
-          : 1100
-        : isComplete
-        ? 2750
-        : 2250;
+        const cleanupMs = isLightweight
+          ? isComplete
+            ? 1350
+            : 1100
+          : isComplete
+          ? 2750
+          : 2250;
 
-      const timerId = window.setTimeout(() => {
-        rippleTimersRef.current.delete(rippleId);
-        setScreenRipples((prev) => prev.filter((r) => r.id !== rippleId));
-      }, cleanupMs);
-      rippleTimersRef.current.set(rippleId, timerId);
+        const timerId = window.setTimeout(() => {
+          rippleTimersRef.current.delete(rippleId);
+          setScreenRipples((prev) => prev.filter((r) => r.id !== rippleId));
+        }, cleanupMs);
+        rippleTimersRef.current.set(rippleId, timerId);
+      }
     }
   };
 
@@ -821,8 +830,8 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
                             strokeLinecap="round"
                           />
 
-                          {/* Soft outer luminous glow stroke (iOS / desktop) */}
-                          {!isAndroid && !isCounterComplete && (
+                          {/* Soft outer luminous glow stroke (high / medium) */}
+                          {!isLightweight && !isCounterComplete && (
                             <motion.path
                               d="M 16 106 A 92 92 0 0 1 200 106"
                               fill="none"
@@ -835,7 +844,7 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
                           )}
 
                           {/* Crisp active luminous arc */}
-                          {isAndroid ? (
+                          {isLightweight ? (
                             <path
                               d="M 16 106 A 92 92 0 0 1 200 106"
                               fill="none"
@@ -844,7 +853,11 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
                               strokeLinecap="round"
                               strokeDasharray={DOME_ARC_LENGTH}
                               strokeDashoffset={staticArcOffset}
-                              style={{ transition: 'stroke-dashoffset 220ms ease-out' }}
+                              style={
+                                perfConfig.tier === 'minimal' || perfConfig.reducedMotion
+                                  ? undefined
+                                  : { transition: 'stroke-dashoffset 220ms ease-out' }
+                              }
                             />
                           ) : (
                             <motion.path
@@ -860,7 +873,7 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
                         </svg>
 
                         {/* Counter Value & Calm Target Sub-label */}
-                        {isAndroid ? (
+                        {isLightweight || perfConfig.reducedMotion ? (
                           <span
                             className="text-[40px] font-extrabold leading-none tabular-nums relative z-10 tracking-tight"
                             style={{ color: isCounterComplete ? '#FFFFFF' : 'var(--text-primary)' }}
@@ -943,8 +956,12 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
                   paddingBottom: 'calc(14px + env(safe-area-inset-bottom))',
                   background: 'var(--nav-bg)',
                   borderColor: 'var(--divider-color)',
-                  backdropFilter: 'blur(20px)',
-                  WebkitBackdropFilter: 'blur(20px)',
+                  ...(perfConfig.backdropBlurMdPx > 0
+                    ? {
+                        backdropFilter: `blur(${perfConfig.backdropBlurMdPx}px)`,
+                        WebkitBackdropFilter: `blur(${perfConfig.backdropBlurMdPx}px)`,
+                      }
+                    : {}),
                 }}
               >
                 <div className="w-full max-w-2xl mx-auto px-4 pt-3 flex items-center gap-2.5">
@@ -1100,10 +1117,21 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
 
             {/* Custom Prayer Continuation Prompt Overlay */}
             {showCustomDoaPrompt && customDoa && (
-              <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-6 z-[100] pointer-events-auto">
+              <div
+                className={`fixed inset-0 bg-slate-950/60 ${
+                  perfConfig.enableGlassEffects ? 'backdrop-blur-sm' : ''
+                } flex items-center justify-center p-6 z-[100] pointer-events-auto`}
+              >
                 <motion.div
-                  initial={{ scale: 0.94, opacity: 0 }}
+                  initial={
+                    perfConfig.modalTransitionMode === 'instant'
+                      ? { opacity: 0 }
+                      : { scale: 0.94, opacity: 0 }
+                  }
                   animate={{ scale: 1, opacity: 1 }}
+                  transition={{
+                    duration: perfConfig.modalTransitionMode === 'instant' ? 0.08 : 0.18,
+                  }}
                   className="glass-panel rounded-[28px] p-6 max-w-sm w-full text-center flex flex-col gap-4"
                 >
                   <GlassIconBadge size="lg" className="mx-auto !rounded-full">
@@ -1154,7 +1182,7 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
           aria-hidden="true"
           className="fixed inset-0 pointer-events-none overflow-hidden z-[25]"
         >
-          {isAndroid ? (
+          {isLightweight ? (
             screenRipples.map((r) => (
               <div
                 key={r.id}
@@ -1204,15 +1232,32 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
+            transition={{ duration: perfConfig.modalTransitionMode === 'instant' ? 0.08 : 0.16 }}
             onClick={() => setShowResetConfirm(false)}
-            className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-6 z-[110] pointer-events-auto select-none"
+            className={`fixed inset-0 bg-slate-950/60 ${
+              perfConfig.enableGlassEffects ? 'backdrop-blur-sm' : ''
+            } flex items-center justify-center p-6 z-[110] pointer-events-auto select-none`}
           >
             <motion.div
-              initial={{ scale: 0.94, opacity: 0, y: 8 }}
+              initial={
+                perfConfig.modalTransitionMode === 'instant'
+                  ? { opacity: 0 }
+                  : perfConfig.modalTransitionMode === 'lightweight'
+                  ? { opacity: 0, scale: 0.97 }
+                  : { scale: 0.94, opacity: 0, y: 8 }
+              }
               animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.94, opacity: 0, y: 8 }}
-              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              exit={
+                perfConfig.modalTransitionMode === 'instant'
+                  ? { opacity: 0 }
+                  : perfConfig.modalTransitionMode === 'lightweight'
+                  ? { opacity: 0, scale: 0.97 }
+                  : { scale: 0.94, opacity: 0, y: 8 }
+              }
+              transition={{
+                duration: perfConfig.modalTransitionMode === 'instant' ? 0.08 : 0.18,
+                ease: [0.16, 1, 0.3, 1],
+              }}
               onClick={(e) => e.stopPropagation()}
               className="glass-panel rounded-[28px] p-6 max-w-sm w-full text-center flex flex-col gap-4"
             >

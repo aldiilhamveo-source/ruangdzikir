@@ -8,7 +8,7 @@ import {
   useAnimation,
 } from 'motion/react';
 import { Check } from 'lucide-react';
-import { isAndroid } from '../utils/platform';
+import { usePerformanceConfig } from '../performance';
 
 export interface RippleEvent {
   id: number;
@@ -61,6 +61,11 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
   isFreeMode = false,
   completionLabel,
 }) => {
+  const perfConfig = usePerformanceConfig();
+  const isLightweight = perfConfig.useLightweightEffects;
+  const enableGlass = perfConfig.enableGlassEffects;
+  const animateHalo = perfConfig.enableDecorativeAnimations && !isLightweight;
+
   const isUnlimited = target === null || target <= 0;
   const safeCount = isUnlimited
     ? Math.max(0, currentCount)
@@ -100,9 +105,9 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
   const orbOpacity = useTransform(smoothProgress, [0, 0.015, 0.992, 1], [0, 1, 1, 0]);
 
   useEffect(() => {
-    if (isAndroid) return;
+    if (isLightweight) return;
     targetProgress.set(progress);
-  }, [progress, targetProgress]);
+  }, [progress, targetProgress, isLightweight]);
 
   // Keep center frosted glass disc mounted permanently (never remount backdrop-filter on tap).
   const discControls = useAnimation();
@@ -110,6 +115,7 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
   const lastHandledRippleRef = useRef(0);
 
   useEffect(() => {
+    if (perfConfig.reducedMotion || perfConfig.tier === 'minimal') return;
     if (latestRippleId > 0 && latestRippleId !== lastHandledRippleRef.current) {
       lastHandledRippleRef.current = latestRippleId;
       discControls.start({
@@ -117,7 +123,7 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
         transition: { duration: 0.28, times: [0, 0.35, 1], ease: [0.22, 1, 0.36, 1] },
       });
     }
-  }, [latestRippleId, discControls]);
+  }, [latestRippleId, discControls, perfConfig.reducedMotion, perfConfig.tier]);
 
   const gradId = isPink ? 'zen-ripple-grad-pink' : 'zen-ripple-grad-blue';
 
@@ -135,7 +141,7 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
             ambient: 'rgba(244, 101, 149, 0.18)',
             track: 'rgba(244, 101, 149, 0.16)',
             outerRing: 'rgba(244, 101, 149, 0.18)',
-            discBg: isAndroid ? '#26112E' : 'rgba(42, 18, 52, 0.56)',
+            discBg: !enableGlass ? '#26112E' : 'rgba(42, 18, 52, 0.56)',
             discBorder: 'rgba(244, 101, 149, 0.22)',
           }
         : {
@@ -149,7 +155,7 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
             ambient: 'rgba(232, 74, 127, 0.12)',
             track: 'rgba(232, 74, 127, 0.12)',
             outerRing: 'rgba(255, 255, 255, 0.78)',
-            discBg: isAndroid ? '#FFFFFF' : 'rgba(255, 255, 255, 0.68)',
+            discBg: !enableGlass ? '#FFFFFF' : 'rgba(255, 255, 255, 0.68)',
             discBorder: 'rgba(255, 255, 255, 0.92)',
           };
     }
@@ -165,7 +171,7 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
           ambient: 'rgba(78, 149, 255, 0.18)',
           track: 'rgba(78, 149, 255, 0.16)',
           outerRing: 'rgba(78, 149, 255, 0.18)',
-          discBg: isAndroid ? '#102144' : 'rgba(12, 28, 64, 0.56)',
+          discBg: !enableGlass ? '#102144' : 'rgba(12, 28, 64, 0.56)',
           discBorder: 'rgba(78, 149, 255, 0.22)',
         }
       : {
@@ -179,10 +185,10 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
           ambient: 'rgba(47, 124, 246, 0.12)',
           track: 'rgba(47, 124, 246, 0.12)',
           outerRing: 'rgba(255, 255, 255, 0.78)',
-          discBg: isAndroid ? '#FFFFFF' : 'rgba(255, 255, 255, 0.68)',
+          discBg: !enableGlass ? '#FFFFFF' : 'rgba(255, 255, 255, 0.68)',
           discBorder: 'rgba(255, 255, 255, 0.92)',
         };
-  }, [isPink, isDarkMode]);
+  }, [isPink, isDarkMode, enableGlass]);
 
   const staticDashOffset = RING_CIRCUMFERENCE * (1 - Math.min(1, Math.max(0, progress)));
   const staticOrbRotation = Math.min(1, Math.max(0, progress)) * 360;
@@ -191,8 +197,8 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
     <div className="w-full [@media(orientation:landscape)]:w-auto md:w-auto flex-1 [@media(orientation:landscape)]:flex-none md:flex-none min-h-0 flex flex-col items-center justify-center gap-7 px-4 select-none pointer-events-none">
       {/* Main Concentric Glass Ripple Stage */}
       <div className="relative flex items-center justify-center w-[280px] h-[280px] sm:w-[308px] sm:h-[308px] [@media(orientation:landscape)_and_(max-height:500px)]:w-[216px] [@media(orientation:landscape)_and_(max-height:500px)]:h-[216px]">
-        {/* Ambient radial halo (static on Android — no infinite blur animation) */}
-        {isAndroid ? (
+        {/* Ambient radial halo (adaptive: breathing glow on high/medium, calm static halo on low/minimal) */}
+        {!animateHalo ? (
           <div
             aria-hidden="true"
             className="absolute inset-4 rounded-full pointer-events-none"
@@ -234,44 +240,46 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
           style={{
             borderColor: colors.outerRing,
             opacity: 0.65,
-            boxShadow: isAndroid ? undefined : `inset 0 0 24px ${colors.waveGlow}`,
+            boxShadow: isLightweight ? undefined : `inset 0 0 24px ${colors.waveGlow}`,
           }}
         />
 
-        {/* Single expanding ripple per tap: lightweight CSS border ring on Android, full radial glass wave on iOS/desktop */}
-        {isAndroid ? (
-          ripples.map((r) => (
-            <div
-              key={r.id}
-              aria-hidden="true"
-              className={`pointer-events-none absolute w-[108vmin] h-[108vmin] max-w-[680px] max-h-[680px] rounded-full border-2 ${
-                r.isMilestone ? 'tasbih-ripple-android-milestone' : 'tasbih-ripple-android'
-              }`}
-              style={{
-                borderColor: colors.waveBorder,
-              }}
-            />
-          ))
-        ) : (
-          <AnimatePresence>
-            {ripples.map((r) => (
-              <motion.div
+        {/* Expanding ripple per tap: disabled on minimal, lightweight border ring on low, full radial wave on high/medium */}
+        {perfConfig.maxConcurrentRipples > 0 && (
+          isLightweight ? (
+            ripples.map((r) => (
+              <div
                 key={r.id}
                 aria-hidden="true"
-                initial={{ scale: 0.11, opacity: r.isMilestone ? 0.92 : 0.76 }}
-                animate={{ scale: r.isMilestone ? 1.15 : 1.0, opacity: 0 }}
-                exit={{ opacity: 0 }}
-                transition={{
-                  duration: r.isMilestone ? 2.5 : 2.05,
-                  ease: [0.16, 0.88, 0.32, 1],
-                }}
-                className="pointer-events-none absolute w-[155vmax] h-[155vmax] rounded-full will-change-transform"
+                className={`pointer-events-none absolute w-[108vmin] h-[108vmin] max-w-[680px] max-h-[680px] rounded-full border-2 ${
+                  r.isMilestone ? 'tasbih-ripple-android-milestone' : 'tasbih-ripple-android'
+                }`}
                 style={{
-                  background: `radial-gradient(circle, transparent 58%, ${colors.waveBandSoft} 64%, ${colors.waveBorder} 68.5%, ${colors.waveBandSoft} 71%, transparent 74%)`,
+                  borderColor: colors.waveBorder,
                 }}
               />
-            ))}
-          </AnimatePresence>
+            ))
+          ) : (
+            <AnimatePresence>
+              {ripples.map((r) => (
+                <motion.div
+                  key={r.id}
+                  aria-hidden="true"
+                  initial={{ scale: 0.11, opacity: r.isMilestone ? 0.92 : 0.76 }}
+                  animate={{ scale: r.isMilestone ? 1.15 : 1.0, opacity: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{
+                    duration: r.isMilestone ? 2.5 : 2.05,
+                    ease: [0.16, 0.88, 0.32, 1],
+                  }}
+                  className="pointer-events-none absolute w-[155vmax] h-[155vmax] rounded-full will-change-transform"
+                  style={{
+                    background: `radial-gradient(circle, transparent 58%, ${colors.waveBandSoft} 64%, ${colors.waveBorder} 68.5%, ${colors.waveBandSoft} 71%, transparent 74%)`,
+                  }}
+                />
+              ))}
+            </AnimatePresence>
+          )
         )}
 
         {/* Precision Smooth Luminous SVG Progress Ring (No heavy SVG blur filter for silky 60/120fps) */}
@@ -298,8 +306,8 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
             strokeWidth="8.5"
           />
 
-          {/* Lightweight outer halo stroke (hidden on Android for ultra-crisp 60fps SVG) */}
-          {!isAndroid && (
+          {/* Lightweight outer halo stroke (hidden on low/minimal tiers) */}
+          {!isLightweight && (
             <motion.circle
               cx={RING_CENTER}
               cy={RING_CENTER}
@@ -315,7 +323,7 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
           )}
 
           {/* Crisp active luminous arc */}
-          {isAndroid ? (
+          {isLightweight ? (
             <circle
               cx={RING_CENTER}
               cy={RING_CENTER}
@@ -327,7 +335,11 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
               strokeDasharray={RING_CIRCUMFERENCE}
               strokeDashoffset={staticDashOffset}
               transform={`rotate(-90 ${RING_CENTER} ${RING_CENTER})`}
-              style={{ transition: 'stroke-dashoffset 200ms ease-out' }}
+              style={
+                perfConfig.tier === 'minimal' || perfConfig.reducedMotion
+                  ? undefined
+                  : { transition: 'stroke-dashoffset 200ms ease-out' }
+              }
             />
           ) : (
             <motion.circle
@@ -345,13 +357,15 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
           )}
 
           {/* Leading specular orb rotating smoothly along the true circle perimeter */}
-          {isAndroid ? (
+          {isLightweight ? (
             !isAllComplete && progress > 0.015 && progress < 0.992 && (
               <g
                 style={{
                   transform: `rotate(${staticOrbRotation}deg)`,
                   transformOrigin: `${RING_CENTER}px ${RING_CENTER}px`,
-                  transition: 'transform 200ms ease-out',
+                  ...(perfConfig.tier === 'minimal' || perfConfig.reducedMotion
+                    ? {}
+                    : { transition: 'transform 200ms ease-out' }),
                 }}
               >
                 <circle
@@ -391,22 +405,22 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
           )}
         </svg>
 
-        {/* Tranquil Center Disc (semi-solid on Android, frosted glass on iOS/desktop) */}
+        {/* Tranquil Center Disc (adaptive frosted glass on high/medium, crisp solid on low/minimal) */}
         <motion.div
           animate={discControls}
           className="relative z-10 w-[166px] h-[166px] sm:w-[182px] sm:h-[182px] [@media(orientation:landscape)_and_(max-height:500px)]:w-[130px] [@media(orientation:landscape)_and_(max-height:500px)]:h-[130px] rounded-full flex flex-col items-center justify-center border will-change-transform"
           style={{
             background: colors.discBg,
             borderColor: colors.discBorder,
-            ...(isAndroid
+            ...(!enableGlass || perfConfig.backdropBlurMdPx === 0
               ? {
                   boxShadow: isDarkMode
                     ? '0 10px 24px rgba(0, 0, 0, 0.38)'
                     : '0 8px 20px rgba(28, 68, 138, 0.12)',
                 }
               : {
-                  backdropFilter: 'blur(20px) saturate(155%)',
-                  WebkitBackdropFilter: 'blur(20px) saturate(155%)',
+                  backdropFilter: `blur(${perfConfig.backdropBlurMdPx}px) saturate(${perfConfig.blurMode === 'full' ? '155%' : '125%'})`,
+                  WebkitBackdropFilter: `blur(${perfConfig.backdropBlurMdPx}px) saturate(${perfConfig.blurMode === 'full' ? '155%' : '125%'})`,
                   boxShadow: isDarkMode
                     ? `0 18px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 28px ${colors.waveGlow}`
                     : `0 16px 36px ${colors.waveGlow}, inset 0 1.5px 0 rgba(255, 255, 255, 0.95)`,
@@ -419,7 +433,7 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
                 className="w-12 h-12 rounded-full flex items-center justify-center text-white"
                 style={{
                   background: 'var(--primary-gradient)',
-                  boxShadow: isAndroid ? undefined : '0 8px 20px var(--primary-glow)',
+                  boxShadow: isLightweight ? undefined : '0 8px 20px var(--primary-glow)',
                 }}
               >
                 <Check className="w-6 h-6" strokeWidth={2.8} />
@@ -433,7 +447,7 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
             </div>
           ) : (
             <div className="flex flex-col items-center">
-              {isAndroid ? (
+              {isLightweight || perfConfig.reducedMotion ? (
                 <span
                   className={`${countFontClass} font-extrabold leading-none tracking-tight tabular-nums`}
                   style={{ color: 'var(--text-primary)' }}

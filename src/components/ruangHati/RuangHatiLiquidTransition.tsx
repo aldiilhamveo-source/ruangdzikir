@@ -7,6 +7,7 @@ import {
   RGB,
   scaleRgb,
 } from './RuangHatiMoodBlob';
+import { useDemandingMonitor, usePerformanceConfig } from '../../performance';
 
 interface RuangHatiLiquidTransitionProps {
   /** Whether the nested multi-shape portal transition is currently active */
@@ -244,8 +245,7 @@ const SCALLOP_12_PATH = (() => {
  * High vertex density renders a silky organic cushion curve across iOS Safari, Android Chrome,
  * and desktop browsers without SVG <clipPath> repaint glitches.
  */
-const SQUIRCLE_UNIT_POINTS: Array<{ x: number; y: number }> = (() => {
-  const count = 44;
+function createSquircleUnitPoints(count: number): Array<{ x: number; y: number }> {
   const exp = 2 / 2.7;
   const pts: Array<{ x: number; y: number }> = [];
   for (let i = 0; i < count; i++) {
@@ -258,13 +258,17 @@ const SQUIRCLE_UNIT_POINTS: Array<{ x: number; y: number }> = (() => {
     });
   }
   return pts;
-})();
+}
+
+const SQUIRCLE_UNIT_POINTS_HIGH = createSquircleUnitPoints(44);
+const SQUIRCLE_UNIT_POINTS_MED = createSquircleUnitPoints(24);
 
 function buildPortalSquircleClipPath(
   cx: number,
   cy: number,
   scale: number,
-  rotDeg: number
+  rotDeg: number,
+  unitPoints: ReadonlyArray<{ x: number; y: number }> = SQUIRCLE_UNIT_POINTS_HIGH
 ): string {
   if (scale <= 0.002) {
     return `circle(0px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`;
@@ -272,9 +276,9 @@ function buildPortalSquircleClipPath(
   const rad = (rotDeg * Math.PI) / 180;
   const cosR = Math.cos(rad);
   const sinR = Math.sin(rad);
-  const coords = new Array<string>(SQUIRCLE_UNIT_POINTS.length);
-  for (let i = 0; i < SQUIRCLE_UNIT_POINTS.length; i++) {
-    const pt = SQUIRCLE_UNIT_POINTS[i];
+  const coords = new Array<string>(unitPoints.length);
+  for (let i = 0; i < unitPoints.length; i++) {
+    const pt = unitPoints[i];
     const rx = (pt.x * cosR - pt.y * sinR) * scale + cx;
     const ry = (pt.x * sinR + pt.y * cosR) * scale + cy;
     coords[i] = `${rx.toFixed(1)}px ${ry.toFixed(1)}px`;
@@ -322,6 +326,11 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
   const layer2Ref = useRef<SVGGElement | null>(null);
   const layer3Ref = useRef<SVGGElement | null>(null);
 
+  const perfConfig = usePerformanceConfig();
+  const perfConfigRef = useRef(perfConfig);
+  perfConfigRef.current = perfConfig;
+  useDemandingMonitor(active, 'ruang-hati-shape-transition');
+
   const climaxCbRef = useRef(onExpansionClimax);
   const completeCbRef = useRef(onComplete);
   climaxCbRef.current = onExpansionClimax;
@@ -360,10 +369,9 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
     }
 
     const portalEl = portalTargetRef?.current ?? null;
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Snapshot transition mode ONCE at start so a mid-flight tier adjustment never restarts or flashes
+    const lockedConfig = perfConfigRef.current;
+    const mode = lockedConfig.reducedMotion ? 'minimal' : lockedConfig.shapeTransitionMode;
 
     let rafId: number | null = null;
     let climaxFired = false;
@@ -378,31 +386,51 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
 
     const isReverse = direction === 'reverse';
 
-    if (prefersReducedMotion) {
+    // LOW ('lightweight') & MINIMAL ('minimal' / reduced-motion): GPU-only opacity/scale transition, zero clip-path
+    if (mode === 'minimal' || mode === 'lightweight') {
       resetOverlayToIdle();
+      const useSubtleScale = mode === 'lightweight';
       if (portalEl) {
         applyElementClipPath(portalEl, '');
         portalEl.style.opacity = isReverse ? '1' : '0';
+        portalEl.style.transform = useSubtleScale
+          ? isReverse
+            ? 'scale(1)'
+            : 'scale(0.965)'
+          : '';
       }
 
       const startedAt = performance.now();
-      const durationMs = isReverse ? 240 : 280;
+      const durationMs =
+        mode === 'minimal'
+          ? isReverse
+            ? 150
+            : 180
+          : isReverse
+          ? 240
+          : 290;
 
-      const tickReduced = (now: number) => {
+      const tickLightweight = (now: number) => {
         const p = clamp01((now - startedAt) / durationMs);
+        const eased = easeOutCubic(p);
         if (portalEl) {
-          const op = isReverse ? 1 - easeOutCubic(p) : easeOutCubic(p);
+          const op = isReverse ? 1 - eased : eased;
           portalEl.style.opacity = op.toFixed(3);
+          if (useSubtleScale) {
+            const sc = isReverse ? 1 - eased * 0.035 : 0.965 + eased * 0.035;
+            portalEl.style.transform = `scale(${sc.toFixed(4)})`;
+          }
         }
         if (p >= 0.5 && !climaxFired) {
           climaxFired = true;
           climaxCbRef.current?.();
         }
         if (p < 1) {
-          rafId = window.requestAnimationFrame(tickReduced);
+          rafId = window.requestAnimationFrame(tickLightweight);
         } else if (!completed) {
           completed = true;
           if (portalEl) {
+            portalEl.style.transform = '';
             if (isReverse) {
               portalEl.style.opacity = '0';
               applyElementClipPath(portalEl, `circle(0px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`);
@@ -415,11 +443,12 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
         }
       };
 
-      rafId = window.requestAnimationFrame(tickReduced);
+      rafId = window.requestAnimationFrame(tickLightweight);
       return () => {
         if (rafId !== null) window.cancelAnimationFrame(rafId);
         if (portalEl && !isReverse) {
           portalEl.style.opacity = '';
+          portalEl.style.transform = '';
           applyElementClipPath(portalEl, '');
         }
         resetOverlayToIdle();
@@ -459,8 +488,16 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
       );
     };
 
-    // Seamless portal choreography (~1.52s opening, ~1.30s reverse closing portal)
-    const totalDurationMs = isReverse ? 1300 : 1520;
+    const isSimplified = mode === 'simplified';
+    const squirclePoints = isSimplified ? SQUIRCLE_UNIT_POINTS_MED : SQUIRCLE_UNIT_POINTS_HIGH;
+    // Seamless portal choreography (slightly brisker on MEDIUM simplified mode)
+    const totalDurationMs = isSimplified
+      ? isReverse
+        ? 1050
+        : 1220
+      : isReverse
+      ? 1300
+      : 1520;
 
     const renderFrameAt = (u: number) => {
       // -----------------------------------------------------------------
@@ -472,18 +509,23 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
       setGroupTransform(g1, s1, 0, o1);
 
       // -----------------------------------------------------------------
-      // SHAPE 2: Rotating Rounded Diamond / Squircle-Square (u: 0.11 -> 0.58)
+      // SHAPE 2: Rotating Rounded Diamond (HIGH only; skipped on MEDIUM simplified)
       // -----------------------------------------------------------------
-      const p2 = clamp01((u - 0.11) / 0.47);
-      const s2 = p2 > 0 ? easeInOutQuart(p2) * coverScale * 1.38 : 0;
-      const r2 = 38 - easeInOutCubic(p2) * 27;
-      const o2 = clamp01(p2 / 0.12);
-      setGroupTransform(g2, s2, r2, o2);
+      if (isSimplified) {
+        g2.setAttribute('opacity', '0');
+      } else {
+        const p2 = clamp01((u - 0.11) / 0.47);
+        const s2 = p2 > 0 ? easeInOutQuart(p2) * coverScale * 1.38 : 0;
+        const r2 = 38 - easeInOutCubic(p2) * 27;
+        const o2 = clamp01(p2 / 0.12);
+        setGroupTransform(g2, s2, r2, o2);
+      }
 
       // -----------------------------------------------------------------
-      // SHAPE 3: Rotating 12-Scallop Wavy Cookie/Flower (u: 0.24 -> 0.78)
+      // SHAPE 3: Rotating 12-Scallop Wavy Cookie/Flower (u: 0.20/0.24 -> 0.78)
       // -----------------------------------------------------------------
-      const p3 = clamp01((u - 0.24) / 0.54);
+      const p3Start = isSimplified ? 0.18 : 0.24;
+      const p3 = clamp01((u - p3Start) / (0.78 - p3Start));
       const s3 = p3 > 0 ? easeInOutQuart(p3) * coverScale * 1.26 : 0;
       const r3 = -10 + easeInOutCubic(p3) * 34;
       const o3 = clamp01(p3 / 0.10);
@@ -491,8 +533,6 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
 
       // -----------------------------------------------------------------
       // SHAPE 4: LIVE DESTINATION UI PORTAL (Rotating Plush Squircle, u: 0.43 -> 1.00)
-      // Forward: opens destination UI inside the 12-scallop seal.
-      // Reverse: collapses live Ruang Hati back into center Squircle -> 12-Scallop -> Diamond -> Circle -> Beranda!
       // -----------------------------------------------------------------
       const currentPortalEl = portalTargetRef?.current ?? portalEl;
       if (currentPortalEl) {
@@ -509,7 +549,7 @@ export const RuangHatiLiquidTransition: React.FC<RuangHatiLiquidTransitionProps>
           const r4 = 24 - easeInOutCubic(p4) * 30;
           applyElementClipPath(
             currentPortalEl,
-            buildPortalSquircleClipPath(cx, cy, s4, r4)
+            buildPortalSquircleClipPath(cx, cy, s4, r4, squirclePoints)
           );
         }
       }

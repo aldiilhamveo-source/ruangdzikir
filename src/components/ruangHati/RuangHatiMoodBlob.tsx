@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { EmotionId } from '../../data/ruangHatiContextEngine';
+import { usePerformanceConfig } from '../../performance';
 
 export type RGB = [number, number, number];
 
@@ -890,6 +891,7 @@ export const RuangHatiMoodBlob: React.FC<RuangHatiMoodBlobProps> = ({
   isDarkMode,
   dragVelocity = 0,
 }) => {
+  const perfConfig = usePerformanceConfig();
   const maxIdx = MOOD_SLIDER_SPECS.length - 1;
   const clamped = Math.max(0, Math.min(maxIdx, moodValue));
   const loIdx = Math.floor(clamped);
@@ -961,7 +963,9 @@ export const RuangHatiMoodBlob: React.FC<RuangHatiMoodBlobProps> = ({
     >
       {/* Living breathing organic cloud wrapper */}
       <div
-        className="relative w-full h-full flex items-center justify-center rh-mood-blob-breath"
+        className={`relative w-full h-full flex items-center justify-center${
+          perfConfig.enableMoodBlobAmbientPuffs ? ' rh-mood-blob-breath' : ''
+        }`}
         style={{
           WebkitBackfaceVisibility: 'hidden',
           backfaceVisibility: 'hidden',
@@ -1188,14 +1192,11 @@ export const RuangHatiCraftingBlob: React.FC<RuangHatiCraftingBlobProps> = ({
   isDarkMode,
   themeColor = 'blue',
 }) => {
+  const perfConfig = usePerformanceConfig();
   const [elapsedSec, setElapsedSec] = useState<number>(0);
 
   useEffect(() => {
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
+    if (perfConfig.reducedMotion || perfConfig.tier === 'minimal') return;
 
     let rafId = 0;
     const start = performance.now();
@@ -1205,7 +1206,7 @@ export const RuangHatiCraftingBlob: React.FC<RuangHatiCraftingBlobProps> = ({
     };
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, []);
+  }, [perfConfig.reducedMotion, perfConfig.tier]);
 
   const moodSpec = MOOD_SLIDER_SPECS[getMoodIndexById(mood)];
   // Gently breathe luminously within the user's chosen mood hue (preserving gray, blue, purple, yellow & green faithfully)
@@ -1289,19 +1290,21 @@ export const RuangHatiCraftingBlob: React.FC<RuangHatiCraftingBlobProps> = ({
             backfaceVisibility: 'hidden',
           }}
         >
-          {/* Delicate softly glowing light motes drifting above as it weaves */}
-          <g>
-            {motes.map((mote, i) => (
-              <circle
-                key={i}
-                cx={mote.x.toFixed(1)}
-                cy={mote.y.toFixed(1)}
-                r={mote.r}
-                fill="#FFFFFF"
-                opacity={Number(mote.opacity.toFixed(3))}
-              />
-            ))}
-          </g>
+          {/* Delicate softly glowing light motes drifting above as it weaves (HIGH & MEDIUM only) */}
+          {perfConfig.enableCraftingMotes && (
+            <g>
+              {motes.map((mote, i) => (
+                <circle
+                  key={i}
+                  cx={mote.x.toFixed(1)}
+                  cy={mote.y.toFixed(1)}
+                  r={mote.r}
+                  fill="#FFFFFF"
+                  opacity={Number(mote.opacity.toFixed(3))}
+                />
+              ))}
+            </g>
+          )}
 
           {/* Expressive moving face group */}
           <g

@@ -14,6 +14,7 @@ import {
   setBreathingAudioPhase,
   stopBreathingNoiseOnly,
 } from '../../utils/ruangHatiBreathingAudio';
+import { useDemandingMonitor, usePerformanceConfig } from '../../performance';
 
 /**
  * Deterministic offline list of emotional states that benefit from a gentle
@@ -116,7 +117,16 @@ const CalmCountdownNumber: React.FC<CalmCountdownNumberProps> = ({
   pillShadow,
   suffix = 'detik',
   reducedMotion = false,
-}) => (
+}) => {
+  const perfConfig = usePerformanceConfig();
+  const pillBlur =
+    perfConfig.blurMode === 'full'
+      ? 'blur(14px) saturate(140%)'
+      : perfConfig.blurMode === 'reduced'
+      ? 'blur(8px) saturate(130%)'
+      : undefined;
+
+  return (
   <div
     className={`inline-flex items-baseline justify-center gap-1.5 rounded-full px-4 py-1.5 text-[15.5px] sm:text-[16.5px] font-semibold tracking-wide tabular-nums ${
       suffix ? 'min-w-[88px]' : 'min-w-[54px]'
@@ -125,8 +135,7 @@ const CalmCountdownNumber: React.FC<CalmCountdownNumberProps> = ({
       color,
       background: pillBg,
       boxShadow: pillShadow,
-      backdropFilter: 'blur(14px) saturate(140%)',
-      WebkitBackdropFilter: 'blur(14px) saturate(140%)',
+      ...(pillBlur ? { backdropFilter: pillBlur, WebkitBackdropFilter: pillBlur } : {}),
     }}
   >
     <span className="relative inline-flex items-center justify-center min-w-[1.05em] h-[1.35em] overflow-hidden">
@@ -149,7 +158,8 @@ const CalmCountdownNumber: React.FC<CalmCountdownNumberProps> = ({
       </span>
     )}
   </div>
-);
+  );
+};
 
 function rgbaCss(rgb: RGB, alpha: number): string {
   return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha.toFixed(3)})`;
@@ -446,7 +456,7 @@ function createInitialStarDots(): StarDotState[] {
   return placed;
 }
 
-const RandomGlowingStarDots: React.FC<{ sky: SkyOrbTheme }> = ({ sky }) => {
+const RandomGlowingStarDots: React.FC<{ sky: SkyOrbTheme; count: number }> = ({ sky, count }) => {
   const [stars, setStars] = useState<StarDotState[]>(createInitialStarDots);
 
   const handleStarCycle = useCallback((idx: number) => {
@@ -464,9 +474,12 @@ const RandomGlowingStarDots: React.FC<{ sky: SkyOrbTheme }> = ({ sky }) => {
     });
   }, []);
 
+  if (count <= 0) return null;
+  const visibleStars = stars.slice(0, count);
+
   return (
     <div className="absolute inset-0 pointer-events-none select-none overflow-hidden">
-      {stars.map((star, idx) => (
+      {visibleStars.map((star, idx) => (
         <span
           key={idx}
           onAnimationIteration={() => handleStarCycle(idx)}
@@ -497,8 +510,11 @@ const BreathingSkyBackdrop: React.FC<{
   sky: SkyOrbTheme;
   glowRef?: React.RefObject<HTMLDivElement | null>;
 }> = ({ sky, glowRef }) => {
+  const perfConfig = usePerformanceConfig();
   const cloudGradA = useId();
   const cloudGradB = useId();
+  const skyCloudCount = perfConfig.breathingSkyCloudCount;
+  const starCount = perfConfig.breathingStarCount;
 
   return (
     <div
@@ -515,62 +531,68 @@ const BreathingSkyBackdrop: React.FC<{
         style={{
           backgroundImage: sky.skyBreathGlow,
           opacity: 0.48,
-          willChange: 'opacity, transform',
+          willChange: perfConfig.enableBreathingContinuousRaf ? 'opacity, transform' : 'auto',
         }}
       />
 
-      {/* Minimalist pastel sky clouds drifting smoothly UPWARD with soft fade-in/out */}
-      <svg
-        viewBox="0 0 400 800"
-        preserveAspectRatio="xMidYMid slice"
-        className="absolute inset-0 w-full h-full pointer-events-none"
-      >
-        <defs>
-          <linearGradient id={cloudGradA} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor={sky.cloudTopColor} />
-            <stop offset="100%" stopColor={sky.cloudBottomColor} />
-          </linearGradient>
-          <linearGradient id={cloudGradB} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor={sky.cloudAltTopColor} />
-            <stop offset="100%" stopColor={sky.cloudAltBottomColor} />
-          </linearGradient>
-        </defs>
+      {/* Minimalist pastel sky clouds (4 on HIGH, 2 on MEDIUM, 0 on LOW/MINIMAL) */}
+      {skyCloudCount > 0 && (
+        <svg
+          viewBox="0 0 400 800"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 w-full h-full pointer-events-none"
+        >
+          <defs>
+            <linearGradient id={cloudGradA} x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor={sky.cloudTopColor} />
+              <stop offset="100%" stopColor={sky.cloudBottomColor} />
+            </linearGradient>
+            <linearGradient id={cloudGradB} x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor={sky.cloudAltTopColor} />
+              <stop offset="100%" stopColor={sky.cloudAltBottomColor} />
+            </linearGradient>
+          </defs>
 
-        {/* Left rising soft cloud */}
-        <g className="rh-sky-cloud-slow" style={{ animationDelay: '-4s' }}>
-          <path
-            d="M-24 440 H108 C118 440 124 433 124 424 C124 414 115 408 104 408 C102 392 88 381 71 381 C58 381 46 388 40 398 C35 395 29 394 22 394 C7 394 -6 404 -10 416 C-19 418 -26 424 -26 432 C-26 437 -25 440 -24 440 Z"
-            fill={`url(#${cloudGradA})`}
-          />
-        </g>
+          {/* Left rising soft cloud */}
+          <g className="rh-sky-cloud-slow" style={{ animationDelay: '-4s' }}>
+            <path
+              d="M-24 440 H108 C118 440 124 433 124 424 C124 414 115 408 104 408 C102 392 88 381 71 381 C58 381 46 388 40 398 C35 395 29 394 22 394 C7 394 -6 404 -10 416 C-19 418 -26 424 -26 432 C-26 437 -25 440 -24 440 Z"
+              fill={`url(#${cloudGradA})`}
+            />
+          </g>
 
-        {/* Right rising serene cloud */}
-        <g className="rh-sky-cloud-alt" style={{ animationDelay: '-11s' }}>
-          <path
-            d="M276 470 H426 C436 470 442 462 442 453 C442 443 434 435 422 435 C418 416 402 404 382 404 C367 404 353 412 347 424 C341 421 334 420 327 420 C311 420 298 431 294 444 C283 445 274 452 274 460 C274 466 275 470 276 470 Z"
-            fill={`url(#${cloudGradB})`}
-          />
-        </g>
+          {/* Right rising serene cloud */}
+          <g className="rh-sky-cloud-alt" style={{ animationDelay: '-11s' }}>
+            <path
+              d="M276 470 H426 C436 470 442 462 442 453 C442 443 434 435 422 435 C418 416 402 404 382 404 C367 404 353 412 347 424 C341 421 334 420 327 420 C311 420 298 431 294 444 C283 445 274 452 274 460 C274 466 275 470 276 470 Z"
+              fill={`url(#${cloudGradB})`}
+            />
+          </g>
 
-        {/* Lower-left staggered rising cloud */}
-        <g className="rh-sky-cloud-alt" style={{ animationDelay: '-26s' }}>
-          <path
-            d="M-36 520 H132 C143 520 150 512 150 502 C150 490 140 482 126 482 C122 462 104 448 82 448 C65 448 50 457 43 470 C36 466 28 464 20 464 C2 464 -12 476 -16 490 C-28 491 -38 499 -38 509 C-38 516 -37 520 -36 520 Z"
-            fill={`url(#${cloudGradB})`}
-          />
-        </g>
+          {skyCloudCount >= 4 && (
+            <>
+              {/* Lower-left staggered rising cloud */}
+              <g className="rh-sky-cloud-alt" style={{ animationDelay: '-26s' }}>
+                <path
+                  d="M-36 520 H132 C143 520 150 512 150 502 C150 490 140 482 126 482 C122 462 104 448 82 448 C65 448 50 457 43 470 C36 466 28 464 20 464 C2 464 -12 476 -16 490 C-28 491 -38 499 -38 509 C-38 516 -37 520 -36 520 Z"
+                  fill={`url(#${cloudGradB})`}
+                />
+              </g>
 
-        {/* Right staggered rising cloud */}
-        <g className="rh-sky-cloud-slow" style={{ animationDelay: '-20s' }}>
-          <path
-            d="M286 550 H434 C444 550 450 542 450 533 C450 523 442 516 430 516 C427 498 411 486 392 486 C377 486 364 493 358 504 C352 501 346 500 339 500 C324 500 311 510 307 523 C296 524 285 531 285 540 C285 546 285 550 286 550 Z"
-            fill={`url(#${cloudGradA})`}
-          />
-        </g>
-      </svg>
+              {/* Right staggered rising cloud */}
+              <g className="rh-sky-cloud-slow" style={{ animationDelay: '-20s' }}>
+                <path
+                  d="M286 550 H434 C444 550 450 542 450 533 C450 523 442 516 430 516 C427 498 411 486 392 486 C377 486 364 493 358 504 C352 501 346 500 339 500 C324 500 311 510 307 523 C296 524 285 531 285 540 C285 546 285 550 286 550 Z"
+                  fill={`url(#${cloudGradA})`}
+                />
+              </g>
+            </>
+          )}
+        </svg>
+      )}
 
-      {/* Randomly appearing & softly twinkling glowing circular dot stars */}
-      <RandomGlowingStarDots sky={sky} />
+      {/* Randomly appearing & softly twinkling glowing circular dot stars (8 HIGH, 4 MED, 0 LOW/MIN) */}
+      <RandomGlowingStarDots sky={sky} count={starCount} />
     </div>
   );
 };
@@ -594,7 +616,9 @@ export const RuangHatiBreathingIntroStage: React.FC<RuangHatiBreathingIntroStage
   onStartBreathing,
   onSkip,
 }) => {
-  const prefersReducedMotion = useReducedMotion();
+  const osReducedMotion = useReducedMotion();
+  const perfConfig = usePerformanceConfig();
+  const prefersReducedMotion = Boolean(osReducedMotion || perfConfig.reducedMotion || perfConfig.tier === 'minimal');
   const introOrbGradId = useId();
   const introOrbHighlightId = useId();
   const introHandFadeGradId = useId();
@@ -884,7 +908,11 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
   soundEnabled = true,
   onProceed,
 }) => {
-  const prefersReducedMotion = useReducedMotion();
+  const osReducedMotion = useReducedMotion();
+  const perfConfig = usePerformanceConfig();
+  useDemandingMonitor(isActive && perfConfig.enableBreathingContinuousRaf, 'ruang-hati-breathing');
+  const prefersReducedMotion = Boolean(osReducedMotion || perfConfig.reducedMotion || !perfConfig.enableBreathingContinuousRaf);
+  const useQuietTextMotion = Boolean(prefersReducedMotion || !perfConfig.enableStaggeredEntrances);
   const activeOrbGradId = useId();
   const activeOrbHighlightId = useId();
   const activeHandFadeGradId = useId();
@@ -1476,14 +1504,14 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
                   className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.025em] leading-[1.18] text-balance"
                   wordDelayStep={0.12}
                   initialDelay={0.04}
-                  reducedMotion={!!prefersReducedMotion}
+                  reducedMotion={useQuietTextMotion}
                 />
                 <motion.p
-                  initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 7 }}
+                  initial={{ opacity: 0, y: useQuietTextMotion ? 0 : 7 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{
-                    duration: prefersReducedMotion ? 0.14 : 0.5,
-                    delay: prefersReducedMotion ? 0 : 0.36,
+                    duration: useQuietTextMotion ? 0.14 : 0.5,
+                    delay: useQuietTextMotion ? 0 : 0.36,
                     ease: SETTLE_EASE,
                   }}
                   className="text-[14px] sm:text-[15.5px] font-medium leading-relaxed mt-3 max-w-sm"
@@ -1497,8 +1525,8 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
                 key="breathing-countdown"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                exit={{ opacity: 0, y: prefersReducedMotion ? 0 : -6 }}
-                transition={{ duration: prefersReducedMotion ? 0.1 : 0.36, ease: CALM_EASE }}
+                exit={{ opacity: 0, y: useQuietTextMotion ? 0 : -6 }}
+                transition={{ duration: useQuietTextMotion ? 0.1 : 0.36, ease: CALM_EASE }}
                 className="flex flex-col items-center"
                 role="status"
                 aria-live="polite"
@@ -1509,14 +1537,14 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
                   className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.025em] leading-[1.16]"
                   wordDelayStep={0.12}
                   initialDelay={0.03}
-                  reducedMotion={!!prefersReducedMotion}
+                  reducedMotion={useQuietTextMotion}
                 />
                 <motion.div
-                  initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 6 }}
+                  initial={{ opacity: 0, y: useQuietTextMotion ? 0 : 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{
-                    duration: prefersReducedMotion ? 0.12 : 0.42,
-                    delay: prefersReducedMotion ? 0 : 0.28,
+                    duration: useQuietTextMotion ? 0.12 : 0.42,
+                    delay: useQuietTextMotion ? 0 : 0.28,
                     ease: SETTLE_EASE,
                   }}
                   className="mt-2.5 flex items-center justify-center"
@@ -1527,7 +1555,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
                     pillBg={sky.countdownPillBg}
                     pillShadow={sky.countdownPillShadow}
                     suffix=""
-                    reducedMotion={!!prefersReducedMotion}
+                    reducedMotion={useQuietTextMotion}
                   />
                 </motion.div>
               </motion.div>
@@ -1536,8 +1564,8 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
                 key={breathPhase}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                exit={{ opacity: 0, y: prefersReducedMotion ? 0 : -6 }}
-                transition={{ duration: prefersReducedMotion ? 0.12 : 0.34, ease: CALM_EASE }}
+                exit={{ opacity: 0, y: useQuietTextMotion ? 0 : -6 }}
+                transition={{ duration: useQuietTextMotion ? 0.12 : 0.34, ease: CALM_EASE }}
                 className="flex flex-col items-center"
                 role="status"
                 aria-live="polite"
@@ -1548,14 +1576,14 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
                   className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.025em] leading-[1.16] text-balance"
                   wordDelayStep={0.095}
                   initialDelay={0.02}
-                  reducedMotion={!!prefersReducedMotion}
+                  reducedMotion={useQuietTextMotion}
                 />
                 <motion.div
-                  initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 7 }}
+                  initial={{ opacity: 0, y: useQuietTextMotion ? 0 : 7 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{
-                    duration: prefersReducedMotion ? 0.12 : 0.42,
-                    delay: prefersReducedMotion ? 0 : 0.34,
+                    duration: useQuietTextMotion ? 0.12 : 0.42,
+                    delay: useQuietTextMotion ? 0 : 0.34,
                     ease: SETTLE_EASE,
                   }}
                   className="mt-3"
@@ -1566,7 +1594,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
                     pillBg={sky.countdownPillBg}
                     pillShadow={sky.countdownPillShadow}
                     suffix="detik"
-                    reducedMotion={!!prefersReducedMotion}
+                    reducedMotion={useQuietTextMotion}
                   />
                 </motion.div>
               </motion.div>

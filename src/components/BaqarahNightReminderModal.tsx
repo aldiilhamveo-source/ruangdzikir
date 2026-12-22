@@ -6,6 +6,7 @@ import {
   saveBaqarahReminderData 
 } from '../utils/baqarahNightReminder';
 import { triggerFeedback } from '../utils/feedback';
+import { usePerformanceConfig } from '../performance';
 
 interface BaqarahNightReminderModalProps {
   isOpen: boolean;
@@ -20,6 +21,9 @@ export const BaqarahNightReminderModal: React.FC<BaqarahNightReminderModalProps>
   onSnooze,
   themeColor = 'blue'
 }) => {
+  const perfConfig = usePerformanceConfig();
+  const isInstant = perfConfig.modalTransitionMode === 'instant';
+  const isLightweight = perfConfig.modalTransitionMode === 'lightweight';
   const [data, setData] = useState<BaqarahReminderData>(() => getBaqarahReminderData());
   const [isCompletedJustNow, setIsCompletedJustNow] = useState(false);
   const isIncrementingRef = useRef(false);
@@ -87,22 +91,36 @@ export const BaqarahNightReminderModal: React.FC<BaqarahNightReminderModalProps>
           className="fixed inset-0 z-[110] flex items-center justify-center p-3.5 sm:p-4"
           style={{ pointerEvents: 'auto' }}
         >
-          {/* Backdrop with Flat Linear Fade */}
+          {/* Backdrop with adaptive blur and transition */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.15, ease: 'linear' }}
+            transition={{ duration: isInstant ? 0.08 : 0.15, ease: 'linear' }}
             onClick={handleClose}
-            className="absolute inset-0 bg-slate-900/45 backdrop-blur-xs"
+            className={`absolute inset-0 bg-slate-900/45 ${
+              perfConfig.enableGlassEffects ? 'backdrop-blur-xs' : ''
+            }`}
           />
 
-          {/* Modal Card with Clean Minimal Surface (no nested borders) */}
+          {/* Modal Card with adaptive motion */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 6 }}
+            initial={
+              isInstant
+                ? { opacity: 0 }
+                : isLightweight
+                ? { opacity: 0, scale: 0.97 }
+                : { opacity: 0, scale: 0.95, y: 6 }
+            }
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 6 }}
-            transition={{ duration: 0.18, ease: 'linear' }}
+            exit={
+              isInstant
+                ? { opacity: 0 }
+                : isLightweight
+                ? { opacity: 0, scale: 0.97 }
+                : { opacity: 0, scale: 0.95, y: 6 }
+            }
+            transition={{ duration: isInstant ? 0.08 : isLightweight ? 0.14 : 0.18, ease: 'linear' }}
             className="relative w-full max-w-[420px] max-h-[88vh] glass-panel rounded-[30px] shadow-2xl flex flex-col overflow-hidden z-10 text-left"
           >
             {/* Header Area (Clean borderless top) */}

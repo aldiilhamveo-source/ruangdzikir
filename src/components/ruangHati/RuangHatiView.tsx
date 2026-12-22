@@ -71,6 +71,7 @@ import {
   RuangHatiBreathingStage,
   shouldShowBreathingPreparation,
 } from './RuangHatiBreathingStage';
+import { usePerformanceConfig } from '../../performance';
 
 type ScreenPhase =
   | 'questions'
@@ -125,6 +126,7 @@ export default function RuangHatiView({
   isExiting = false,
   enteredViaShapeTransition = false,
 }: RuangHatiViewProps) {
+  const perfConfig = usePerformanceConfig();
   const [savedSession, setSavedSession] = useLocalStorage<SavedSession | null>(
     'ruangDzikir_ruangHatiSession_v1',
     null
@@ -635,20 +637,53 @@ export default function RuangHatiView({
 
   const themeCanvasBg = moodUi.canvasBg;
 
-  const stageSwipeVariants = {
-    enter: (dir: 1 | -1) => ({
-      x: dir > 0 ? '100%' : '-28%',
-      opacity: dir > 0 ? 0.96 : 0.55,
-    }),
-    center: {
-      x: '0%',
-      opacity: 1,
-    },
-    exit: (dir: 1 | -1) => ({
-      x: dir > 0 ? '-28%' : '100%',
-      opacity: dir > 0 ? 0.4 : 0.92,
-    }),
-  };
+  const stageSwipeVariants = perfConfig.stageSwipeEnabled
+    ? {
+        enter: (dir: 1 | -1) => ({
+          x: dir > 0 ? '100%' : '-28%',
+          opacity: dir > 0 ? 0.96 : 0.55,
+        }),
+        center: {
+          x: '0%',
+          opacity: 1,
+        },
+        exit: (dir: 1 | -1) => ({
+          x: dir > 0 ? '-28%' : '100%',
+          opacity: dir > 0 ? 0.4 : 0.92,
+        }),
+      }
+    : {
+        enter: { opacity: 0 },
+        center: { opacity: 1 },
+        exit: { opacity: 0 },
+      };
+
+  const stageTransitionDuration = perfConfig.stageSwipeEnabled
+    ? 0.44
+    : perfConfig.tier === 'low'
+    ? 0.2
+    : 0.08;
+
+  const scrimBackdrop =
+    perfConfig.blurMode === 'full'
+      ? 'blur(18px) saturate(150%)'
+      : perfConfig.blurMode === 'reduced'
+      ? 'blur(10px) saturate(135%)'
+      : undefined;
+
+  const ctaButtonBackdrop =
+    perfConfig.blurMode === 'full'
+      ? 'blur(20px) saturate(160%)'
+      : perfConfig.blurMode === 'reduced'
+      ? 'blur(10px) saturate(140%)'
+      : undefined;
+
+  const secondaryFrostedBackdrop =
+    perfConfig.blurMode === 'full'
+      ? 'blur(24px) saturate(170%)'
+      : perfConfig.blurMode === 'reduced'
+      ? 'blur(12px) saturate(140%)'
+      : undefined;
 
   const getSwipeMotionProps = () => ({
     custom: stageDirection,
@@ -657,13 +692,13 @@ export default function RuangHatiView({
     animate: 'center' as const,
     exit: 'exit' as const,
     transition: {
-      duration: 0.44,
+      duration: stageTransitionDuration,
       ease: [0.22, 1, 0.36, 1] as const,
     },
     className: 'absolute inset-0 z-10 flex flex-col w-full h-full overflow-hidden',
     style: {
       background: themeCanvasBg,
-      willChange: 'transform, opacity' as const,
+      willChange: perfConfig.stageSwipeEnabled ? ('transform, opacity' as const) : ('opacity' as const),
       WebkitBackfaceVisibility: 'hidden' as const,
       backfaceVisibility: 'hidden' as const,
     },
@@ -1128,19 +1163,27 @@ export default function RuangHatiView({
                 </div>
               </div>
 
-              {/* Frosted Glass Bottom Mist Scrim (keeps scrolled cards softly diffused behind CTA) */}
+              {/* Frosted Glass Bottom Mist Scrim (adapts blur & opacity cleanly by tier) */}
               <div
                 aria-hidden="true"
                 className="absolute inset-x-0 bottom-0 z-10 pointer-events-none"
                 style={{
                   height: 'calc(108px + env(safe-area-inset-bottom, 0px))',
                   background: isDarkMode
-                    ? 'linear-gradient(to top, rgba(12, 16, 15, 0.78) 0%, rgba(12, 16, 15, 0.42) 52%, transparent 100%)'
+                    ? perfConfig.blurMode === 'none'
+                      ? 'linear-gradient(to top, rgba(12, 16, 15, 0.96) 0%, rgba(12, 16, 15, 0.80) 56%, transparent 100%)'
+                      : 'linear-gradient(to top, rgba(12, 16, 15, 0.78) 0%, rgba(12, 16, 15, 0.42) 52%, transparent 100%)'
+                    : perfConfig.blurMode === 'none'
+                    ? 'linear-gradient(to top, rgba(250, 252, 255, 0.96) 0%, rgba(250, 252, 255, 0.82) 56%, transparent 100%)'
                     : 'linear-gradient(to top, rgba(250, 252, 255, 0.80) 0%, rgba(250, 252, 255, 0.42) 52%, transparent 100%)',
-                  backdropFilter: 'blur(18px) saturate(150%)',
-                  WebkitBackdropFilter: 'blur(18px) saturate(150%)',
-                  maskImage: 'linear-gradient(to top, black 0%, black 50%, transparent 100%)',
-                  WebkitMaskImage: 'linear-gradient(to top, black 0%, black 50%, transparent 100%)',
+                  ...(scrimBackdrop
+                    ? {
+                        backdropFilter: scrimBackdrop,
+                        WebkitBackdropFilter: scrimBackdrop,
+                        maskImage: 'linear-gradient(to top, black 0%, black 50%, transparent 100%)',
+                        WebkitMaskImage: 'linear-gradient(to top, black 0%, black 50%, transparent 100%)',
+                      }
+                    : {}),
                 }}
               />
 
@@ -1159,8 +1202,9 @@ export default function RuangHatiView({
                     background: moodUi.buttonGradient,
                     color: moodUi.buttonTextColor,
                     boxShadow: moodUi.buttonShadow,
-                    backdropFilter: 'blur(20px) saturate(160%)',
-                    WebkitBackdropFilter: 'blur(20px) saturate(160%)',
+                    ...(ctaButtonBackdrop
+                      ? { backdropFilter: ctaButtonBackdrop, WebkitBackdropFilter: ctaButtonBackdrop }
+                      : {}),
                   }}
                 >
                   <span>{guidedIndex > 0 ? 'Lanjutkan panduan' : 'Mulai panduan'}</span>
@@ -1480,12 +1524,20 @@ export default function RuangHatiView({
                     style={{
                       height: 'calc(104px + env(safe-area-inset-bottom, 0px))',
                       background: isDarkMode
-                        ? 'linear-gradient(to top, rgba(12, 16, 15, 0.80) 0%, rgba(12, 16, 15, 0.44) 52%, transparent 100%)'
+                        ? perfConfig.blurMode === 'none'
+                          ? 'linear-gradient(to top, rgba(12, 16, 15, 0.96) 0%, rgba(12, 16, 15, 0.82) 56%, transparent 100%)'
+                          : 'linear-gradient(to top, rgba(12, 16, 15, 0.80) 0%, rgba(12, 16, 15, 0.44) 52%, transparent 100%)'
+                        : perfConfig.blurMode === 'none'
+                        ? 'linear-gradient(to top, rgba(250, 252, 255, 0.96) 0%, rgba(250, 252, 255, 0.84) 56%, transparent 100%)'
                         : 'linear-gradient(to top, rgba(250, 252, 255, 0.82) 0%, rgba(250, 252, 255, 0.44) 52%, transparent 100%)',
-                      backdropFilter: 'blur(18px) saturate(150%)',
-                      WebkitBackdropFilter: 'blur(18px) saturate(150%)',
-                      maskImage: 'linear-gradient(to top, black 0%, black 52%, transparent 100%)',
-                      WebkitMaskImage: 'linear-gradient(to top, black 0%, black 52%, transparent 100%)',
+                      ...(scrimBackdrop
+                        ? {
+                            backdropFilter: scrimBackdrop,
+                            WebkitBackdropFilter: scrimBackdrop,
+                            maskImage: 'linear-gradient(to top, black 0%, black 52%, transparent 100%)',
+                            WebkitMaskImage: 'linear-gradient(to top, black 0%, black 52%, transparent 100%)',
+                          }
+                        : {}),
                     }}
                   />
                   <div
@@ -1502,10 +1554,18 @@ export default function RuangHatiView({
                         className="h-[50px] px-5 rounded-full font-bold text-[13px] inline-flex items-center gap-1.5 transition-transform active:scale-95 cursor-pointer disabled:opacity-35 disabled:pointer-events-none"
                         style={{
                           background: isDarkMode
-                            ? 'rgba(24, 30, 28, 0.72)'
+                            ? perfConfig.blurMode === 'none'
+                              ? 'rgba(24, 30, 28, 0.95)'
+                              : 'rgba(24, 30, 28, 0.72)'
+                            : perfConfig.blurMode === 'none'
+                            ? 'rgba(255, 255, 255, 0.96)'
                             : 'rgba(255, 255, 255, 0.78)',
-                          backdropFilter: 'blur(24px) saturate(170%)',
-                          WebkitBackdropFilter: 'blur(24px) saturate(170%)',
+                          ...(secondaryFrostedBackdrop
+                            ? {
+                                backdropFilter: secondaryFrostedBackdrop,
+                                WebkitBackdropFilter: secondaryFrostedBackdrop,
+                              }
+                            : {}),
                           boxShadow: isDarkMode
                             ? '0 10px 26px -8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12)'
                             : '0 8px 22px -6px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85)',
@@ -1524,8 +1584,9 @@ export default function RuangHatiView({
                           background: moodUi.buttonGradient,
                           color: moodUi.buttonTextColor,
                           boxShadow: moodUi.buttonShadow,
-                          backdropFilter: 'blur(20px) saturate(160%)',
-                          WebkitBackdropFilter: 'blur(20px) saturate(160%)',
+                          ...(ctaButtonBackdrop
+                            ? { backdropFilter: ctaButtonBackdrop, WebkitBackdropFilter: ctaButtonBackdrop }
+                            : {}),
                         }}
                       >
                         <span>

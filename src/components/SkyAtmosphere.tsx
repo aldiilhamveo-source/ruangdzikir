@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { HeroMosqueSkySvg, TimeOfDay, getTimeOfDay } from './ui/IslamicAtmosphereArtwork';
-import { isAndroid } from '../utils/platform';
+import { usePerformanceConfig } from '../performance';
 
 interface SkyAtmosphereProps {
   themeColor?: 'blue' | 'pink';
@@ -13,6 +13,7 @@ export const SkyAtmosphere: React.FC<SkyAtmosphereProps> = React.memo(({
   hideArtwork = false,
   timeOfDay,
 }) => {
+  const perfConfig = usePerformanceConfig();
   const isPink = themeColor === 'pink';
   const [autoPeriod, setAutoPeriod] = useState<TimeOfDay>(() => getTimeOfDay());
 
@@ -41,6 +42,19 @@ export const SkyAtmosphere: React.FC<SkyAtmosphereProps> = React.memo(({
       : 'radial-gradient(circle at 58% 42%, rgba(74, 158, 255, 0.34) 0%, rgba(52, 132, 247, 0.12) 48%, transparent 74%)';
   })();
 
+  const topRightBlurStyle: React.CSSProperties =
+    perfConfig.ambientSkyBlurPx > 0
+      ? {
+          filter: `blur(${perfConfig.ambientSkyBlurPx}px)`,
+          ...(perfConfig.enableDecorativeAnimations ? { transition: 'background 700ms ease' } : {}),
+        }
+      : {};
+
+  const topLeftBlurStyle: React.CSSProperties =
+    perfConfig.ambientSkyBlurPx > 0
+      ? { filter: `blur(${Math.max(16, perfConfig.ambientSkyBlurPx - 2)}px)` }
+      : {};
+
   return (
     <div
       className="atmospheric-sky-container"
@@ -51,20 +65,22 @@ export const SkyAtmosphere: React.FC<SkyAtmosphereProps> = React.memo(({
         className="absolute -top-12 -right-20 w-[360px] h-[340px] md:w-[540px] md:h-[420px] rounded-full pointer-events-none"
         style={{
           background: topRightBloom,
-          ...(isAndroid ? {} : { filter: 'blur(40px)', transition: 'background 700ms ease' }),
+          ...topRightBlurStyle,
         }}
       />
 
-      {/* Ambient Top-Left Mist Glow */}
-      <div
-        className="absolute -top-4 -left-20 w-[260px] h-[220px] md:w-[420px] md:h-[300px] rounded-full pointer-events-none opacity-50 dark:opacity-28"
-        style={{
-          background: isPink
-            ? 'radial-gradient(circle, rgba(251, 207, 232, 0.42) 0%, transparent 70%)'
-            : 'radial-gradient(circle, rgba(186, 222, 255, 0.48) 0%, transparent 70%)',
-          ...(isAndroid ? {} : { filter: 'blur(38px)' }),
-        }}
-      />
+      {/* Ambient Top-Left Mist Glow (omitted on minimal tier to minimize overdraw) */}
+      {perfConfig.tier !== 'minimal' && (
+        <div
+          className="absolute -top-4 -left-20 w-[260px] h-[220px] md:w-[420px] md:h-[300px] rounded-full pointer-events-none opacity-50 dark:opacity-28"
+          style={{
+            background: isPink
+              ? 'radial-gradient(circle, rgba(251, 207, 232, 0.42) 0%, transparent 70%)'
+              : 'radial-gradient(circle, rgba(186, 222, 255, 0.48) 0%, transparent 70%)',
+            ...topLeftBlurStyle,
+          }}
+        />
+      )}
 
       {/* Dynamic Time-of-Day Mosque Sky Artwork */}
       {!hideArtwork && (

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { MotionConfig } from 'motion/react';
 import { Home, Heart, BookOpen, User } from 'lucide-react';
-import { isAndroid } from './utils/platform';
+import { usePerformanceConfig } from './performance';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import Splash from './components/Splash';
 import Onboarding from './components/Onboarding';
@@ -43,6 +43,9 @@ import { EmotionId } from './data/ruangHatiContextEngine';
 import { applySystemStatusBarColor, getAppThemeTopHex } from './utils/statusBarColor';
 
 export default function App() {
+  const perfConfig = usePerformanceConfig();
+  const motionReducedMode =
+    perfConfig.reducedMotion || perfConfig.tier === 'minimal' ? 'always' : 'user';
   const { isStandalone } = usePWAInstall();
   const [previewBypassed, setPreviewBypassed] = useState(false);
   const [hasSeenSplash, setHasSeenSplash] = useState(false);
@@ -413,7 +416,7 @@ export default function App() {
 
   if (!isStandalone && !previewBypassed) {
     return (
-      <MotionConfig reducedMotion={isAndroid ? 'always' : 'user'}>
+      <MotionConfig reducedMotion={motionReducedMode}>
         <PwaInstallGate
           themeColor={themeColor}
           setThemeColor={setThemeColor}
@@ -714,7 +717,7 @@ export default function App() {
     ['setelah-sholat', 'tasbih', 'custom-doa', 'baca-custom-doa', 'riwayat-pembaruan', 'amalan-malam', 'pesan-developer', 'kiblat', 'ruang-hati'].includes(activeTab);
 
   return (
-    <MotionConfig reducedMotion={isAndroid ? 'always' : 'user'}>
+    <MotionConfig reducedMotion={motionReducedMode}>
     <div
       className="app-root-shell flex flex-col relative select-none"
       style={{

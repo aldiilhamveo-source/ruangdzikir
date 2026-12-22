@@ -14,6 +14,18 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.165',
+    date: '22 Desember 2026',
+    title: 'Adaptive Performance Engine (4-Tier Otomatis & Pemantauan FPS Real-Time)',
+    category: 'Pembaruan',
+    changes: [
+      'Menambahkan Adaptive Performance Engine lokal di browser yang mendeteksi kemampuan perangkat (memori, inti CPU, WebGL/WebGL2, GPU renderer, DPR, prefers-reduced-motion, Save Data) serta performa frame real-time tanpa mengirim data ke server',
+      'Menerapkan 4 tingkat performa otomatis (HIGH, MEDIUM, LOW, MINIMAL) dengan progressive enhancement saat startup dan penyesuaian dinamis berbasis hysteresis untuk mencegah perubahan yang berkedip',
+      'Menyesuaikan efek blur/glassmorphism, lapisan aurora Ruang Hati, transisi morph bentuk, awan & bintang Breathe, riak Tasbih, panduan dzikir setelah sholat, serta transisi modal secara kondisional sesuai kemampuan perangkat tanpa menghapus animasi secara global',
+      'Menghormati preferensi aksesibilitas prefers-reduced-motion secara real-time serta menyediakan panel diagnostik performa khusus mode pengembangan (DEV)'
+    ]
+  },
+  {
     version: '3.164',
     date: '22 Desember 2026',
     title: 'Gradasi Transparan Halus Pangkal Tangan Karakter Breathe',

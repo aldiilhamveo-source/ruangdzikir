@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import { initPlatformOptimization } from './utils/platform.ts';
+import { PerformanceProvider, PerformanceDebugPanel } from './performance';
 
 // Initialize Android & PWA platform optimizations early
 initPlatformOptimization();
@@ -70,6 +71,9 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <PerformanceProvider>
+      <App />
+      {import.meta.env.DEV && <PerformanceDebugPanel />}
+    </PerformanceProvider>
   </StrictMode>,
 );

@@ -8,6 +8,7 @@ import {
   MoodCloudPalette,
   RGB,
 } from './RuangHatiMoodBlob';
+import { useDemandingMonitor, usePerformanceConfig } from '../../performance';
 
 export type AuroraPhase = 'ambient' | 'generating' | 'breathing' | 'calm' | 'complete';
 
@@ -317,6 +318,9 @@ function palettesEqual(a: MoodCloudPalette, b: MoodCloudPalette): boolean {
  */
 export const RuangHatiAurora: React.FC<RuangHatiAuroraProps> = React.memo(
   ({ phase, isDarkMode, themeColor, mood = null }) => {
+    const perfConfig = usePerformanceConfig();
+    useDemandingMonitor(perfConfig.enableAuroraMotion, 'ruang-hati-aurora');
+
     const targetPalette = useMemo(
       () => getTargetPalette(mood, isDarkMode, themeColor),
       [mood, isDarkMode, themeColor]
@@ -324,19 +328,16 @@ export const RuangHatiAurora: React.FC<RuangHatiAuroraProps> = React.memo(
 
     const [renderedPalette, setRenderedPalette] = useState<MoodCloudPalette>(targetPalette);
     const currentPaletteRef = useRef<MoodCloudPalette>(targetPalette);
+    const enableRgbGlideRef = useRef<boolean>(perfConfig.enableAuroraRgbGlide);
+    enableRgbGlideRef.current = perfConfig.enableAuroraRgbGlide;
 
-    // Smooth ~520ms cubic-out RGB glide whenever mood or theme mode changes (0 CPU when settled)
+    // Smooth ~520ms cubic-out RGB glide on HIGH/MEDIUM; instant zero-RAF update on LOW/MINIMAL/reduced-motion
     useEffect(() => {
       const from = currentPaletteRef.current;
       const to = targetPalette;
       if (palettesEqual(from, to)) return;
 
-      const prefersReduced =
-        typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-      if (prefersReduced) {
+      if (!enableRgbGlideRef.current) {
         currentPaletteRef.current = to;
         setRenderedPalette(to);
         return;
@@ -454,12 +455,16 @@ export const RuangHatiAurora: React.FC<RuangHatiAuroraProps> = React.memo(
       };
     }, [phase, mood]);
 
+    const cloudCount = perfConfig.auroraCloudCount;
+    const motionClass = (orbClass: string) =>
+      perfConfig.enableAuroraMotion ? `rh-aurora-cloud ${orbClass}` : 'rh-aurora-cloud';
+
     return (
       <div aria-hidden="true" className="rh-aurora-viewport">
         <div className="rh-aurora-field" style={stageStyle}>
-          {/* Cloud 1 — Broad primary color mass floating across lower-left & center */}
+          {/* Cloud 1 — Primary color mass (rendered across ALL tiers including MINIMAL) */}
           <div
-            className="rh-aurora-cloud rh-aurora-orb-1"
+            className={motionClass('rh-aurora-orb-1')}
             style={{
               left: '-22%',
               bottom: '-22%',
@@ -469,67 +474,77 @@ export const RuangHatiAurora: React.FC<RuangHatiAuroraProps> = React.memo(
             }}
           />
 
-          {/* Cloud 2 — Secondary harmonized mass counter-drifting from right */}
-          <div
-            className="rh-aurora-cloud rh-aurora-orb-2"
-            style={{
-              right: '-24%',
-              bottom: '-18%',
-              width: '102%',
-              height: '78%',
-              backgroundImage: gradients.orb2,
-            }}
-          />
-
-          {/* Cloud 3 — Luminous accent cloud gliding organically through lower-mid center */}
-          <div
-            className="rh-aurora-cloud rh-aurora-orb-3"
-            style={{
-              left: '-2%',
-              bottom: '-6%',
-              width: '94%',
-              height: '70%',
-              backgroundImage: gradients.orb3,
-            }}
-          />
-
-          {/* Cloud 4 — Wide atmospheric mist slowly sweeping mid-screen */}
-          <div
-            className="rh-aurora-cloud rh-aurora-orb-4"
-            style={{
-              left: '-16%',
-              top: '14%',
-              width: '126%',
-              height: '78%',
-              backgroundImage: gradients.orb4,
-            }}
-          />
-
-          {/* Cloud 5 — Agile warm/pearl core pocket weaving between primary & secondary */}
-          <div
-            className="rh-aurora-cloud rh-aurora-orb-5"
-            style={{
-              left: '10%',
-              bottom: '-14%',
-              width: '82%',
-              height: '62%',
-              backgroundImage: gradients.orb5,
-            }}
-          />
-
-          {/* Cloud 6 — Ethereal upper canopy halo (blooms seamlessly when generating / breathing / completing) */}
-          <div style={upperCanopyStyle}>
+          {/* Cloud 2 — Secondary harmonized mass (LOW, MEDIUM, HIGH) */}
+          {cloudCount >= 2 && (
             <div
-              className="rh-aurora-cloud rh-aurora-orb-6"
+              className={motionClass('rh-aurora-orb-2')}
               style={{
-                left: '-6%',
-                top: '-14%',
-                width: '112%',
-                height: '72%',
-                backgroundImage: gradients.orb6,
+                right: '-24%',
+                bottom: '-18%',
+                width: '102%',
+                height: '78%',
+                backgroundImage: gradients.orb2,
               }}
             />
-          </div>
+          )}
+
+          {/* Cloud 3 — Luminous accent cloud (MEDIUM, HIGH) */}
+          {cloudCount >= 4 && (
+            <div
+              className={motionClass('rh-aurora-orb-3')}
+              style={{
+                left: '-2%',
+                bottom: '-6%',
+                width: '94%',
+                height: '70%',
+                backgroundImage: gradients.orb3,
+              }}
+            />
+          )}
+
+          {/* Cloud 4 — Wide atmospheric mist (HIGH only) */}
+          {cloudCount >= 6 && (
+            <div
+              className={motionClass('rh-aurora-orb-4')}
+              style={{
+                left: '-16%',
+                top: '14%',
+                width: '126%',
+                height: '78%',
+                backgroundImage: gradients.orb4,
+              }}
+            />
+          )}
+
+          {/* Cloud 5 — Agile warm/pearl core pocket (HIGH only) */}
+          {cloudCount >= 6 && (
+            <div
+              className={motionClass('rh-aurora-orb-5')}
+              style={{
+                left: '10%',
+                bottom: '-14%',
+                width: '82%',
+                height: '62%',
+                backgroundImage: gradients.orb5,
+              }}
+            />
+          )}
+
+          {/* Cloud 6 — Ethereal upper canopy halo (MEDIUM, HIGH) */}
+          {cloudCount >= 4 && (
+            <div style={upperCanopyStyle}>
+              <div
+                className={motionClass('rh-aurora-orb-6')}
+                style={{
+                  left: '-6%',
+                  top: '-14%',
+                  width: '112%',
+                  height: '72%',
+                  backgroundImage: gradients.orb6,
+                }}
+              />
+            </div>
+          )}
         </div>
       </div>
     );

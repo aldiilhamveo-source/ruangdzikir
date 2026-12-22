@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
-import { isAndroid } from '../../utils/platform';
+import { usePerformanceConfig } from '../../performance';
 import { unlockRuangHatiAudio, playInterfaceOpen } from '../../utils/ruangHatiAudio';
 
 interface RuangHatiHomeCardProps {
@@ -14,6 +14,7 @@ interface RuangHatiHomeCardProps {
  */
 export const RuangHatiHomeCard: React.FC<RuangHatiHomeCardProps> = React.memo(
   ({ onOpen, themeColor }) => {
+    const perfConfig = usePerformanceConfig();
     const isPink = themeColor === 'pink';
 
     const handleClick = () => {
@@ -32,17 +33,23 @@ export const RuangHatiHomeCard: React.FC<RuangHatiHomeCardProps> = React.memo(
         }}
       >
         {/* Subtle bottom atmospheric aurora whisper */}
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none absolute -bottom-10 left-1/2 -translate-x-1/2 w-[120%] h-28 rounded-full rh-home-aurora-glow ${
-            isAndroid ? '' : 'blur-2xl'
-          }`}
-          style={{
-            background: isPink
-              ? 'radial-gradient(ellipse at 50% 80%, rgba(232, 128, 186, 0.34) 0%, rgba(192, 152, 245, 0.24) 48%, transparent 78%)'
-              : 'radial-gradient(ellipse at 50% 80%, rgba(102, 166, 255, 0.34) 0%, rgba(164, 148, 255, 0.24) 48%, transparent 78%)',
-          }}
-        />
+        {perfConfig.tier !== 'minimal' && (
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute -bottom-10 left-1/2 -translate-x-1/2 w-[120%] h-28 rounded-full rh-home-aurora-glow ${
+              perfConfig.blurMode === 'full'
+                ? 'blur-2xl'
+                : perfConfig.blurMode === 'reduced'
+                ? 'blur-lg'
+                : ''
+            }`}
+            style={{
+              background: isPink
+                ? 'radial-gradient(ellipse at 50% 80%, rgba(232, 128, 186, 0.34) 0%, rgba(192, 152, 245, 0.24) 48%, transparent 78%)'
+                : 'radial-gradient(ellipse at 50% 80%, rgba(102, 166, 255, 0.34) 0%, rgba(164, 148, 255, 0.24) 48%, transparent 78%)',
+            }}
+          />
+        )}
 
         <div className="relative z-10 flex flex-col gap-3.5">
           {/* Header Row: Minimal Emblem + Title */}

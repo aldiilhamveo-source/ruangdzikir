@@ -376,13 +376,29 @@ header {
 }
 
 /* ==========================================================================
-   CORE GLASSMORPHISM SURFACES (GENUINE TRANSLUCENCY + BLUR + SPECULAR RIM)
+   CORE GLASSMORPHISM SURFACES (ADAPTIVE BLUR VIA PERFORMANCE ENGINE TOKENS)
    ========================================================================== */
+:root {
+  --perf-blur-lg: 24px;
+  --perf-blur-md: 20px;
+  --perf-blur-sm: 14px;
+  --perf-blur-nav: 24px;
+  --perf-saturate: 165%;
+}
+
+html[data-perf-tier='medium'] {
+  --perf-blur-lg: 12px;
+  --perf-blur-md: 10px;
+  --perf-blur-sm: 8px;
+  --perf-blur-nav: 12px;
+  --perf-saturate: 138%;
+}
+
 .glass-surface,
 .glass-card {
   background: var(--glass-bg);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(var(--perf-blur-md)) saturate(var(--perf-saturate));
+  -webkit-backdrop-filter: blur(var(--perf-blur-md)) saturate(var(--perf-saturate));
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow), var(--glass-inset);
   color: var(--text-primary);
@@ -390,8 +406,8 @@ header {
 
 .glass-panel {
   background: var(--glass-bg-elevated);
-  backdrop-filter: blur(24px) saturate(165%);
-  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  backdrop-filter: blur(var(--perf-blur-lg)) saturate(var(--perf-saturate));
+  -webkit-backdrop-filter: blur(var(--perf-blur-lg)) saturate(var(--perf-saturate));
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow-elevated), var(--glass-inset);
   color: var(--text-primary);
@@ -399,8 +415,8 @@ header {
 
 .glass-subtle {
   background: var(--glass-bg-subtle);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(var(--perf-blur-sm)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--perf-blur-sm)) saturate(140%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-inset);
   color: var(--text-primary);
@@ -408,8 +424,8 @@ header {
 
 .glass-nav {
   background: var(--nav-bg);
-  backdrop-filter: blur(24px) saturate(170%);
-  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(var(--perf-blur-nav)) saturate(var(--perf-saturate));
+  -webkit-backdrop-filter: blur(var(--perf-blur-nav)) saturate(var(--perf-saturate));
   border: 1px solid var(--nav-border);
   box-shadow: var(--nav-shadow), var(--glass-inset);
 }
@@ -439,8 +455,8 @@ html[data-theme='pink'][data-mode='dark'] .nav-tasbih-orb {
 
 .glass-search {
   background: var(--glass-bg-elevated);
-  backdrop-filter: blur(16px) saturate(150%);
-  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(var(--perf-blur-sm)) saturate(145%);
+  -webkit-backdrop-filter: blur(var(--perf-blur-sm)) saturate(145%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-inset);
   color: var(--text-primary);
@@ -448,8 +464,8 @@ html[data-theme='pink'][data-mode='dark'] .nav-tasbih-orb {
 
 .glass-pill-inactive {
   background: var(--glass-bg-subtle);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(var(--perf-blur-sm));
+  -webkit-backdrop-filter: blur(var(--perf-blur-sm));
   border: 1px solid var(--glass-border);
   color: var(--text-secondary);
 }
@@ -466,9 +482,13 @@ html.dark .glass-search {
   box-shadow: none;
 }
 
-/* Android Chrome / PWA Optimization: semi-solid surfaces without heavy backdrop blur for buttery 60fps */
-/* Strictly scoped to Light Mode on <html> so Dark Mode cards are never overridden by body tokens */
-html.is-android:not(.dark):not([data-mode='dark']) {
+/* ==========================================================================
+   ADAPTIVE PERFORMANCE TIER OVERRIDES (LOW & MINIMAL)
+   Semi-solid elevated surfaces + zero backdrop/CSS blur for crisp 60fps
+   readability on constrained hardware without stripping capable devices.
+   ========================================================================== */
+html[data-perf-tier='low']:not(.dark):not([data-mode='dark']),
+html[data-perf-tier='minimal']:not(.dark):not([data-mode='dark']) {
   --glass-bg: rgba(255, 255, 255, 0.94);
   --glass-bg-elevated: rgba(255, 255, 255, 0.98);
   --glass-bg-subtle: rgba(238, 246, 255, 0.92);
@@ -480,8 +500,10 @@ html.is-android:not(.dark):not([data-mode='dark']) {
   --nav-shadow: 0 6px 18px -6px rgba(28, 68, 138, 0.15);
 }
 
-html.is-android.theme-pink:not(.dark):not([data-mode='dark']),
-html.is-android[data-theme='pink']:not([data-mode='dark']) {
+html[data-perf-tier='low'].theme-pink:not(.dark):not([data-mode='dark']),
+html[data-perf-tier='low'][data-theme='pink']:not([data-mode='dark']),
+html[data-perf-tier='minimal'].theme-pink:not(.dark):not([data-mode='dark']),
+html[data-perf-tier='minimal'][data-theme='pink']:not([data-mode='dark']) {
   --glass-bg: rgba(255, 255, 255, 0.94);
   --glass-bg-elevated: rgba(255, 255, 255, 0.98);
   --glass-bg-subtle: rgba(253, 241, 247, 0.92);
@@ -493,9 +515,12 @@ html.is-android[data-theme='pink']:not([data-mode='dark']) {
   --nav-shadow: 0 6px 18px -6px rgba(158, 42, 92, 0.14);
 }
 
-html.is-android.dark,
-html.is-android[data-mode='dark'],
-html.is-android[data-theme='blue'][data-mode='dark'] {
+html[data-perf-tier='low'].dark,
+html[data-perf-tier='low'][data-mode='dark'],
+html[data-perf-tier='low'][data-theme='blue'][data-mode='dark'],
+html[data-perf-tier='minimal'].dark,
+html[data-perf-tier='minimal'][data-mode='dark'],
+html[data-perf-tier='minimal'][data-theme='blue'][data-mode='dark'] {
   --glass-bg: #102144;
   --glass-bg-elevated: #162C58;
   --glass-bg-subtle: rgba(255, 255, 255, 0.08);
@@ -512,8 +537,10 @@ html.is-android[data-theme='blue'][data-mode='dark'] {
   --nav-shadow: 0 6px 18px -6px rgba(1, 5, 16, 0.52);
 }
 
-html.is-android.dark.theme-pink,
-html.is-android[data-theme='pink'][data-mode='dark'] {
+html[data-perf-tier='low'].dark.theme-pink,
+html[data-perf-tier='low'][data-theme='pink'][data-mode='dark'],
+html[data-perf-tier='minimal'].dark.theme-pink,
+html[data-perf-tier='minimal'][data-theme='pink'][data-mode='dark'] {
   --glass-bg: #26112E;
   --glass-bg-elevated: #32173C;
   --glass-bg-subtle: rgba(255, 255, 255, 0.08);
@@ -530,58 +557,73 @@ html.is-android[data-theme='pink'][data-mode='dark'] {
   --nav-shadow: 0 6px 18px -6px rgba(8, 2, 12, 0.54);
 }
 
-.is-android .glass-surface,
-.is-android .glass-card,
-.is-android .glass-panel,
-.is-android .glass-subtle,
-.is-android .glass-nav,
-.is-android .glass-search,
-.is-android .glass-pill-inactive,
-.is-android .app-detail-header::before,
-.is-android .custom-dua-input,
-.is-android .custom-dua-textarea,
-.is-android [class*="backdrop-blur"],
-.is-android [style*="backdrop-filter"] {
+html[data-perf-tier='low'] .glass-surface,
+html[data-perf-tier='low'] .glass-card,
+html[data-perf-tier='low'] .glass-panel,
+html[data-perf-tier='low'] .glass-subtle,
+html[data-perf-tier='low'] .glass-nav,
+html[data-perf-tier='low'] .glass-search,
+html[data-perf-tier='low'] .glass-pill-inactive,
+html[data-perf-tier='low'] .app-detail-header::before,
+html[data-perf-tier='low'] .custom-dua-input,
+html[data-perf-tier='low'] .custom-dua-textarea,
+html[data-perf-tier='low'] [class*="backdrop-blur"],
+html[data-perf-tier='low'] [style*="backdrop-filter"],
+html[data-perf-tier='minimal'] .glass-surface,
+html[data-perf-tier='minimal'] .glass-card,
+html[data-perf-tier='minimal'] .glass-panel,
+html[data-perf-tier='minimal'] .glass-subtle,
+html[data-perf-tier='minimal'] .glass-nav,
+html[data-perf-tier='minimal'] .glass-search,
+html[data-perf-tier='minimal'] .glass-pill-inactive,
+html[data-perf-tier='minimal'] .app-detail-header::before,
+html[data-perf-tier='minimal'] .custom-dua-input,
+html[data-perf-tier='minimal'] .custom-dua-textarea,
+html[data-perf-tier='minimal'] [class*="backdrop-blur"],
+html[data-perf-tier='minimal'] [style*="backdrop-filter"] {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
-.is-android [class*="blur-"],
-.is-android [style*="blur("] {
+html[data-perf-tier='low'] [class*="blur-"],
+html[data-perf-tier='low'] [style*="blur("],
+html[data-perf-tier='minimal'] [class*="blur-"],
+html[data-perf-tier='minimal'] [style*="blur("] {
   filter: none !important;
 }
 
-.is-android .nav-tasbih-orb {
+html[data-perf-tier='low'] .nav-tasbih-orb,
+html[data-perf-tier='minimal'] .nav-tasbih-orb {
   box-shadow: 0 6px 14px -4px var(--primary-glow), inset 0 1px 1px rgba(255, 255, 255, 0.28);
 }
 
-.is-android .fixed.inset-0[class*="backdrop-blur"] {
-  background-color: rgba(3, 8, 20, 0.64);
+html[data-perf-tier='low'] .fixed.inset-0[class*="backdrop-blur"],
+html[data-perf-tier='minimal'] .fixed.inset-0[class*="backdrop-blur"] {
+  background-color: rgba(3, 8, 20, 0.62);
 }
 
-.is-android .glass-card,
-.is-android .glass-panel,
-.is-android .glass-nav,
-.is-android button,
-.is-android input,
-.is-android textarea {
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
-}
-
-.is-android .dzikir-card.enter {
+html[data-perf-tier='low'] .dzikir-card.enter,
+html[data-perf-tier='minimal'] .dzikir-card.enter {
   animation: none !important;
 }
 
-.is-android .animated-card,
-.is-android .ruang-hajat-card,
-.is-android .ruang-hajat-sub-card {
+html[data-perf-tier='low'] .animated-card,
+html[data-perf-tier='low'] .ruang-hajat-card,
+html[data-perf-tier='low'] .ruang-hajat-sub-card,
+html[data-perf-tier='minimal'] .animated-card,
+html[data-perf-tier='minimal'] .ruang-hajat-card,
+html[data-perf-tier='minimal'] .ruang-hajat-sub-card {
   will-change: auto !important;
 }
 
-.is-android .sky-cloud-drift,
-.is-android .sky-leaf-fall,
-.is-android .sky-star-twinkle,
-.is-android .sky-moon-glow {
+html[data-perf-tier='low'] .sky-cloud-drift,
+html[data-perf-tier='low'] .sky-leaf-fall,
+html[data-perf-tier='low'] .sky-star-twinkle,
+html[data-perf-tier='low'] .sky-moon-glow,
+html[data-perf-tier='minimal'] .sky-cloud-drift,
+html[data-perf-tier='minimal'] .sky-leaf-fall,
+html[data-perf-tier='minimal'] .sky-star-twinkle,
+html[data-perf-tier='minimal'] .sky-moon-glow {
   animation: none !important;
   will-change: auto !important;
 }
@@ -2209,7 +2251,54 @@ button, select, a, div {
   will-change: transform, opacity;
 }
 
-.is-android .rh-home-aurora-glow {
+html[data-perf-tier='low'] .rh-aurora-cloud,
+html[data-perf-tier='low'] .rh-mood-blob-breath,
+html[data-perf-tier='low'] .rh-cloud-puff-left,
+html[data-perf-tier='low'] .rh-cloud-puff-right,
+html[data-perf-tier='low'] .rh-cloud-puff-top,
+html[data-perf-tier='low'] .rh-sky-cloud-slow,
+html[data-perf-tier='low'] .rh-sky-cloud-alt,
+html[data-perf-tier='low'] .rh-star-twinkle,
+html[data-perf-tier='low'] .rh-home-aurora-glow,
+html[data-perf-tier='minimal'] .rh-aurora-cloud,
+html[data-perf-tier='minimal'] .rh-mood-blob-breath,
+html[data-perf-tier='minimal'] .rh-cloud-puff-left,
+html[data-perf-tier='minimal'] .rh-cloud-puff-right,
+html[data-perf-tier='minimal'] .rh-cloud-puff-top,
+html[data-perf-tier='minimal'] .rh-sky-cloud-slow,
+html[data-perf-tier='minimal'] .rh-sky-cloud-alt,
+html[data-perf-tier='minimal'] .rh-star-twinkle,
+html[data-perf-tier='minimal'] .rh-home-aurora-glow,
+html[data-reduced-motion='true'] .rh-aurora-cloud,
+html[data-reduced-motion='true'] .rh-mood-blob-breath,
+html[data-reduced-motion='true'] .rh-cloud-puff-left,
+html[data-reduced-motion='true'] .rh-cloud-puff-right,
+html[data-reduced-motion='true'] .rh-cloud-puff-top,
+html[data-reduced-motion='true'] .rh-sky-cloud-slow,
+html[data-reduced-motion='true'] .rh-sky-cloud-alt,
+html[data-reduced-motion='true'] .rh-star-twinkle,
+html[data-reduced-motion='true'] .rh-home-aurora-glow {
+  animation: none !important;
+  will-change: auto !important;
+}
+
+html[data-perf-tier='minimal'] .rh-stage-ready .rh-word-enter,
+html[data-perf-tier='minimal'] .rh-stage-ready .rh-subtitle-enter,
+html[data-perf-tier='minimal'] .rh-stage-ready .rh-chip-slot,
+html[data-perf-tier='minimal'] .rh-stage-ready .rh-footer-enter,
+html[data-reduced-motion='true'] .rh-stage-ready .rh-word-enter,
+html[data-reduced-motion='true'] .rh-stage-ready .rh-subtitle-enter,
+html[data-reduced-motion='true'] .rh-stage-ready .rh-chip-slot,
+html[data-reduced-motion='true'] .rh-stage-ready .rh-footer-enter {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+html[data-perf-tier='low'] .hw-control-pop-in,
+html[data-perf-tier='low'] .hw-card-pop-in,
+html[data-perf-tier='minimal'] .hw-control-pop-in,
+html[data-perf-tier='minimal'] .hw-card-pop-in {
   animation: none !important;
 }
 
