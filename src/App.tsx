@@ -39,6 +39,7 @@ import { getRuangHatiSoundEnabled, unlockRuangHatiAudio } from './utils/ruangHat
 import { stopProgressiveAmbient } from './utils/ruangHatiProcessingAudio';
 import { velvetAudioEngine } from './utils/velvetAudioEngine';
 import { EmotionId } from './data/ruangHatiContextEngine';
+import { applySystemStatusBarColor, getAppThemeTopHex } from './utils/statusBarColor';
 
 export default function App() {
   const { isStandalone } = usePWAInstall();
@@ -275,9 +276,8 @@ export default function App() {
   useEffect(() => {
     setIsBottomNavCompact(false);
     scrollTopRef.current = 0;
-    const rootEl = document.getElementById('root');
-    if (rootEl) {
-      rootEl.scrollTop = 0;
+    if (typeof window !== 'undefined') {
+      window.scrollTo(0, 0);
     }
   }, [activeTab]);
 
@@ -306,16 +306,14 @@ export default function App() {
   };
 
   useEffect(() => {
-    const rootEl = document.getElementById('root');
-    if (!rootEl) return;
-    const onRootScroll = () => {
-      updateCompactNavFromScroll(
-        rootEl.scrollTop,
-        Math.max(0, rootEl.scrollHeight - rootEl.clientHeight)
-      );
+    if (typeof window === 'undefined') return;
+    const onWindowScroll = () => {
+      const currentScrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      updateCompactNavFromScroll(currentScrollTop, maxScroll);
     };
-    rootEl.addEventListener('scroll', onRootScroll, { passive: true });
-    return () => rootEl.removeEventListener('scroll', onRootScroll);
+    window.addEventListener('scroll', onWindowScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onWindowScroll);
   }, []);
 
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
@@ -344,23 +342,22 @@ export default function App() {
       root.classList.remove('theme-pink');
     }
 
-    const themeHex = isDarkMode
-      ? (themeColor === 'pink' ? '#16091A' : '#07122B')
-      : (themeColor === 'pink' ? '#FCE4EF' : '#DCEBFF');
+    const themeHex = getAppThemeTopHex(themeColor, isDarkMode);
 
     const manifestFile = themeColor === 'pink' ? '/manifest-pink.json' : '/manifest-blue.json';
     const iconFile = themeColor === 'pink' ? '/icon-pink-192.svg' : '/icon-192.svg';
     const appleIconFile = themeColor === 'pink' ? '/apple-touch-icon-pink.png' : '/apple-touch-icon.png';
 
-    const metaThemeColor = document.getElementById('theme-color-meta');
-    if (metaThemeColor) metaThemeColor.setAttribute('content', themeHex);
+    if (ruangHatiStage === 'closed') {
+      applySystemStatusBarColor(themeHex);
+    }
     const manifestLink = document.getElementById('pwa-manifest');
     if (manifestLink) manifestLink.setAttribute('href', manifestFile);
     const faviconLink = document.getElementById('app-favicon');
     if (faviconLink) faviconLink.setAttribute('href', iconFile);
     const touchIconLink = document.getElementById('apple-touch-icon');
     if (touchIconLink) touchIconLink.setAttribute('href', appleIconFile);
-  }, [themeColor, isDarkMode]);
+  }, [themeColor, isDarkMode, activeTab, selectedGlobalDoaId, ruangHatiStage]);
 
   useEffect(() => {
     if (!window.history.state) {

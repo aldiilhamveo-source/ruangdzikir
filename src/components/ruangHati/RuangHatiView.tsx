@@ -52,6 +52,11 @@ import {
   VelvetMode,
 } from '../../utils/velvetAudioEngine';
 import { EmotionId } from '../../data/ruangHatiContextEngine';
+import {
+  applySystemStatusBarColor,
+  getAppThemeTopHex,
+  getMoodTopHex,
+} from '../../utils/statusBarColor';
 import { RuangHatiAurora, AuroraPhase } from './RuangHatiAurora';
 import { RuangHatiQuestionStage } from './RuangHatiQuestionStage';
 import { RuangHatiMoodSliderStage } from './RuangHatiMoodSliderStage';
@@ -244,6 +249,19 @@ export default function RuangHatiView({
       void releaseBreathingWakeLock();
     }
   }, [phase, acquireBreathingWakeLock, releaseBreathingWakeLock]);
+
+  // Synchronize top status bar + html/body background seamlessly with the active mood & phase
+  useEffect(() => {
+    if (isExiting) {
+      applySystemStatusBarColor(getAppThemeTopHex(themeColor, isDarkMode));
+      return;
+    }
+    const moodForBar =
+      phase === 'questions' && questionStep === 0
+        ? previewMood
+        : (answers.emotion ?? previewMood);
+    applySystemStatusBarColor(getMoodTopHex(moodForBar, isDarkMode));
+  }, [phase, questionStep, previewMood, answers.emotion, isDarkMode, themeColor, isExiting]);
 
   const handleToggleSound = () => {
     if (isExiting || isClosingRef.current) return;

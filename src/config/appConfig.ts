@@ -14,6 +14,17 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.161',
+    date: '21 Desember 2026',
+    title: 'Mode Standar PWA + Sinkronisasi Warna Status Bar Dinamis per Menu & Mood',
+    category: 'Pembaruan',
+    changes: [
+      'Mengembalikan konfigurasi PWA index.html ke mode standar bebas bug ruang kosong bawah: menghapus viewport-fit=cover, mengembalikan apple-mobile-web-app-status-bar-style ke default, dan menjaga meta #theme-color-meta tunggal',
+      'Menghapus hack position: fixed; inset: 0; pada html dan #root di index.css serta mengembalikan layout scroll dokumen normal (min-height: 100dvh) dengan tombol bawah dan navbar yang proporsional',
+      'Menambahkan utilitas statusBarColor.ts untuk memperbarui meta theme-color, documentElement.style.backgroundColor, dan body.style.backgroundColor secara otomatis setiap berpindah menu maupun saat menggeser mood di Ruang Hati sesuai warna latar teratas yang sedang aktif'
+    ]
+  },
+  {
     version: '3.160',
     date: '21 Desember 2026',
     title: 'Ruang Hati: Tombol Bawah Frosted Glass & Ruang Scroll Lebih Lega',
