@@ -32,6 +32,7 @@ import { RuangHatiLiquidTransition } from './components/ruangHati/RuangHatiLiqui
 import { PwaUpdateBanner } from './components/PwaUpdateBanner';
 import DailyDzikirReminderModal from './components/DailyDzikirReminderModal';
 import BaqarahNightReminderModal from './components/BaqarahNightReminderModal';
+import RuangHatiPromoModal from './components/RuangHatiPromoModal';
 import { getDailyReminderData, isRizqReminderEnabled, isNightReminderEnabled } from './utils/dailyReminder';
 import { shouldTriggerBaqarahReminder } from './utils/baqarahNightReminder';
 import { allDoaData } from './data/doaData';
@@ -46,6 +47,7 @@ export default function App() {
   const [previewBypassed, setPreviewBypassed] = useState(false);
   const [hasSeenSplash, setHasSeenSplash] = useState(false);
   const [hasSeenOnboarding, setHasSeenOnboarding] = useLocalStorage('ruangDzikir_onboardingCompleted', false);
+  const [hasSeenRuangHatiPromo, setHasSeenRuangHatiPromo] = useLocalStorage<boolean>('ruangDzikir_seenRuangHatiPromo_v1', false);
   const [userName, setUserName] = useLocalStorage('ruangDzikir_userName', 'Aldi');
   const [themeColor, setThemeColor] = useLocalStorage<'blue' | 'pink'>('themeColor', 'blue');
   const [themeMode, setThemeMode] = useLocalStorage<'light' | 'dark' | 'auto'>('ruangDzikir_themeMode', 'auto');
@@ -696,6 +698,11 @@ export default function App() {
 
   const isRuangHatiMounted = ruangHatiStage !== 'closed';
   const isRuangHatiVisible = ruangHatiStage === 'open';
+  const showRuangHatiPromo =
+    !hasSeenRuangHatiPromo &&
+    activeTab === 'beranda' &&
+    !isRuangHatiMounted &&
+    !selectedGlobalDoaId;
 
   const showBottomNav =
     !selectedGlobalDoaId &&
@@ -715,14 +722,22 @@ export default function App() {
       }}
     >
       <PwaUpdateBanner />
+      <RuangHatiPromoModal
+        isOpen={showRuangHatiPromo}
+        onTry={() => {
+          setHasSeenRuangHatiPromo(true);
+          openRuangHatiWithShapeTransition();
+        }}
+        onDismiss={() => setHasSeenRuangHatiPromo(true)}
+      />
       <DailyDzikirReminderModal
-        isOpen={showDailyReminder && !reminderSnoozed && activeTab !== 'tasbih' && !isRuangHatiMounted}
+        isOpen={showDailyReminder && !reminderSnoozed && activeTab !== 'tasbih' && !isRuangHatiMounted && !showRuangHatiPromo}
         onClose={handleCloseDailyReminder}
         onSnooze={handleSnoozeDailyReminder}
         themeColor={themeColor}
       />
       <BaqarahNightReminderModal
-        isOpen={showBaqarahReminder && !reminderSnoozed && activeTab !== 'tasbih' && !isRuangHatiMounted}
+        isOpen={showBaqarahReminder && !reminderSnoozed && activeTab !== 'tasbih' && !isRuangHatiMounted && !showRuangHatiPromo}
         onClose={() => setShowBaqarahReminder(false)}
         onSnooze={handleSnoozeBaqarahReminder}
         themeColor={themeColor}

@@ -14,6 +14,29 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.163',
+    date: '22 Desember 2026',
+    title: 'Karakter Awan Breathe dengan Tangan, Efek Hembusan Halus & Lambaian Sapaan',
+    category: 'Pembaruan',
+    changes: [
+      'Mengubah karakter Breathe (tahap pembuka dan sesi atur napas aktif) menjadi karakter awan lembut 5-lobe bercahaya dengan mata kapsul vertikal khas serta tambahan mulut ekspresif',
+      'Menambahkan sepasang tangan bergaya ilustrasi garis putih yang ikut bergerak seirama napas (terangkat lembut saat tarik napas dan rileks saat menghembuskan)',
+      'Menambahkan efek hembusan napas halus berupa garis tiupan dan kabut udara transparan yang mengalir lembut dari mulut bulat "o" saat fase hembuskan napas',
+      'Menambahkan animasi tangan kanan melambai ("dada-dada menyapa") lengkap dengan aksen gerak, pipi merona, senyum hangat, dan kedipan mata alami saat sesi napas selesai'
+    ]
+  },
+  {
+    version: '3.162',
+    date: '21 Desember 2026',
+    title: 'Modal Sambutan Satu Kali Fitur Baru Ruang Hati',
+    category: 'Fitur Baru',
+    changes: [
+      'Menambahkan modal sambutan satu kali bergaya glassmorphism yang memperkenalkan fitur baru Ruang Hati dengan ringkasan singkat dan tombol "Coba Ruang Hati"',
+      'Menyimpan status modal di localStorage sehingga hanya tampil satu kali setelah pengguna mencoba atau menutupnya',
+      'Menahan sementara modal pengingat harian dan malam saat modal sambutan tampil agar tidak muncul bertumpuk'
+    ]
+  },
+  {
     version: '3.161',
     date: '21 Desember 2026',
     title: 'Mode Standar PWA + Sinkronisasi Warna Status Bar Dinamis per Menu & Mood',
