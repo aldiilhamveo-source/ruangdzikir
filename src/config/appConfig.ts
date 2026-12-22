@@ -14,6 +14,16 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.168',
+    date: '22 Desember 2026',
+    title: 'Perbaikan Celah Subpixel 1–2px Tepi Bawah Layar Breathe di iOS PWA',
+    category: 'Perbaikan',
+    changes: [
+      'Menambahkan overscan background kanvas Breathe (`position: fixed; inset: -2px; width/height: calc(100% + 4px)`) dengan `overflow: hidden` serta pembulatan ke atas ukuran piksel Retina agar tidak muncul garis noise 1–2px di tepi bawah iPhone',
+      'Menyelaraskan `background-color` pada `html` dan `body` secara langsung dengan warna tepi bawah gradien langit Breathe & "Sudah siap?" (sambil menjaga meta `theme-color` tetap mengikuti warna tepi atas) sehingga tidak ada warna putih atau konten belakang yang bocor dari tepi bawah'
+    ]
+  },
+  {
     version: '3.167',
     date: '22 Desember 2026',
     title: 'Warna Langit Breathe Tetap Mengikuti Palet Mood Aktif (Bebas Abu-Abu)',

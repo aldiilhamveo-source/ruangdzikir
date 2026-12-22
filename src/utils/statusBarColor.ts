@@ -41,19 +41,23 @@ export function getMoodTopHex(mood: EmotionId | null | undefined, isDarkMode: bo
 
 /**
  * Applies the active hex color to `<meta name="theme-color">`, `<html>`, and `<body>`.
+ * When `bodyBgHex` is provided (e.g., matching the bottom gradient stop on Breathe screens),
+ * `<html>` and `<body>` use `bodyBgHex` so zero white/page-behind noise can bleed through
+ * a 1-2px Retina subpixel edge at the bottom of iOS PWAs.
  */
-export function applySystemStatusBarColor(hexColor: string): void {
-  if (typeof document === 'undefined' || !hexColor) return;
+export function applySystemStatusBarColor(statusBarHex: string, bodyBgHex?: string): void {
+  if (typeof document === 'undefined' || !statusBarHex) return;
 
   const metaTheme =
     document.getElementById('theme-color-meta') ||
     document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.setAttribute('content', hexColor);
+    metaTheme.setAttribute('content', statusBarHex);
   }
 
-  document.documentElement.style.backgroundColor = hexColor;
+  const pageBg = bodyBgHex || statusBarHex;
+  document.documentElement.style.backgroundColor = pageBg;
   if (document.body) {
-    document.body.style.backgroundColor = hexColor;
+    document.body.style.backgroundColor = pageBg;
   }
 }

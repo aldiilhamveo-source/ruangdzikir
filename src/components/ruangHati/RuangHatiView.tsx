@@ -859,10 +859,11 @@ export default function RuangHatiView({
           });
         }
       }}
-      className={`fixed inset-0 z-[80] w-full overflow-hidden overflow-x-hidden select-none ${
+      className={`fixed inset-x-0 top-0 -bottom-[2px] z-[80] w-full overflow-hidden overflow-x-hidden select-none ${
         isPortalEntering ? 'pointer-events-none' : 'pointer-events-auto'
       }`}
       style={{
+        height: 'calc(100% + 2px)',
         background: themeCanvasBg,
         paddingLeft: 'env(safe-area-inset-left, 0px)',
         paddingRight: 'env(safe-area-inset-right, 0px)',

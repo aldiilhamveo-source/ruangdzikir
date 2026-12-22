@@ -414,8 +414,8 @@ export const RuangHatiBreathingIntroStage: React.FC<RuangHatiBreathingIntroStage
   const sky = useBreathingSkyTheme(mood, isDarkMode);
   const uiTokens = useMemo(() => getMoodUiTokens(mood, isDarkMode), [mood, isDarkMode]);
 
-  const handleIntroSkyTopColor = useCallback((hex: string) => {
-    applySystemStatusBarColor(hex);
+  const handleIntroSkyColors = useCallback((topHex: string, bottomHex: string) => {
+    applySystemStatusBarColor(topHex, bottomHex);
   }, []);
 
   return (
@@ -426,7 +426,7 @@ export const RuangHatiBreathingIntroStage: React.FC<RuangHatiBreathingIntroStage
         sessionProgressRef={introProgressRef}
         breathLevelRef={introBreathRef}
         isActive
-        onSkyTopColorChange={handleIntroSkyTopColor}
+        onSkyColorsChange={handleIntroSkyColors}
       />
       <motion.div
         initial={{ opacity: 0 }}
@@ -758,9 +758,9 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
   const sky = useBreathingSkyTheme(mood, isDarkMode);
   const uiTokens = useMemo(() => getMoodUiTokens(mood, isDarkMode), [mood, isDarkMode]);
 
-  const handleActiveSkyTopColor = useCallback((hex: string) => {
+  const handleActiveSkyColors = useCallback((topHex: string, bottomHex: string) => {
     if (isActive) {
-      applySystemStatusBarColor(hex);
+      applySystemStatusBarColor(topHex, bottomHex);
     }
   }, [isActive]);
 
@@ -1286,7 +1286,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
         sessionProgressRef={sessionProgressRef}
         breathLevelRef={breathLevelRef}
         isActive={isActive}
-        onSkyTopColorChange={handleActiveSkyTopColor}
+        onSkyColorsChange={handleActiveSkyColors}
       />
 
       <motion.div

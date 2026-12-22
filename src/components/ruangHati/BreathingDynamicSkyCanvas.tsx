@@ -17,8 +17,8 @@ export interface BreathingDynamicSkyCanvasProps {
   breathLevelRef: React.MutableRefObject<number>;
   /** True while the Breathe screen is active and visible */
   isActive?: boolean;
-  /** Optional throttled callback receiving the live top-of-sky hex color for PWA status bar sync */
-  onSkyTopColorChange?: (hex: string) => void;
+  /** Optional throttled callback receiving live top & bottom sky hex colors for status bar + html/body sync */
+  onSkyColorsChange?: (topHex: string, bottomHex: string) => void;
 }
 
 interface SkyColorKeyframe {
@@ -689,8 +689,9 @@ export const BreathingDynamicSkyCanvas: React.FC<BreathingDynamicSkyCanvasProps>
   sessionProgressRef,
   breathLevelRef,
   isActive = true,
-  onSkyTopColorChange,
+  onSkyColorsChange,
 }) => {
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const perfConfig = usePerformanceConfig();
 
@@ -699,9 +700,15 @@ export const BreathingDynamicSkyCanvas: React.FC<BreathingDynamicSkyCanvasProps>
     [mood, isDarkMode]
   );
 
+  // Instant solid fallback background matching initial bottom sky stop so zero white/noise ever peeks through
+  const initialBottomHex = useMemo(
+    () => rgbToHex(keyframes[0].bottom),
+    [keyframes]
+  );
+
   // Store callback & perfConfig in refs so RAF loop never restarts or flashes mid-session
-  const onSkyTopColorChangeRef = useRef(onSkyTopColorChange);
-  onSkyTopColorChangeRef.current = onSkyTopColorChange;
+  const onSkyColorsChangeRef = useRef(onSkyColorsChange);
+  onSkyColorsChangeRef.current = onSkyColorsChange;
   const perfConfigRef = useRef(perfConfig);
   perfConfigRef.current = perfConfig;
 
@@ -725,11 +732,12 @@ export const BreathingDynamicSkyCanvas: React.FC<BreathingDynamicSkyCanvasProps>
     let viewHeight = canvas.clientHeight || window.innerHeight || 844;
 
     const syncCanvasSize = () => {
-      const nextW = canvas.clientWidth || window.innerWidth || 390;
-      const nextH = canvas.clientHeight || window.innerHeight || 844;
+      const nextW = canvas.clientWidth || (window.innerWidth || 390) + 4;
+      const nextH = canvas.clientHeight || (window.innerHeight || 844) + 4;
       const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
-      const targetPixelW = Math.max(1, Math.round(nextW * dpr));
-      const targetPixelH = Math.max(1, Math.round(nextH * dpr));
+      // Ceil + overscan pixels eliminate any 1-2px Retina subpixel hairline gap on iPhone PWA
+      const targetPixelW = Math.max(1, Math.ceil(nextW * dpr) + 2);
+      const targetPixelH = Math.max(1, Math.ceil(nextH * dpr) + 4);
 
       if (canvas.width !== targetPixelW || canvas.height !== targetPixelH) {
         canvas.width = targetPixelW;
@@ -768,8 +776,10 @@ export const BreathingDynamicSkyCanvas: React.FC<BreathingDynamicSkyCanvasProps>
     let birdSpawnCooldown = 0.15;
     let lastTimeMs = performance.now();
     let elapsedSec = 0;
-    let lastStatusBarSyncMs = 0;
+    // Start at -Infinity so frame 0 ALWAYS syncs status bar + html/body bottom color immediately on mount
+    let lastStatusBarSyncMs = -Infinity;
     let lastSentTopRgb: RGB | null = null;
+    let lastSentBottomRgb: RGB | null = null;
     let rafId = 0;
     let isDisposed = false;
 
@@ -815,30 +825,39 @@ export const BreathingDynamicSkyCanvas: React.FC<BreathingDynamicSkyCanvasProps>
 
       const palette = sampleSkyPalette(keyframes, progress);
 
-      // Optional throttled PWA top status bar sync so iOS header glides seamlessly with the sky
-      if (
-        onSkyTopColorChangeRef.current &&
-        nowMs - lastStatusBarSyncMs >= 420
-      ) {
-        const diff = lastSentTopRgb
+      // Sync top status bar color & html/body bottom-matched background color immediately on mount and smoothly along progress
+      if (nowMs - lastStatusBarSyncMs >= 360) {
+        const topDiff = lastSentTopRgb
           ? Math.abs(lastSentTopRgb[0] - palette.top[0]) +
             Math.abs(lastSentTopRgb[1] - palette.top[1]) +
             Math.abs(lastSentTopRgb[2] - palette.top[2])
           : 999;
-        if (diff >= 5) {
+        const bottomDiff = lastSentBottomRgb
+          ? Math.abs(lastSentBottomRgb[0] - palette.bottom[0]) +
+            Math.abs(lastSentBottomRgb[1] - palette.bottom[1]) +
+            Math.abs(lastSentBottomRgb[2] - palette.bottom[2])
+          : 999;
+
+        if (topDiff >= 4 || bottomDiff >= 4) {
           lastSentTopRgb = palette.top;
+          lastSentBottomRgb = palette.bottom;
           lastStatusBarSyncMs = nowMs;
-          onSkyTopColorChangeRef.current(rgbToHex(palette.top));
+          const topHex = rgbToHex(palette.top);
+          const bottomHex = rgbToHex(palette.bottom);
+          if (wrapperRef.current) {
+            wrapperRef.current.style.backgroundColor = bottomHex;
+          }
+          onSkyColorsChangeRef.current?.(topHex, bottomHex);
         }
       }
 
-      // 1. CONTINUOUS SKY GRADIENT (real-time per-frame color interpolation)
+      // 1. CONTINUOUS SKY GRADIENT (overpainted slightly beyond bounds to seal Retina subpixels)
       const skyGrad = ctx.createLinearGradient(0, 0, 0, viewHeight);
       skyGrad.addColorStop(0, rgbStr(palette.top, 1));
       skyGrad.addColorStop(0.52, rgbStr(palette.mid, 1));
       skyGrad.addColorStop(1, rgbStr(palette.bottom, 1));
       ctx.fillStyle = skyGrad;
-      ctx.fillRect(0, 0, viewWidth, viewHeight);
+      ctx.fillRect(-2, -2, viewWidth + 4, viewHeight + 6);
 
       // 2. SOFT BREATH-RESPONSIVE CENTRAL AMBIENT LUMINANCE
       const glowRadius = Math.max(viewWidth, viewHeight) * (0.44 + breath * 0.08);
@@ -1096,10 +1115,22 @@ export const BreathingDynamicSkyCanvas: React.FC<BreathingDynamicSkyCanvasProps>
   ]);
 
   return (
-    <canvas
-      ref={canvasRef}
+    <div
+      ref={wrapperRef}
       aria-hidden="true"
-      className="absolute inset-0 w-full h-full pointer-events-none select-none z-[1]"
-    />
+      className="fixed pointer-events-none select-none overflow-hidden z-[1]"
+      style={{
+        inset: '-2px',
+        width: 'calc(100% + 4px)',
+        height: 'calc(100% + 4px)',
+        backgroundColor: initialBottomHex,
+      }}
+    >
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="block w-full h-full pointer-events-none select-none"
+      />
+    </div>
   );
 };
