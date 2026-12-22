@@ -12,6 +12,7 @@ import {
 import {
   startBreathingGuideAudio,
   setBreathingAudioPhase,
+  setBreathingNatureProgress,
   stopBreathingNoiseOnly,
 } from '../../utils/ruangHatiBreathingAudio';
 import { applySystemStatusBarColor } from '../../utils/statusBarColor';
@@ -754,6 +755,12 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
   const cycleRef = useRef<number>(1);
   const readyRef = useRef<boolean>(false);
   const readyStartRef = useRef<number | null>(null);
+  const soundEnabledRef = useRef<boolean>(soundEnabled);
+  const lastNatureAudioSyncRef = useRef<number>(-1);
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
 
   const sky = useBreathingSkyTheme(mood, isDarkMode);
   const uiTokens = useMemo(() => getMoodUiTokens(mood, isDarkMode), [mood, isDarkMode]);
@@ -764,7 +771,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
     }
   }, [isActive]);
 
-  // Synchronize VelvetAudioEngine Breathe mode with active visibility & mute toggle
+  // Synchronize VelvetAudioEngine Breathe mode & 3-phase Nature Soundscape with active visibility & mute toggle
   // Full engine fade-out to silence when entering Prayer / Dzikir is owned by parent RuangHatiView.
   useEffect(() => {
     if (!isActive || !soundEnabled) {
@@ -773,7 +780,10 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
     }
 
     const currentAudioPhase = readyRef.current ? 'ready' : phaseRef.current;
+    const currentProgress = readyRef.current ? 1 : sessionProgressRef.current;
+    lastNatureAudioSyncRef.current = currentProgress;
     startBreathingGuideAudio(currentAudioPhase);
+    setBreathingNatureProgress(currentProgress);
 
     return () => {
       stopBreathingNoiseOnly(0.5);
@@ -784,6 +794,8 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
   useEffect(() => {
     if (!isActive || !soundEnabled) return;
     if (isReady) {
+      lastNatureAudioSyncRef.current = 1;
+      setBreathingNatureProgress(1);
       setBreathingAudioPhase('ready');
     } else if (breathPhase !== 'countdown') {
       setBreathingAudioPhase(breathPhase);
@@ -1122,12 +1134,25 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
     readyRef.current = false;
     readyStartRef.current = null;
     sessionProgressRef.current = 0;
+    lastNatureAudioSyncRef.current = -1;
     breathLevelRef.current = 0.16;
     setBreathPhase('countdown');
     setCountdownNum(3);
     setPhaseSecond(Math.round(INHALE_MS / 1000));
     setCycleNumber(1);
     setIsReady(false);
+
+    const syncNatureAudioProgress = (progress: number) => {
+      if (!soundEnabledRef.current) return;
+      if (
+        lastNatureAudioSyncRef.current < 0 ||
+        Math.abs(progress - lastNatureAudioSyncRef.current) >= 0.008 ||
+        (progress >= 1 && lastNatureAudioSyncRef.current < 1)
+      ) {
+        lastNatureAudioSyncRef.current = progress;
+        setBreathingNatureProgress(progress);
+      }
+    };
 
     if (!isActive) {
       applyBreathVisuals(0.16, 'countdown', 0, 0, 0);
@@ -1136,11 +1161,14 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
 
     if (prefersReducedMotion) {
       applyBreathVisuals(0.5, 'countdown', 0, 0, 0);
+      syncNatureAudioProgress(0);
 
       const startedAt = performance.now();
       const intervalId = window.setInterval(() => {
         const elapsed = performance.now() - startedAt;
-        sessionProgressRef.current = Math.min(1, Math.max(0, elapsed / TOTAL_TIMELINE_MS));
+        const nextProgress = Math.min(1, Math.max(0, elapsed / TOTAL_TIMELINE_MS));
+        sessionProgressRef.current = nextProgress;
+        syncNatureAudioProgress(nextProgress);
         if (elapsed < COUNTDOWN_TOTAL_MS) {
           const nextNum = Math.max(1, COUNTDOWN_STEPS - Math.floor(elapsed / COUNTDOWN_STEP_MS));
           if (nextNum !== countdownRef.current) {
@@ -1151,6 +1179,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
         }
         if (elapsed >= TOTAL_TIMELINE_MS) {
           sessionProgressRef.current = 1;
+          syncNatureAudioProgress(1);
           readyRef.current = true;
           setIsReady(true);
           applyBreathVisuals(0.52, 'ready', 1, 0, 1);
@@ -1196,10 +1225,13 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
     let rafId = 0;
     const startedAt = performance.now();
     applyBreathVisuals(0.16, 'countdown', 0, 0, 0);
+    syncNatureAudioProgress(0);
 
     const tick = (now: number) => {
       const elapsed = now - startedAt;
-      sessionProgressRef.current = Math.min(1, Math.max(0, elapsed / TOTAL_TIMELINE_MS));
+      const nextProgress = Math.min(1, Math.max(0, elapsed / TOTAL_TIMELINE_MS));
+      sessionProgressRef.current = nextProgress;
+      syncNatureAudioProgress(nextProgress);
 
       if (elapsed < COUNTDOWN_TOTAL_MS) {
         const p = elapsed / COUNTDOWN_TOTAL_MS;

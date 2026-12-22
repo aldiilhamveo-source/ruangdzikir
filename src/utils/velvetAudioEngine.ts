@@ -256,6 +256,7 @@ const MASTER_TARGET_GAIN = 0.72; // Clear & warm at 50% device volume (0.65 - 0.
 const MUSIC_BUS_NORMAL_GAIN = 1.0; // Normal music bus level
 const MUSIC_BUS_DUCK_GAIN = 0.40; // Ducked smoothly inside Breathe (35% - 45% range)
 const BREATH_BUS_NORMAL_GAIN = 1.0; // Clear full breath bus level
+const NATURE_BUS_NORMAL_GAIN = 0.72; // ~25–30% softer than breath so nature sits gently behind breath & ambient music
 const BUS_DUCK_FADE_SEC = 1.2; // Smooth 1.2s duck / restore ramp
 const PAD_SUM_GAIN = 0.44; // Warm cushion sitting gently beneath the piano melody
 const SUB_TARGET_GAIN = 0.14; // Enveloping low warmth without muddying the melody
@@ -265,6 +266,15 @@ const PIANO_BASE_PEAK = 0.19; // Singing, expressive Soft Felt Piano / Warm Harp
 const SHIMMER_CHIME_GAIN = 0.032; // Delicate high sparkle in the distance
 const BREATH_INHALE_GAIN = 0.14;
 const BREATH_EXHALE_GAIN = 0.18;
+// 3-Phase Breathe Nature Soundscape tuning
+const NATURE_RAIN_PEAK_GAIN = 0.115; // Cozy gentle rain outside window (~25–30% quieter than breath)
+const NATURE_RAIN_FADE_IN_SEC = 1.5;
+const NATURE_RAIN_FADE_OUT_START = 0.28;
+const NATURE_RAIN_FADE_OUT_END = 0.38;
+const NATURE_BIRD_START = 0.35;
+const NATURE_BIRD_END = 0.68;
+const NATURE_CRICKET_FADE_IN_START = 0.68;
+const NATURE_CRICKET_FADE_IN_END = 0.75;
 const CHORD_DURATION_MS = 6500; // Smooth 4-step chord progression every 6.5s
 const CHORD_GLIDE_SEC = 1.65; // Silky frequency glide time constant/ramp
 const MELODY_STEP_MS = 1000; // Relaxed ~60 BPM beat grid with generous breathing space
@@ -293,19 +303,43 @@ interface BreathLayerNodes {
   allNodes: AudioNode[];
 }
 
+interface NatureLayerNodes {
+  // Shared nature dry + dedicated Dark Reverb send (routed into natureBusGain -> masterLowShelf)
+  dryBus: GainNode;
+  reverbSend: GainNode;
+  convolver: ConvolverNode;
+  reverbLP: BiquadFilterNode;
+  reverbWet: GainNode;
+
+  // Phase 1 Rain (0% – 38%): Pink/Brown Noise -> HP 200Hz -> LP ~1100Hz + subtle breeze LFO
+  rainSource: AudioBufferSourceNode | null;
+  rainLfo: OscillatorNode | null;
+  rainEnvGain: GainNode;
+  rainLP: BiquadFilterNode | null;
+  rainNodes: AudioNode[];
+  rainFadeInDoneAt: number;
+  rainStopped: boolean;
+
+  // Phase 3 Night Crickets (68% – 100%): sub-bus gain smoothly fading in across 68%–75%
+  cricketBusGain: GainNode;
+
+  allNodes: AudioNode[];
+}
+
 interface VelvetGraph {
   id: number;
   ctx: AudioContext;
   theme: VelvetRotatingPreset;
   disposed: boolean;
 
-  // Core bus nodes (split strictly into musicBusGain & breathBusGain before master chain)
+  // Core bus nodes (split strictly into musicBusGain, breathBusGain & natureBusGain before master chain)
   masterGain: GainNode;
   compressor: DynamicsCompressorNode;
   masterLowPass: BiquadFilterNode;
   masterLowShelf: BiquadFilterNode;
   musicBusGain: GainNode;
   breathBusGain: GainNode;
+  natureBusGain: GainNode;
   dryBus: GainNode;
   reverbSend: GainNode;
   convolver: ConvolverNode;
@@ -326,8 +360,9 @@ interface VelvetGraph {
   oscillators: OscillatorNode[];
   nodes: AudioNode[];
 
-  // Optional dynamic Breath layer (exists strictly inside Breathe menu)
+  // Optional dynamic Breath & 3-Phase Nature layers (exist strictly inside Breathe menu)
   breath: BreathLayerNodes | null;
+  nature: NatureLayerNodes | null;
 }
 
 /**
@@ -464,6 +499,84 @@ function createPinkNoiseBuffer(ctx: AudioContext): AudioBuffer {
   return buffer;
 }
 
+/**
+ * Generates a warm, seamlessly looping 6-second stereo Pink/Brown hybrid noise buffer
+ * tailored for gentle rain outside a window (warm low-mid texture, zero harsh static or loop seam).
+ */
+function createRainNoiseBuffer(ctx: AudioContext): AudioBuffer {
+  const sampleRate = ctx.sampleRate;
+  const durationSec = 6.0;
+  const length = Math.floor(sampleRate * durationSec);
+  const fadeSamples = Math.floor(sampleRate * 0.3);
+  const totalGen = length + fadeSamples;
+  const buffer = ctx.createBuffer(2, length, sampleRate);
+
+  for (let ch = 0; ch < 2; ch++) {
+    const raw = new Float32Array(totalGen);
+    let b0 = 0;
+    let b1 = 0;
+    let b2 = 0;
+    let b3 = 0;
+    let b4 = 0;
+    let b5 = 0;
+    let b6 = 0;
+    let brown = 0;
+
+    // Warm up filter state so start and end share identical spectral energy
+    for (let i = 0; i < 1024; i++) {
+      const w = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + w * 0.0555179;
+      b1 = 0.99332 * b1 + w * 0.0750759;
+      b2 = 0.96900 * b2 + w * 0.1538520;
+      b3 = 0.86650 * b3 + w * 0.3104856;
+      b4 = 0.55000 * b4 + w * 0.5329522;
+      b5 = -0.7616 * b5 - w * 0.0168980;
+      b6 = w * 0.115926;
+      brown = (brown + 0.024 * w) * 0.985;
+    }
+
+    for (let i = 0; i < totalGen; i++) {
+      const w = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + w * 0.0555179;
+      b1 = 0.99332 * b1 + w * 0.0750759;
+      b2 = 0.96900 * b2 + w * 0.1538520;
+      b3 = 0.86650 * b3 + w * 0.3104856;
+      b4 = 0.55000 * b4 + w * 0.5329522;
+      b5 = -0.7616 * b5 - w * 0.0168980;
+      const pink = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.055;
+      b6 = w * 0.115926;
+      brown = (brown + 0.024 * w) * 0.985;
+      const blended = pink * 0.68 + brown * 0.42;
+      raw[i] = Math.max(-0.92, Math.min(0.92, blended));
+    }
+
+    const out = buffer.getChannelData(ch);
+    let mean = 0;
+    for (let i = 0; i < length; i++) {
+      let s = raw[i];
+      if (i < fadeSamples) {
+        const t = i / fadeSamples;
+        const fadeIn = Math.sin(t * Math.PI * 0.5);
+        const fadeOut = Math.cos(t * Math.PI * 0.5);
+        s = raw[i] * fadeIn + raw[length + i] * fadeOut;
+      }
+      out[i] = s;
+      mean += s;
+    }
+    mean /= length;
+    for (let i = 0; i < length; i++) {
+      out[i] = Math.max(-0.9, Math.min(0.9, out[i] - mean));
+    }
+  }
+
+  return buffer;
+}
+
+function smoothstep01(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
 function createStereoPanner(ctx: AudioContext, pan: number): AudioNode {
   if (typeof ctx.createStereoPanner === 'function') {
     try {
@@ -486,6 +599,7 @@ export class VelvetAudioEngine {
 
   private reverbIrCache: { sampleRate: number; buffer: AudioBuffer } | null = null;
   private pinkNoiseCache: { sampleRate: number; buffer: AudioBuffer } | null = null;
+  private rainNoiseCache: { sampleRate: number; buffer: AudioBuffer } | null = null;
 
   private activeThemeIndex: number = readCurrentThemeIndex();
   private sessionActive = false;
@@ -496,6 +610,7 @@ export class VelvetAudioEngine {
 
   private desiredMode: VelvetMode = 'ambient';
   private desiredBreathPhase: VelvetBreathPhase = 'countdown';
+  private natureProgress = 0;
 
   // Chord progression & Felt Piano melody sequencer state
   private currentChordIndex = 0;
@@ -509,6 +624,11 @@ export class VelvetAudioEngine {
   private stopTimer: number | null = null;
   private rebuildTimer: number | null = null;
   private breathStopTimer: number | null = null;
+  private natureStopTimer: number | null = null;
+  private rainStopTimer: number | null = null;
+  private birdTimer: number | null = null;
+  private birdSubTimer: number | null = null;
+  private cricketTimer: number | null = null;
   private chordTimer: number | null = null;
   private melodyTimer: number | null = null;
   private chimeTimer: number | null = null;
@@ -548,6 +668,45 @@ export class VelvetAudioEngine {
     }
   }
 
+  private clearNatureStopTimer(): void {
+    if (this.natureStopTimer !== null) {
+      window.clearTimeout(this.natureStopTimer);
+      this.natureStopTimer = null;
+    }
+  }
+
+  private clearRainStopTimer(): void {
+    if (this.rainStopTimer !== null) {
+      window.clearTimeout(this.rainStopTimer);
+      this.rainStopTimer = null;
+    }
+  }
+
+  private clearBirdTimers(): void {
+    if (this.birdTimer !== null) {
+      window.clearTimeout(this.birdTimer);
+      this.birdTimer = null;
+    }
+    if (this.birdSubTimer !== null) {
+      window.clearTimeout(this.birdSubTimer);
+      this.birdSubTimer = null;
+    }
+  }
+
+  private clearCricketTimer(): void {
+    if (this.cricketTimer !== null) {
+      window.clearTimeout(this.cricketTimer);
+      this.cricketTimer = null;
+    }
+  }
+
+  private clearNatureTimers(): void {
+    this.clearNatureStopTimer();
+    this.clearRainStopTimer();
+    this.clearBirdTimers();
+    this.clearCricketTimer();
+  }
+
   private clearChordTimer(): void {
     if (this.chordTimer !== null) {
       window.clearTimeout(this.chordTimer);
@@ -583,19 +742,22 @@ export class VelvetAudioEngine {
     this.clearMelodyTimer();
     this.clearChimeTimer();
     this.clearIntroTimers();
+    this.clearBirdTimers();
+    this.clearCricketTimer();
   }
 
   private clearAllTimers(): void {
     this.clearStopTimer();
     this.clearRebuildTimer();
     this.clearBreathStopTimer();
+    this.clearNatureTimers();
     this.clearSchedulerTimers();
   }
 
   /**
    * HARD TEARDOWN for iOS PWA (`visibilitychange` hidden, `pagehide`, `blur`):
    * 1. Immediately sets masterGain (and bus gains) to 0.0001.
-   * 2. Cancels ALL timers/schedulers (melody, chords, chimes, breath, rebuild).
+   * 2. Cancels ALL timers/schedulers (melody, chords, chimes, breath, birds, crickets, rain, rebuild).
    * 3. Stops & disconnects EVERY oscillator & buffer source, clears all node arrays.
    * 4. Calls ctx.close() (NOT suspend()) and nulls out context & buffer caches so
    *    iOS hardware audio buffers are completely wiped clean.
@@ -626,9 +788,17 @@ export class VelvetAudioEngine {
         graph.musicBusGain.gain.setValueAtTime(MIN_EXP_GAIN, now);
         graph.breathBusGain.gain.cancelScheduledValues(now);
         graph.breathBusGain.gain.setValueAtTime(MIN_EXP_GAIN, now);
+        graph.natureBusGain.gain.cancelScheduledValues(now);
+        graph.natureBusGain.gain.setValueAtTime(MIN_EXP_GAIN, now);
         if (graph.breath) {
           graph.breath.envGain.gain.cancelScheduledValues(now);
           graph.breath.envGain.gain.setValueAtTime(MIN_EXP_GAIN, now);
+        }
+        if (graph.nature) {
+          graph.nature.rainEnvGain.gain.cancelScheduledValues(now);
+          graph.nature.rainEnvGain.gain.setValueAtTime(MIN_EXP_GAIN, now);
+          graph.nature.cricketBusGain.gain.cancelScheduledValues(now);
+          graph.nature.cricketBusGain.gain.setValueAtTime(MIN_EXP_GAIN, now);
         }
       } catch {
         // Ignore
@@ -811,6 +981,16 @@ export class VelvetAudioEngine {
     return this.pinkNoiseCache.buffer;
   }
 
+  private getRainNoise(ctx: AudioContext): AudioBuffer {
+    if (!this.rainNoiseCache || this.rainNoiseCache.sampleRate !== ctx.sampleRate) {
+      this.rainNoiseCache = {
+        sampleRate: ctx.sampleRate,
+        buffer: createRainNoiseBuffer(ctx),
+      };
+    }
+    return this.rainNoiseCache.buffer;
+  }
+
   private trackOneShot(sources: AudioScheduledSourceNode | AudioScheduledSourceNode[], nodes: AudioNode[]): void {
     const sourceList = Array.isArray(sources) ? sources : [sources];
     const entry: ActiveOneShot = { sources: sourceList, nodes };
@@ -881,9 +1061,60 @@ export class VelvetAudioEngine {
     breath.allNodes.length = 0;
   }
 
+  private disposeRainSubLayerImmediate(nature: NatureLayerNodes): void {
+    this.clearRainStopTimer();
+    nature.rainStopped = true;
+
+    if (nature.rainSource) {
+      try {
+        nature.rainSource.onended = null;
+        nature.rainSource.stop();
+      } catch {
+        // Ignore
+      }
+      nature.rainSource = null;
+    }
+    if (nature.rainLfo) {
+      try {
+        nature.rainLfo.stop();
+      } catch {
+        // Ignore
+      }
+      nature.rainLfo = null;
+    }
+    nature.rainLP = null;
+
+    for (const node of nature.rainNodes) {
+      try {
+        node.disconnect();
+      } catch {
+        // Ignore
+      }
+    }
+    nature.rainNodes.length = 0;
+  }
+
+  private disposeNatureLayerImmediate(graph: VelvetGraph): void {
+    this.clearNatureTimers();
+    const nature = graph.nature;
+    if (!nature) return;
+    graph.nature = null;
+
+    this.disposeRainSubLayerImmediate(nature);
+
+    for (const node of nature.allNodes) {
+      try {
+        node.disconnect();
+      } catch {
+        // Ignore
+      }
+    }
+    nature.allNodes.length = 0;
+  }
+
   /**
-   * Stops and disconnects EVERY oscillator, LFO, chime, piano note, noise buffer, filter,
-   * and gain node, and clears all node reference arrays.
+   * Stops and disconnects EVERY oscillator, LFO, chime, piano note, noise buffer, nature sound,
+   * filter, and gain node, and clears all node reference arrays.
    */
   private hardTeardownImmediate(closeCtx = true): void {
     this.clearAllTimers();
@@ -898,6 +1129,7 @@ export class VelvetAudioEngine {
     if (graph && !graph.disposed) {
       graph.disposed = true;
       this.disposeBreathLayerImmediate(graph);
+      this.disposeNatureLayerImmediate(graph);
 
       for (const osc of graph.oscillators) {
         try {
@@ -927,6 +1159,7 @@ export class VelvetAudioEngine {
     if (closeCtx) {
       this.reverbIrCache = null;
       this.pinkNoiseCache = null;
+      this.rainNoiseCache = null;
       closeAndResetSharedRuangHatiAudioContext();
     }
   }
@@ -985,6 +1218,7 @@ export class VelvetAudioEngine {
     // === SPLIT BUSES BEFORE MASTER CHAIN ===
     // 1. musicBusGain  (Pad, Sub-bass, Melody, Shimmer Chimes) -> masterLowShelf
     // 2. breathBusGain (Breathe dual-formant Pink Noise + dedicated dark reverb) -> masterLowShelf
+    // 3. natureBusGain (3-Phase Breathe Nature Soundscape: Rain -> Distant Birds -> Night Crickets) -> masterLowShelf
     const initialDuck =
       this.desiredMode === 'breathe' && this.desiredBreathPhase !== 'ready'
         ? MUSIC_BUS_DUCK_GAIN
@@ -996,6 +1230,13 @@ export class VelvetAudioEngine {
     const breathBusGain = reg(ctx.createGain());
     breathBusGain.gain.setValueAtTime(BREATH_BUS_NORMAL_GAIN, ctx.currentTime);
     breathBusGain.connect(masterLowShelf);
+
+    const natureBusGain = reg(ctx.createGain());
+    natureBusGain.gain.setValueAtTime(
+      this.desiredMode === 'breathe' ? NATURE_BUS_NORMAL_GAIN : MIN_EXP_GAIN,
+      ctx.currentTime
+    );
+    natureBusGain.connect(masterLowShelf);
 
     // === MUSIC DRY + DARK VELVETY REVERB BUS ===
     const dryBus = reg(ctx.createGain());
@@ -1130,6 +1371,7 @@ export class VelvetAudioEngine {
       masterLowShelf,
       musicBusGain,
       breathBusGain,
+      natureBusGain,
       dryBus,
       reverbSend,
       convolver,
@@ -1146,6 +1388,7 @@ export class VelvetAudioEngine {
       oscillators,
       nodes,
       breath: null,
+      nature: null,
     };
   }
 
@@ -1449,15 +1692,510 @@ export class VelvetAudioEngine {
     }, Math.ceil(dur * 1000) + 45);
   }
 
+  /* ==========================================================================
+     3-PHASE BREATHE NATURE SOUNDSCAPE (Rain -> Distant Birds -> Night Crickets)
+     Routed strictly through `natureBusGain` + Dark Reverb -> Master Chain.
+     ========================================================================== */
+
+  private ensureNatureLayer(graph: VelvetGraph): NatureLayerNodes {
+    if (graph.nature) return graph.nature;
+    this.clearNatureStopTimer();
+
+    const { ctx } = graph;
+    const now = ctx.currentTime;
+    const allNodes: AudioNode[] = [];
+    const track = <T extends AudioNode>(n: T): T => {
+      allNodes.push(n);
+      return n;
+    };
+
+    // Ensure natureBusGain sits smoothly at its calm background level (~25–30% quieter than breath)
+    try {
+      anchorParam(graph.natureBusGain.gain, now, MIN_EXP_GAIN, 1.2);
+      graph.natureBusGain.gain.linearRampToValueAtTime(NATURE_BUS_NORMAL_GAIN, now + 0.18);
+    } catch {
+      // Ignore
+    }
+
+    const dryBus = track(ctx.createGain());
+    dryBus.gain.value = 0.72;
+    dryBus.connect(graph.natureBusGain);
+
+    const reverbSend = track(ctx.createGain());
+    reverbSend.gain.value = 1.0;
+
+    const convolver = track(ctx.createConvolver());
+    convolver.buffer = this.getReverbIR(ctx);
+
+    // Warm dark reverb tail filter so rain, distant birds, and night crickets sit naturally in the room
+    const reverbLP = track(ctx.createBiquadFilter());
+    reverbLP.type = 'lowpass';
+    reverbLP.frequency.value = 2400;
+    reverbLP.Q.value = 0.55;
+
+    const reverbWet = track(ctx.createGain());
+    reverbWet.gain.value = 0.85;
+
+    reverbSend.connect(convolver);
+    convolver.connect(reverbLP);
+    reverbLP.connect(reverbWet);
+    reverbWet.connect(graph.natureBusGain);
+
+    const rainEnvGain = track(ctx.createGain());
+    rainEnvGain.gain.setValueAtTime(MIN_EXP_GAIN, now);
+
+    const rainDrySend = track(ctx.createGain());
+    rainDrySend.gain.value = 0.56;
+    const rainRevSend = track(ctx.createGain());
+    rainRevSend.gain.value = 0.64;
+
+    rainEnvGain.connect(rainDrySend);
+    rainEnvGain.connect(rainRevSend);
+    rainDrySend.connect(dryBus);
+    rainRevSend.connect(reverbSend);
+
+    // Phase 3 Crickets sub-bus (fades in smoothly over 68%–75% progress)
+    const cricketBusGain = track(ctx.createGain());
+    const initialCricketGain =
+      this.natureProgress >= NATURE_CRICKET_FADE_IN_START
+        ? Math.max(
+            MIN_EXP_GAIN,
+            smoothstep01(NATURE_CRICKET_FADE_IN_START, NATURE_CRICKET_FADE_IN_END, this.natureProgress)
+          )
+        : MIN_EXP_GAIN;
+    cricketBusGain.gain.setValueAtTime(initialCricketGain, now);
+
+    const cricketDrySend = track(ctx.createGain());
+    cricketDrySend.gain.value = 0.45;
+    const cricketRevSend = track(ctx.createGain());
+    cricketRevSend.gain.value = 0.68;
+
+    cricketBusGain.connect(cricketDrySend);
+    cricketBusGain.connect(cricketRevSend);
+    cricketDrySend.connect(dryBus);
+    cricketRevSend.connect(reverbSend);
+
+    const rainNodes: AudioNode[] = [];
+    let rainSource: AudioBufferSourceNode | null = null;
+    let rainLfo: OscillatorNode | null = null;
+    let rainLP: BiquadFilterNode | null = null;
+    let rainFadeInDoneAt = now;
+    let rainStopped = true;
+
+    // Only mount Phase 1 Rain source if progress is still within the rain window (< 38%)
+    if (this.natureProgress < NATURE_RAIN_FADE_OUT_END) {
+      const trackRain = <T extends AudioNode>(n: T): T => {
+        rainNodes.push(n);
+        return n;
+      };
+
+      rainSource = trackRain(ctx.createBufferSource());
+      rainSource.buffer = this.getRainNoise(ctx);
+      rainSource.loop = true;
+
+      // High-pass ~200 Hz + Low-pass ~1100 Hz = warm rain outside window (zero harsh static)
+      const rainHP = trackRain(ctx.createBiquadFilter());
+      rainHP.type = 'highpass';
+      rainHP.frequency.value = 200;
+      rainHP.Q.value = 0.7;
+
+      rainLP = trackRain(ctx.createBiquadFilter());
+      rainLP.type = 'lowpass';
+      rainLP.frequency.value = 1100;
+      rainLP.Q.value = 0.65;
+
+      const rainWarmth = trackRain(ctx.createBiquadFilter());
+      rainWarmth.type = 'peaking';
+      rainWarmth.frequency.value = 420;
+      rainWarmth.Q.value = 0.8;
+      rainWarmth.gain.value = 1.8;
+
+      // Gentle slow wind-breeze modulation on rain low-pass cutoff (±110 Hz @ 0.13 Hz)
+      rainLfo = trackRain(ctx.createOscillator());
+      rainLfo.type = 'sine';
+      rainLfo.frequency.value = 0.13;
+      const rainLfoGain = trackRain(ctx.createGain());
+      rainLfoGain.gain.value = 110;
+      rainLfo.connect(rainLfoGain);
+      rainLfoGain.connect(rainLP.frequency);
+
+      rainSource.connect(rainHP);
+      rainHP.connect(rainLP);
+      rainLP.connect(rainWarmth);
+      rainWarmth.connect(rainEnvGain);
+
+      rainSource.start(now);
+      rainLfo.start(now);
+      rainStopped = false;
+
+      const rainFactor =
+        this.natureProgress <= NATURE_RAIN_FADE_OUT_START
+          ? 1
+          : 1 - smoothstep01(NATURE_RAIN_FADE_OUT_START, NATURE_RAIN_FADE_OUT_END, this.natureProgress);
+      const targetRain = Math.max(MIN_EXP_GAIN, NATURE_RAIN_PEAK_GAIN * rainFactor);
+      try {
+        rainEnvGain.gain.setValueAtTime(MIN_EXP_GAIN, now);
+        rainEnvGain.gain.exponentialRampToValueAtTime(targetRain, now + NATURE_RAIN_FADE_IN_SEC);
+      } catch {
+        // Ignore
+      }
+      rainFadeInDoneAt = now + NATURE_RAIN_FADE_IN_SEC;
+    }
+
+    const layer: NatureLayerNodes = {
+      dryBus,
+      reverbSend,
+      convolver,
+      reverbLP,
+      reverbWet,
+      rainSource,
+      rainLfo,
+      rainEnvGain,
+      rainLP,
+      rainNodes,
+      rainFadeInDoneAt,
+      rainStopped,
+      cricketBusGain,
+      allNodes,
+    };
+
+    graph.nature = layer;
+    this.syncNatureSchedulers(graph);
+    return layer;
+  }
+
+  private fadeOutAndDisposeNatureLayer(graph: VelvetGraph, fadeSec = 0.5): void {
+    this.clearBirdTimers();
+    this.clearCricketTimer();
+    this.clearRainStopTimer();
+
+    const nature = graph.nature;
+    if (!nature) return;
+    this.clearNatureStopTimer();
+
+    const now = graph.ctx.currentTime;
+    const dur = Math.max(0.15, fadeSec);
+
+    try {
+      anchorParam(graph.natureBusGain.gain, now, MIN_EXP_GAIN, 1.2);
+      graph.natureBusGain.gain.exponentialRampToValueAtTime(MIN_EXP_GAIN, now + dur);
+      anchorParam(nature.rainEnvGain.gain, now, MIN_EXP_GAIN, 1.0);
+      nature.rainEnvGain.gain.exponentialRampToValueAtTime(MIN_EXP_GAIN, now + dur);
+      anchorParam(nature.cricketBusGain.gain, now, MIN_EXP_GAIN, 1.2);
+      nature.cricketBusGain.gain.exponentialRampToValueAtTime(MIN_EXP_GAIN, now + dur);
+    } catch {
+      // Ignore
+    }
+
+    this.natureStopTimer = window.setTimeout(() => {
+      this.natureStopTimer = null;
+      if (this.graph === graph && graph.nature === nature) {
+        this.disposeNatureLayerImmediate(graph);
+      }
+    }, Math.ceil(dur * 1000) + 50);
+  }
+
+  /**
+   * Phase 2: Plays a soft distant bird chirp (sine 2200–3400 Hz, 80–150 ms pitch glide,
+   * silky envelope, heavily bathed in Dark Reverb for airy sky distance).
+   */
+  private playDistantBirdChirp(graph: VelvetGraph, gainScale = 1.0, panHint?: number): void {
+    if (graph.disposed || graph.ctx.state !== 'running' || !graph.nature) return;
+    if (this.desiredMode !== 'breathe' || this.isMuted || !getRuangHatiSoundEnabled() || this.isHidden()) {
+      return;
+    }
+
+    const { ctx, nature } = graph;
+    const now = ctx.currentTime + 0.008;
+    const dur = 0.085 + Math.random() * 0.062; // 85–147 ms gentle curved chirp
+    const shape = Math.floor(Math.random() * 3);
+
+    let fStart: number;
+    let fMid: number;
+    let fEnd: number;
+
+    if (shape === 0) {
+      // Gentle rising-falling arch
+      fStart = 2280 + Math.random() * 440;
+      fMid = Math.min(3380, fStart * (1.16 + Math.random() * 0.1));
+      fEnd = Math.max(2200, fStart * (0.97 + Math.random() * 0.06));
+    } else if (shape === 1) {
+      // Soft upward call with delicate top settle
+      fStart = 2240 + Math.random() * 380;
+      fMid = Math.min(3360, fStart * (1.2 + Math.random() * 0.08));
+      fEnd = Math.max(2220, fMid * 0.94);
+    } else {
+      // Soft descending songbird sigh
+      fStart = 2850 + Math.random() * 480;
+      fMid = Math.min(3400, fStart * 1.03);
+      fEnd = Math.max(2220, 2260 + Math.random() * 340);
+    }
+
+    const peak = (0.044 + Math.random() * 0.016) * gainScale;
+    const attack = dur * 0.34;
+    const panVal = panHint ?? (Math.random() * 1.24 - 0.62);
+
+    try {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(fStart, now);
+      osc.frequency.exponentialRampToValueAtTime(fMid, now + dur * 0.46);
+      osc.frequency.exponentialRampToValueAtTime(fEnd, now + dur);
+
+      const birdLP = ctx.createBiquadFilter();
+      birdLP.type = 'lowpass';
+      birdLP.frequency.value = 3400;
+      birdLP.Q.value = 0.5;
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(MIN_EXP_GAIN, now);
+      env.gain.linearRampToValueAtTime(peak, now + attack);
+      env.gain.exponentialRampToValueAtTime(MIN_EXP_GAIN, now + dur);
+      env.gain.linearRampToValueAtTime(0, now + dur + 0.015);
+
+      const panner = createStereoPanner(ctx, panVal);
+
+      // Heavily routed to Dark Reverb so the chirp floats gently in the far distance
+      const drySend = ctx.createGain();
+      drySend.gain.value = 0.2;
+
+      const revSend = ctx.createGain();
+      revSend.gain.value = 0.96;
+
+      osc.connect(birdLP);
+      birdLP.connect(env);
+      env.connect(panner);
+      panner.connect(drySend);
+      panner.connect(revSend);
+      drySend.connect(nature.dryBus);
+      revSend.connect(nature.reverbSend);
+
+      this.trackOneShot(osc, [osc, birdLP, env, panner, drySend, revSend]);
+      osc.start(now);
+      osc.stop(now + dur + 0.04);
+    } catch {
+      // Ignore
+    }
+  }
+
+  private scheduleNextBird(graph: VelvetGraph, initialDelayMs?: number): void {
+    this.clearBirdTimers();
+    if (!this.isPlaying || this.isMuted || !getRuangHatiSoundEnabled() || this.isHidden()) return;
+    if (this.desiredMode !== 'breathe' || !graph.nature) return;
+    if (this.natureProgress < NATURE_BIRD_START || this.natureProgress > NATURE_BIRD_END) return;
+
+    const delayMs = initialDelayMs ?? (3500 + Math.random() * 2500); // 3.5 – 6.0 seconds
+    this.birdTimer = window.setTimeout(() => {
+      this.birdTimer = null;
+      if (!this.isPlaying || this.graph !== graph || graph.disposed || graph.ctx.state !== 'running') return;
+      if (this.isMuted || !getRuangHatiSoundEnabled() || this.isHidden()) return;
+      if (this.desiredMode !== 'breathe' || !graph.nature) return;
+      if (this.natureProgress < NATURE_BIRD_START || this.natureProgress > NATURE_BIRD_END) return;
+
+      const pan = Math.random() * 1.24 - 0.62;
+      this.playDistantBirdChirp(graph, 1.0, pan);
+
+      // Occasionally (~45%) follow with a softer second distant chirp nearby
+      if (Math.random() < 0.45) {
+        const subDelayMs = 175 + Math.random() * 95;
+        this.birdSubTimer = window.setTimeout(() => {
+          this.birdSubTimer = null;
+          if (!this.isPlaying || this.graph !== graph || graph.disposed || graph.ctx.state !== 'running') return;
+          if (this.desiredMode !== 'breathe' || !graph.nature) return;
+          if (this.natureProgress > NATURE_BIRD_END) return;
+          this.playDistantBirdChirp(graph, 0.72, Math.max(-0.7, Math.min(0.7, pan + (Math.random() - 0.5) * 0.18)));
+        }, subDelayMs);
+      }
+
+      this.scheduleNextBird(graph);
+    }, delayMs);
+  }
+
+  /**
+   * Phase 3: Plays a calm rural night cricket phrase (soft sine 4000–4400 Hz with smooth AM
+   * tremolo forming 3–4 short gentle pulses, filtered & sent lightly to Dark Reverb).
+   */
+  private playNightCricketPhrase(graph: VelvetGraph): void {
+    if (graph.disposed || graph.ctx.state !== 'running' || !graph.nature) return;
+    if (this.desiredMode !== 'breathe' || this.isMuted || !getRuangHatiSoundEnabled() || this.isHidden()) {
+      return;
+    }
+
+    const { ctx, nature } = graph;
+    const now = ctx.currentTime + 0.01;
+    const pulseCount = Math.random() < 0.55 ? 3 : 4; // 3–4 short rhythmic pulses
+    const pulseStepSec = 0.072 + Math.random() * 0.01; // ~72–82 ms per pulse (~13 Hz calm trill)
+    const totalDur = pulseCount * pulseStepSec;
+    const carrierFreq = 4040 + Math.random() * 320; // 4040–4360 Hz soft sine
+    const phrasePeak = 0.046 + Math.random() * 0.012;
+    const panVal = Math.random() < 0.5 ? -0.45 - Math.random() * 0.2 : 0.45 + Math.random() * 0.2;
+
+    try {
+      const carrier = ctx.createOscillator();
+      carrier.type = 'sine';
+      carrier.frequency.setValueAtTime(carrierFreq, now);
+
+      // Gentle AM tremolo shimmer layered smoothly onto the discrete rhythmic pulses
+      const amGain = ctx.createGain();
+      amGain.gain.setValueAtTime(0.62, now);
+      const amOsc = ctx.createOscillator();
+      amOsc.type = 'sine';
+      amOsc.frequency.setValueAtTime(28 + Math.random() * 6, now);
+      const amDepth = ctx.createGain();
+      amDepth.gain.setValueAtTime(0.34, now);
+      amOsc.connect(amDepth);
+      amDepth.connect(amGain.gain);
+
+      // Rhythmic 3–4 pulse smooth envelope (starts & ends at exact 0 with zero clicks)
+      const pulseEnv = ctx.createGain();
+      pulseEnv.gain.setValueAtTime(MIN_EXP_GAIN, now);
+      for (let i = 0; i < pulseCount; i++) {
+        const pStart = now + i * pulseStepSec;
+        const pPeak = pStart + pulseStepSec * 0.34;
+        const pEnd = pStart + pulseStepSec * 0.84;
+        const pulseScale = i === 0 ? 0.78 : i === pulseCount - 1 ? 0.82 : 1.0;
+        pulseEnv.gain.setValueAtTime(MIN_EXP_GAIN, pStart);
+        pulseEnv.gain.linearRampToValueAtTime(phrasePeak * pulseScale, pPeak);
+        pulseEnv.gain.exponentialRampToValueAtTime(MIN_EXP_GAIN, pEnd);
+      }
+      pulseEnv.gain.linearRampToValueAtTime(0, now + totalDur + 0.015);
+
+      const cricketFilter = ctx.createBiquadFilter();
+      cricketFilter.type = 'bandpass';
+      cricketFilter.frequency.value = carrierFreq;
+      cricketFilter.Q.value = 1.1;
+
+      const panner = createStereoPanner(ctx, panVal);
+
+      carrier.connect(amGain);
+      amGain.connect(pulseEnv);
+      pulseEnv.connect(cricketFilter);
+      cricketFilter.connect(panner);
+      panner.connect(nature.cricketBusGain);
+
+      this.trackOneShot(
+        [carrier, amOsc],
+        [carrier, amOsc, amDepth, amGain, pulseEnv, cricketFilter, panner]
+      );
+      carrier.start(now);
+      amOsc.start(now);
+      carrier.stop(now + totalDur + 0.04);
+      amOsc.stop(now + totalDur + 0.04);
+    } catch {
+      // Ignore
+    }
+  }
+
+  private scheduleNextCricket(graph: VelvetGraph, initialDelayMs?: number): void {
+    this.clearCricketTimer();
+    if (!this.isPlaying || this.isMuted || !getRuangHatiSoundEnabled() || this.isHidden()) return;
+    if (this.desiredMode !== 'breathe' || !graph.nature) return;
+    if (this.natureProgress < NATURE_CRICKET_FADE_IN_START) return;
+
+    const delayMs = initialDelayMs ?? (1500 + Math.random() * 1000); // 1.5 – 2.5 seconds calm pause
+    this.cricketTimer = window.setTimeout(() => {
+      this.cricketTimer = null;
+      if (!this.isPlaying || this.graph !== graph || graph.disposed || graph.ctx.state !== 'running') return;
+      if (this.isMuted || !getRuangHatiSoundEnabled() || this.isHidden()) return;
+      if (this.desiredMode !== 'breathe' || !graph.nature) return;
+      if (this.natureProgress < NATURE_CRICKET_FADE_IN_START) return;
+
+      this.playNightCricketPhrase(graph);
+      this.scheduleNextCricket(graph);
+    }, delayMs);
+  }
+
+  private syncNatureSchedulers(graph: VelvetGraph): void {
+    const nature = graph.nature;
+    if (!nature || graph.disposed || this.desiredMode !== 'breathe') return;
+
+    const p = this.natureProgress;
+    const now = graph.ctx.currentTime;
+
+    // 1. Phase 1 Rain fade-out (28% – 38%)
+    if (!nature.rainStopped) {
+      if (p >= NATURE_RAIN_FADE_OUT_END) {
+        try {
+          nature.rainEnvGain.gain.setTargetAtTime(MIN_EXP_GAIN, now, 0.12);
+        } catch {
+          // Ignore
+        }
+        if (this.rainStopTimer === null) {
+          this.rainStopTimer = window.setTimeout(() => {
+            this.rainStopTimer = null;
+            if (this.graph === graph && graph.nature === nature && this.natureProgress >= NATURE_RAIN_FADE_OUT_END) {
+              this.disposeRainSubLayerImmediate(nature);
+            }
+          }, 480);
+        }
+      } else if (p >= NATURE_RAIN_FADE_OUT_START) {
+        const rainFactor = 1 - smoothstep01(NATURE_RAIN_FADE_OUT_START, NATURE_RAIN_FADE_OUT_END, p);
+        const target = Math.max(MIN_EXP_GAIN, NATURE_RAIN_PEAK_GAIN * rainFactor);
+        try {
+          nature.rainEnvGain.gain.setTargetAtTime(target, now, 0.22);
+        } catch {
+          // Ignore
+        }
+      } else if (now >= nature.rainFadeInDoneAt) {
+        try {
+          nature.rainEnvGain.gain.setTargetAtTime(NATURE_RAIN_PEAK_GAIN, now, 0.25);
+        } catch {
+          // Ignore
+        }
+      }
+    }
+
+    // 2. Phase 2 Distant Birds (active 35% – 68%)
+    if (p >= NATURE_BIRD_START && p <= NATURE_BIRD_END) {
+      if (this.birdTimer === null) {
+        // Gentle short lead-in so distant birds arrive smoothly right as Phase 2 opens
+        this.scheduleNextBird(graph, 750 + Math.random() * 750);
+      }
+    } else if (this.birdTimer !== null || this.birdSubTimer !== null) {
+      this.clearBirdTimers();
+    }
+
+    // 3. Phase 3 Night Crickets (fade-in 68% – 75%, stays serene until Breathe ends)
+    if (p >= NATURE_CRICKET_FADE_IN_START) {
+      const cricketTarget = Math.max(
+        MIN_EXP_GAIN,
+        smoothstep01(NATURE_CRICKET_FADE_IN_START, NATURE_CRICKET_FADE_IN_END, p)
+      );
+      try {
+        nature.cricketBusGain.gain.setTargetAtTime(cricketTarget, now, 0.25);
+      } catch {
+        // Ignore
+      }
+      if (this.cricketTimer === null) {
+        this.scheduleNextCricket(graph, 450 + Math.random() * 450);
+      }
+    } else {
+      if (this.cricketTimer !== null) {
+        this.clearCricketTimer();
+      }
+      try {
+        nature.cricketBusGain.gain.setTargetAtTime(MIN_EXP_GAIN, now, 0.15);
+      } catch {
+        // Ignore
+      }
+    }
+  }
+
   private applyBreathPhaseToGraph(graph: VelvetGraph, phase: VelvetBreathPhase): void {
     if (graph.disposed || this.desiredMode !== 'breathe') return;
     const { ctx } = graph;
     const now = ctx.currentTime;
 
+    // Ensure 3-phase Nature Soundscape stays active through Breathe (including Phase 3 crickets on 'ready')
+    this.ensureNatureLayer(graph);
+
     if (phase === 'ready') {
       // Breathe finished ("Sudah siap?"): fade out breath (0.5s) & restore musicBusGain to 1.0 (1.2s)
+      // while Phase 3 night crickets continue peacefully until "Mulai berdoa".
       this.fadeOutAndDisposeBreathLayer(graph, 0.5);
       this.rampMusicBusGain(graph, MUSIC_BUS_NORMAL_GAIN, BUS_DUCK_FADE_SEC);
+      this.natureProgress = 1;
+      this.syncNatureSchedulers(graph);
       return;
     }
 
@@ -1669,6 +2407,7 @@ export class VelvetAudioEngine {
         this.applyBreathPhaseToGraph(graph, this.desiredBreathPhase);
       } else {
         this.fadeOutAndDisposeBreathLayer(graph, 0.5);
+        this.fadeOutAndDisposeNatureLayer(graph, 0.5);
         this.rampMusicBusGain(graph, MUSIC_BUS_NORMAL_GAIN, BUS_DUCK_FADE_SEC);
       }
       this.startSchedulers(graph, playIntroNow ? 1150 : 500);
@@ -1706,7 +2445,7 @@ export class VelvetAudioEngine {
   }
 
   /**
-   * Starts smooth 1.1s fade-out to 0.0001, followed by complete oscillator/LFO/noise/node
+   * Starts smooth 1.1s fade-out to 0.0001, followed by complete oscillator/LFO/noise/nature/node
    * stop & disconnect and ctx.close() after 1.2s (zero stuck tone / zero "tettt").
    */
   private performFadeOutAndTeardown(
@@ -1719,6 +2458,7 @@ export class VelvetAudioEngine {
     this.pendingStartToken++;
     this.clearSchedulerTimers();
     this.clearBreathStopTimer();
+    this.clearNatureTimers();
     this.clearStopTimer();
     this.clearRebuildTimer();
 
@@ -1726,6 +2466,7 @@ export class VelvetAudioEngine {
       this.sessionActive = false;
       this.introPlayedForSession = false;
       this.pausedByVisibility = false;
+      this.natureProgress = 0;
     }
 
     const graph = this.graph;
@@ -1766,6 +2507,11 @@ export class VelvetAudioEngine {
         anchorParam(graph.breath.envGain.gain, now, MIN_EXP_GAIN, 1.0);
         graph.breath.envGain.gain.exponentialRampToValueAtTime(MIN_EXP_GAIN, now + Math.min(0.5, dur));
       }
+      if (graph.nature) {
+        const natureFade = Math.min(0.7, dur);
+        anchorParam(graph.natureBusGain.gain, now, MIN_EXP_GAIN, 1.2);
+        graph.natureBusGain.gain.exponentialRampToValueAtTime(MIN_EXP_GAIN, now + natureFade);
+      }
     } catch {
       // Ignore
     }
@@ -1805,6 +2551,7 @@ export class VelvetAudioEngine {
     this.pausedByVisibility = false;
     this.desiredMode = 'ambient';
     this.desiredBreathPhase = 'countdown';
+    this.natureProgress = 0;
 
     if (!getRuangHatiSoundEnabled() || this.isHidden()) return;
     this.start({ mode: 'ambient', playIntro: true, fadeInSec: 1.8 });
@@ -1934,6 +2681,7 @@ export class VelvetAudioEngine {
       this.applyBreathPhaseToGraph(this.graph, this.desiredBreathPhase);
     } else {
       this.fadeOutAndDisposeBreathLayer(this.graph, 0.5);
+      this.fadeOutAndDisposeNatureLayer(this.graph, 0.5);
       this.rampMusicBusGain(this.graph, MUSIC_BUS_NORMAL_GAIN, BUS_DUCK_FADE_SEC);
     }
   }
@@ -1948,6 +2696,7 @@ export class VelvetAudioEngine {
 
     if (mode !== 'breathe') {
       this.desiredBreathPhase = 'countdown';
+      this.natureProgress = 0;
     }
 
     if (!this.graph || this.graph.disposed || !this.isPlaying) return;
@@ -1956,6 +2705,7 @@ export class VelvetAudioEngine {
       this.applyBreathPhaseToGraph(this.graph, this.desiredBreathPhase);
     } else {
       this.fadeOutAndDisposeBreathLayer(this.graph, 0.5);
+      this.fadeOutAndDisposeNatureLayer(this.graph, 0.5);
       this.rampMusicBusGain(this.graph, MUSIC_BUS_NORMAL_GAIN, BUS_DUCK_FADE_SEC);
     }
   }
@@ -1979,13 +2729,36 @@ export class VelvetAudioEngine {
   }
 
   /**
-   * Fades out ONLY the breath noise in 0.5s, stops & disconnects its nodes,
+   * Synchronizes the 3-Phase Nature Soundscape (Rain -> Distant Birds -> Night Crickets)
+   * with the live Breathe session progress (0..1).
+   */
+  public setBreathNatureProgress(rawProgress: number): void {
+    const clamped = Math.max(0, Math.min(1, Number.isFinite(rawProgress) ? rawProgress : 0));
+    this.natureProgress = clamped;
+
+    if (this.desiredMode !== 'breathe') return;
+    if (!this.graph || this.graph.disposed || !this.isPlaying) return;
+    if (this.isMuted || !getRuangHatiSoundEnabled() || this.isHidden()) return;
+
+    if (!this.graph.nature) {
+      this.ensureNatureLayer(this.graph);
+      return;
+    }
+    this.syncNatureSchedulers(this.graph);
+  }
+
+  /**
+   * Fades out the breath & nature layers in 0.5s, stops & disconnects their nodes,
    * and restores musicBusGain smoothly back to 1.0 over 1.2s.
    */
   public stopBreathNoise(fadeSec = 0.5): void {
+    this.clearBirdTimers();
+    this.clearCricketTimer();
+    this.natureProgress = 0;
     if (!this.graph || this.graph.disposed) return;
     if (this.stopTimer !== null) return;
     this.fadeOutAndDisposeBreathLayer(this.graph, fadeSec);
+    this.fadeOutAndDisposeNatureLayer(this.graph, fadeSec);
     this.rampMusicBusGain(this.graph, MUSIC_BUS_NORMAL_GAIN, BUS_DUCK_FADE_SEC);
   }
 
@@ -1995,7 +2768,9 @@ export class VelvetAudioEngine {
   public fadeOutForPrayer(): void {
     this.desiredMode = 'prayer';
     this.desiredBreathPhase = 'countdown';
+    this.natureProgress = 0;
     this.pausedByVisibility = false;
+    this.clearNatureTimers();
     if (this.stopTimer !== null && !this.isPlaying) return;
     this.performFadeOutAndTeardown(1.1, 1200, true);
   }
@@ -2024,6 +2799,7 @@ export class VelvetAudioEngine {
     this.sessionActive = false;
     this.introPlayedForSession = false;
     this.pausedByVisibility = false;
+    this.natureProgress = 0;
     this.hardCloseAndResetContext();
   }
 }

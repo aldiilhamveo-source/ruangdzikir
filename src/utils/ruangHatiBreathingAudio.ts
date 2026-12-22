@@ -22,7 +22,15 @@ export function setBreathingAudioPhase(phase: BreathingAudioPhase): void {
 }
 
 /**
- * Gently fades out ONLY the breath noise in 0.5s and stops/disconnects its nodes.
+ * Synchronizes the 3-phase Breathe Nature Soundscape (Rain -> Distant Birds -> Night Crickets)
+ * smoothly with the live dynamic sky session progress (0..1).
+ */
+export function setBreathingNatureProgress(progress: number): void {
+  velvetAudioEngine.setBreathNatureProgress(progress);
+}
+
+/**
+ * Gently fades out the breath & nature soundscape in 0.5s and stops/disconnects their nodes.
  */
 export function stopBreathingNoiseOnly(fadeSec = 0.5): void {
   velvetAudioEngine.stopBreathNoise(fadeSec);

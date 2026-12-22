@@ -14,6 +14,18 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.169',
+    date: '22 Desember 2026',
+    title: 'Lapisan Suara Alam 3 Fase Organik (Nature Soundscape) pada Menu Breathe',
+    category: 'Fitur Baru',
+    changes: [
+      'Menambahkan jalur volume khusus `natureBusGain` dengan kirim Dark Reverb pada VelvetAudioEngine yang seimbang 20%–30% lebih lembut dari hembusan napas dan menyatu harmonis dengan musik ambient',
+      'Fase 1 (0%–35%): Sintesis suara hujan tenang dari campuran Pink/Brown Noise melalui filter highpass ~200 Hz dan lowpass ~1100 Hz dengan fade-in halus 1,5 detik lalu fade-out perlahan di 28%–38%',
+      'Fase 2 (35%–70%): Kicauan burung kejauhan dari oscillator sine lembut (2200–3400 Hz) ber-pitch glide singkat 80–150 ms melalui Dark Reverb dengan pola acak jarang tiap 3,5–6 detik yang berhenti terjadwal pada 68%',
+      'Fase 3 (70%–100%): Suara jangkrik malam tenang dari oscillator sine (4000–4400 Hz) bermodulasi AM ritmis 3–4 denyut halus berjeda 1,5–2,5 detik yang fade-in mulai 68%–75% hingga sesi Breathe selesai, lengkap dengan pembersihan penuh (Hard Teardown & ctx.close()) anti-glitch iOS PWA'
+    ]
+  },
+  {
     version: '3.168',
     date: '22 Desember 2026',
     title: 'Perbaikan Celah Subpixel 1–2px Tepi Bawah Layar Breathe di iOS PWA',
