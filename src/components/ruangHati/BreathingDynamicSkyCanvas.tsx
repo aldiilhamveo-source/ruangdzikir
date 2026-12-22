@@ -133,234 +133,244 @@ function mulberry32(seed: number): () => number {
 }
 
 /**
- * Builds the 6-keyframe atmospheric palette timeline from:
- * - Phase 1 (0.00 - 0.35): Soft calming overcast rainy blue-gray
- * - Phase 2 (0.35 - 0.70): Post-rain fresh clearing -> soft pastel twilight/senja
- * - Phase 3 (0.70 - 1.00): Serene calm night / mood-harmonized clouds & stars sky
+ * Builds the 6-keyframe atmospheric palette timeline strictly anchored to the user's
+ * selected mood color (never gray/desaturated):
+ * - Phase 1 (0.00 - 0.35): Rich misty mood sky with gentle drizzle
+ * - Phase 2 (0.35 - 0.70): Airy post-rain lifted mood sky -> subtle warm-horizon pastel mood glow
+ * - Phase 3 (0.70 - 1.00): Exact calm mood sky with continuous drifting clouds & staggered glowing stars
  */
 function buildSkyKeyframes(mood: EmotionId | null, isDarkMode: boolean): SkyColorKeyframe[] {
   const moodPalette = getMoodCloudPalette(mood, isDarkMode);
-  const crown = boostSaturation(moodPalette.crown, isDarkMode ? 1.1 : 1.18);
-  const mid = boostSaturation(moodPalette.mid, isDarkMode ? 1.08 : 1.14);
-  const lower = moodPalette.lower;
+  const crown = boostSaturation(moodPalette.crown, isDarkMode ? 1.12 : 1.2);
+  const mid = boostSaturation(moodPalette.mid, isDarkMode ? 1.1 : 1.16);
+  const lower = boostSaturation(moodPalette.lower, isDarkMode ? 1.06 : 1.1);
   const white: RGB = [255, 255, 255];
   const deepNight: RGB = [12, 14, 26];
 
-  // Existing Phase 3 target sky (matches useBreathingSkyTheme so final night sky feels seamlessly familiar)
-  const nightTop = isDarkMode
+  // Exact base mood sky (matches useBreathingSkyTheme 1:1)
+  const moodTop = isDarkMode
     ? lerpRgb(deepNight, mid, 0.36)
-    : lerpRgb(lerpRgb(white, crown, 0.48), [118, 128, 184], 0.28);
-  const nightMid = isDarkMode
+    : lerpRgb(white, crown, 0.48);
+  const moodMid = isDarkMode
     ? lerpRgb(deepNight, crown, 0.28)
-    : lerpRgb(lerpRgb(white, mid, 0.38), [148, 158, 206], 0.22);
-  const nightBottom = isDarkMode
+    : lerpRgb(white, mid, 0.38);
+  const moodBottom = isDarkMode
     ? lerpRgb(deepNight, lower, 0.4)
-    : lerpRgb(lerpRgb(white, lower, 0.24), [182, 190, 224], 0.16);
+    : lerpRgb(white, lower, 0.24);
 
-  const nightCloudTop = isDarkMode
+  const moodCloudTop = isDarkMode
     ? lerpRgb(mid, white, 0.2)
-    : lerpRgb(white, lower, 0.14);
-  const nightCloudBottom = isDarkMode
-    ? lerpRgb(deepNight, mid, 0.24)
-    : lerpRgb(white, crown, 0.22);
+    : lerpRgb(white, lower, 0.12);
+  const moodCloudBottom = isDarkMode
+    ? lerpRgb(deepNight, mid, 0.22)
+    : lerpRgb(white, crown, 0.16);
 
   if (isDarkMode) {
+    // Subtle warm-glow accent blended softly into the mood horizon during Phase 2 senja
+    const duskWarmAccent: RGB = [198, 134, 158];
+    const birdSilhouette = lerpRgb(deepNight, mid, 0.24);
+    const rainTint = lerpRgb(white, crown, 0.24);
+
     return [
       {
-        // 0.00 — Phase 1: Soft overcast rainy slate-blue (calm & reassuring, white text crisp)
+        // 0.00 — Phase 1: Rich rainy mood sky (slightly deeper misty mood hue, zero gray)
         p: 0.0,
-        top: [44, 56, 74],
-        mid: [58, 73, 94],
-        bottom: [74, 90, 112],
-        cloudTop: [148, 166, 190],
-        cloudBottom: [72, 88, 112],
+        top: lerpRgb(deepNight, mid, 0.44),
+        mid: lerpRgb(deepNight, crown, 0.38),
+        bottom: lerpRgb(deepNight, lower, 0.46),
+        cloudTop: lerpRgb(crown, white, 0.22),
+        cloudBottom: lerpRgb(deepNight, mid, 0.26),
         cloudAlpha: 0.24,
-        breathGlow: [176, 198, 224],
-        breathGlowAlpha: 0.18,
-        birdRgb: [28, 38, 56],
-        birdAlpha: 0.45,
-        rainRgb: [212, 228, 248],
+        breathGlow: lerpRgb(crown, white, 0.18),
+        breathGlowAlpha: 0.22,
+        birdRgb: birdSilhouette,
+        birdAlpha: 0.46,
+        rainRgb: rainTint,
         rainAlpha: 0.42,
       },
       {
-        // 0.28 — Rain easing; horizon subtly warming & brightening
+        // 0.28 — Rain easing; mood sky gently brightening
         p: 0.28,
-        top: [52, 68, 92],
-        mid: [70, 89, 116],
-        bottom: [94, 110, 134],
-        cloudTop: [176, 194, 218],
-        cloudBottom: [86, 104, 130],
-        cloudAlpha: 0.28,
-        breathGlow: [192, 214, 240],
-        breathGlowAlpha: 0.22,
-        birdRgb: [30, 42, 64],
+        top: lerpRgb(deepNight, mid, 0.48),
+        mid: lerpRgb(deepNight, crown, 0.42),
+        bottom: lerpRgb(deepNight, lower, 0.5),
+        cloudTop: lerpRgb(crown, white, 0.28),
+        cloudBottom: lerpRgb(deepNight, mid, 0.28),
+        cloudAlpha: 0.27,
+        breathGlow: lerpRgb(crown, white, 0.22),
+        breathGlowAlpha: 0.25,
+        birdRgb: birdSilhouette,
         birdAlpha: 0.48,
-        rainRgb: [218, 232, 250],
+        rainRgb: rainTint,
         rainAlpha: 0.36,
       },
       {
-        // 0.42 — Phase 2 early: Fresh clearing sky after rain
+        // 0.42 — Phase 2 early: Fresh lifted post-rain mood sky
         p: 0.42,
-        top: [58, 84, 122],
-        mid: [84, 108, 146],
-        bottom: [126, 134, 162],
-        cloudTop: [228, 232, 246],
-        cloudBottom: [112, 128, 162],
+        top: lerpRgb(deepNight, crown, 0.46),
+        mid: lerpRgb(deepNight, mid, 0.44),
+        bottom: lerpRgb(deepNight, lower, 0.54),
+        cloudTop: lerpRgb(lower, white, 0.36),
+        cloudBottom: lerpRgb(deepNight, crown, 0.3),
         cloudAlpha: 0.3,
-        breathGlow: [214, 226, 252],
-        breathGlowAlpha: 0.24,
-        birdRgb: [28, 38, 62],
+        breathGlow: lerpRgb(lower, white, 0.24),
+        breathGlowAlpha: 0.27,
+        birdRgb: birdSilhouette,
         birdAlpha: 0.5,
-        rainRgb: [220, 234, 250],
+        rainRgb: rainTint,
         rainAlpha: 0.28,
       },
       {
-        // 0.58 — Phase 2 peak: Soft pastel senja / dusky lavender-rose horizon
+        // 0.58 — Phase 2 peak: Soft pastel senja glow infused into the active mood sky
         p: 0.58,
-        top: [54, 62, 106],
-        mid: [96, 84, 132],
-        bottom: [148, 112, 140],
-        cloudTop: [236, 206, 220],
-        cloudBottom: [114, 92, 136],
+        top: lerpRgb(deepNight, mid, 0.44),
+        mid: lerpRgb(lerpRgb(deepNight, crown, 0.4), duskWarmAccent, 0.2),
+        bottom: lerpRgb(lerpRgb(deepNight, lower, 0.46), duskWarmAccent, 0.28),
+        cloudTop: lerpRgb(lerpRgb(lower, white, 0.32), duskWarmAccent, 0.24),
+        cloudBottom: lerpRgb(lerpRgb(deepNight, mid, 0.28), duskWarmAccent, 0.16),
         cloudAlpha: 0.28,
-        breathGlow: [238, 200, 218],
-        breathGlowAlpha: 0.24,
-        birdRgb: [30, 28, 54],
+        breathGlow: lerpRgb(lerpRgb(crown, white, 0.2), duskWarmAccent, 0.22),
+        breathGlowAlpha: 0.27,
+        birdRgb: birdSilhouette,
         birdAlpha: 0.48,
-        rainRgb: [220, 220, 240],
+        rainRgb: rainTint,
         rainAlpha: 0.0,
       },
       {
-        // 0.74 — Entering Phase 3: Tranquil twilight deepening to calm night
+        // 0.74 — Entering Phase 3: Settling smoothly into calm starry mood night
         p: 0.74,
-        top: lerpRgb([34, 40, 74], nightTop, 0.55),
-        mid: lerpRgb([48, 52, 88], nightMid, 0.55),
-        bottom: lerpRgb([66, 66, 102], nightBottom, 0.55),
-        cloudTop: lerpRgb([164, 166, 212], nightCloudTop, 0.58),
-        cloudBottom: lerpRgb([58, 62, 102], nightCloudBottom, 0.58),
+        top: lerpRgb(lerpRgb(deepNight, mid, 0.4), moodTop, 0.6),
+        mid: lerpRgb(lerpRgb(deepNight, crown, 0.34), moodMid, 0.6),
+        bottom: lerpRgb(lerpRgb(deepNight, lower, 0.44), moodBottom, 0.6),
+        cloudTop: lerpRgb(lerpRgb(crown, white, 0.22), moodCloudTop, 0.6),
+        cloudBottom: lerpRgb(lerpRgb(deepNight, mid, 0.24), moodCloudBottom, 0.6),
         cloudAlpha: 0.25,
-        breathGlow: lerpRgb([186, 194, 238], lerpRgb(crown, white, 0.16), 0.55),
-        breathGlowAlpha: 0.26,
-        birdRgb: [22, 24, 44],
-        birdAlpha: 0.4,
-        rainRgb: [200, 210, 235],
+        breathGlow: lerpRgb(crown, white, 0.16),
+        breathGlowAlpha: 0.27,
+        birdRgb: birdSilhouette,
+        birdAlpha: 0.42,
+        rainRgb: rainTint,
         rainAlpha: 0.0,
       },
       {
-        // 0.92..1.00 — Full Phase 3: Existing serene night mood sky + drifting night clouds + glowing stars
+        // 0.92..1.00 — Full Phase 3: Exact serene mood night sky + drifting clouds + glowing stars
         p: 0.92,
-        top: nightTop,
-        mid: nightMid,
-        bottom: nightBottom,
-        cloudTop: nightCloudTop,
-        cloudBottom: nightCloudBottom,
+        top: moodTop,
+        mid: moodMid,
+        bottom: moodBottom,
+        cloudTop: moodCloudTop,
+        cloudBottom: moodCloudBottom,
         cloudAlpha: 0.23,
         breathGlow: lerpRgb(crown, white, 0.16),
         breathGlowAlpha: 0.28,
-        birdRgb: [18, 22, 38],
-        birdAlpha: 0.35,
-        rainRgb: [200, 210, 235],
+        birdRgb: birdSilhouette,
+        birdAlpha: 0.38,
+        rainRgb: rainTint,
         rainAlpha: 0.0,
       },
     ];
   }
 
-  // Light Mode: Luminous, calming atmospheric journey keeping dark navy text crisp at all times
+  // Light Mode: Luminous, 100% mood-colored atmospheric progression (zero gray)
+  const warmSenjaTint: RGB = [255, 214, 198];
+  const birdSilhouetteLight = lerpRgb(deepNight, crown, 0.56);
+  const rainTintLight = lerpRgb(crown, mid, 0.35);
+
   return [
     {
-      // 0.00 — Phase 1: Soft calming overcast blue-gray sky
+      // 0.00 — Phase 1: Deeper, serene misty mood sky (pure mood hue, never gray)
       p: 0.0,
-      top: [168, 184, 202],
-      mid: [192, 205, 220],
-      bottom: [216, 226, 236],
-      cloudTop: [244, 248, 252],
-      cloudBottom: [196, 210, 226],
-      cloudAlpha: 0.62,
-      breathGlow: [242, 247, 255],
-      breathGlowAlpha: 0.32,
-      birdRgb: [72, 86, 108],
+      top: lerpRgb(white, crown, 0.56),
+      mid: lerpRgb(white, mid, 0.45),
+      bottom: lerpRgb(white, lower, 0.32),
+      cloudTop: lerpRgb(white, lower, 0.1),
+      cloudBottom: lerpRgb(white, crown, 0.24),
+      cloudAlpha: 0.64,
+      breathGlow: lerpRgb(white, crown, 0.26),
+      breathGlowAlpha: 0.34,
+      birdRgb: birdSilhouetteLight,
       birdAlpha: 0.44,
-      rainRgb: [112, 134, 162],
+      rainRgb: rainTintLight,
       rainAlpha: 0.42,
     },
     {
-      // 0.28 — Rain easing; sky gently brightening & warming
+      // 0.28 — Rain easing; mood sky softly lifting brighter
       p: 0.28,
-      top: [164, 192, 220],
-      mid: [194, 216, 236],
-      bottom: [224, 236, 246],
-      cloudTop: [252, 253, 255],
-      cloudBottom: [206, 222, 240],
+      top: lerpRgb(white, crown, 0.5),
+      mid: lerpRgb(white, mid, 0.4),
+      bottom: lerpRgb(white, lower, 0.26),
+      cloudTop: lerpRgb(white, lower, 0.06),
+      cloudBottom: lerpRgb(white, crown, 0.18),
       cloudAlpha: 0.68,
-      breathGlow: [252, 254, 255],
-      breathGlowAlpha: 0.34,
-      birdRgb: [68, 84, 112],
+      breathGlow: lerpRgb(white, crown, 0.2),
+      breathGlowAlpha: 0.36,
+      birdRgb: birdSilhouetteLight,
       birdAlpha: 0.46,
-      rainRgb: [116, 140, 170],
+      rainRgb: rainTintLight,
       rainAlpha: 0.36,
     },
     {
-      // 0.42 — Phase 2 early: Fresh clear post-rain sky with subtle warm horizon
+      // 0.42 — Phase 2 early: Fresh airy post-rain mood sky
       p: 0.42,
-      top: [152, 198, 242],
-      mid: [196, 224, 248],
-      bottom: [236, 242, 248],
-      cloudTop: [255, 255, 255],
-      cloudBottom: [218, 232, 248],
+      top: lerpRgb(white, crown, 0.43),
+      mid: lerpRgb(white, mid, 0.33),
+      bottom: lerpRgb(white, lower, 0.19),
+      cloudTop: white,
+      cloudBottom: lerpRgb(white, crown, 0.14),
       cloudAlpha: 0.72,
-      breathGlow: [255, 255, 255],
-      breathGlowAlpha: 0.36,
-      birdRgb: [64, 80, 112],
+      breathGlow: white,
+      breathGlowAlpha: 0.38,
+      birdRgb: birdSilhouetteLight,
       birdAlpha: 0.48,
-      rainRgb: [122, 148, 180],
+      rainRgb: rainTintLight,
       rainAlpha: 0.26,
     },
     {
-      // 0.58 — Phase 2 peak: Soft pastel senja (periwinkle top -> dusty rose mid -> warm peach horizon)
+      // 0.58 — Phase 2 peak: Soft pastel senja warmth blended gently into the active mood sky
       p: 0.58,
-      top: [172, 176, 222],
-      mid: [228, 198, 216],
-      bottom: [248, 220, 206],
-      cloudTop: [255, 246, 242],
-      cloudBottom: [228, 194, 214],
+      top: lerpRgb(white, crown, 0.46),
+      mid: lerpRgb(lerpRgb(white, mid, 0.36), warmSenjaTint, 0.22),
+      bottom: lerpRgb(lerpRgb(white, lower, 0.22), warmSenjaTint, 0.34),
+      cloudTop: lerpRgb(white, warmSenjaTint, 0.24),
+      cloudBottom: lerpRgb(lerpRgb(white, crown, 0.18), warmSenjaTint, 0.22),
       cloudAlpha: 0.7,
-      breathGlow: [255, 242, 236],
+      breathGlow: lerpRgb(white, warmSenjaTint, 0.24),
       breathGlowAlpha: 0.36,
-      birdRgb: [66, 66, 98],
+      birdRgb: birdSilhouetteLight,
       birdAlpha: 0.46,
-      rainRgb: [130, 140, 175],
+      rainRgb: rainTintLight,
       rainAlpha: 0.0,
     },
     {
-      // 0.74 — Entering Phase 3: Serene pastel twilight lavender-indigo
+      // 0.74 — Entering Phase 3: Returning seamlessly to serene twilight mood palette
       p: 0.74,
-      top: lerpRgb([144, 154, 208], nightTop, 0.55),
-      mid: lerpRgb([178, 184, 226], nightMid, 0.55),
-      bottom: lerpRgb([214, 212, 238], nightBottom, 0.55),
-      cloudTop: lerpRgb([240, 242, 255], nightCloudTop, 0.55),
-      cloudBottom: lerpRgb([184, 192, 232], nightCloudBottom, 0.55),
-      cloudAlpha: 0.64,
-      breathGlow: lerpRgb([238, 242, 255], lerpRgb(white, crown, 0.24), 0.55),
-      breathGlowAlpha: 0.34,
-      birdRgb: [58, 66, 98],
+      top: lerpRgb(lerpRgb(white, crown, 0.5), moodTop, 0.6),
+      mid: lerpRgb(lerpRgb(white, mid, 0.4), moodMid, 0.6),
+      bottom: lerpRgb(lerpRgb(white, lower, 0.26), moodBottom, 0.6),
+      cloudTop: lerpRgb(white, moodCloudTop, 0.7),
+      cloudBottom: lerpRgb(lerpRgb(white, crown, 0.18), moodCloudBottom, 0.7),
+      cloudAlpha: 0.65,
+      breathGlow: lerpRgb(white, crown, 0.24),
+      breathGlowAlpha: 0.36,
+      birdRgb: birdSilhouetteLight,
       birdAlpha: 0.4,
-      rainRgb: [130, 140, 175],
+      rainRgb: rainTintLight,
       rainAlpha: 0.0,
     },
     {
-      // 0.92..1.00 — Full Phase 3: Calm twilight-indigo mood sky + drifting soft clouds + glowing pinpoint stars
+      // 0.92..1.00 — Full Phase 3: Exact existing serene mood sky + drifting clouds + glowing pinpoint stars
       p: 0.92,
-      top: nightTop,
-      mid: nightMid,
-      bottom: nightBottom,
-      cloudTop: nightCloudTop,
-      cloudBottom: nightCloudBottom,
-      cloudAlpha: 0.6,
+      top: moodTop,
+      mid: moodMid,
+      bottom: moodBottom,
+      cloudTop: moodCloudTop,
+      cloudBottom: moodCloudBottom,
+      cloudAlpha: 0.62,
       breathGlow: lerpRgb(white, crown, 0.24),
-      breathGlowAlpha: 0.34,
-      birdRgb: [54, 64, 96],
-      birdAlpha: 0.35,
-      rainRgb: [130, 140, 175],
+      breathGlowAlpha: 0.36,
+      birdRgb: birdSilhouetteLight,
+      birdAlpha: 0.36,
+      rainRgb: rainTintLight,
       rainAlpha: 0.0,
     },
   ];

@@ -14,6 +14,16 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.167',
+    date: '22 Desember 2026',
+    title: 'Warna Langit Breathe Tetap Mengikuti Palet Mood Aktif (Bebas Abu-Abu)',
+    category: 'Pembaruan',
+    changes: [
+      'Menyelaraskan seluruh 3 fase latar langit Breathe (hujan rintik-rintik, burung & awan, hingga awan & bintang) agar tetap sepenuhnya mengikuti warna palet mood yang dipilih pengguna tanpa berubah menjadi abu-abu',
+      'Menjaga transisi atmosfer organik melalui pergeseran kecerahan, kehangatan senja tipis, dan kedalaman warna yang harmonis dengan rona mood aktif beserta rintik hujan, awan, dan siluet burung senada'
+    ]
+  },
+  {
     version: '3.166',
     date: '22 Desember 2026',
     title: 'Latar Langit Dinamis 3 Fase Organik pada Menu Breathe',
