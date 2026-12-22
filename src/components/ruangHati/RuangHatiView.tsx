@@ -258,6 +258,10 @@ export default function RuangHatiView({
       applySystemStatusBarColor(getAppThemeTopHex(themeColor, isDarkMode));
       return;
     }
+    // Dynamic 3-phase Breathe sky canvas owns live status bar color interpolation during Breathe
+    if (phase === 'breathing-intro' || phase === 'breathing') {
+      return;
+    }
     const moodForBar =
       phase === 'questions' && questionStep === 0
         ? previewMood

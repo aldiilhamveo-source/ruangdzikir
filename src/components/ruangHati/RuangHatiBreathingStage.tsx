@@ -14,7 +14,9 @@ import {
   setBreathingAudioPhase,
   stopBreathingNoiseOnly,
 } from '../../utils/ruangHatiBreathingAudio';
+import { applySystemStatusBarColor } from '../../utils/statusBarColor';
 import { useDemandingMonitor, usePerformanceConfig } from '../../performance';
+import { BreathingDynamicSkyCanvas } from './BreathingDynamicSkyCanvas';
 
 /**
  * Deterministic offline list of emotional states that benefit from a gentle
@@ -385,222 +387,6 @@ function useBreathingSkyTheme(mood: EmotionId | null, isDarkMode: boolean): SkyO
   }, [mood, isDarkMode]);
 }
 
-/* ============================================================================
-   RANDOM GLOWING TINY DOT STARS (no 4-point sparkle icon!)
-   Each tiny dot fades in, glows softly, fades out, and picks a fresh random
-   open-sky coordinate while invisible so the sky truly twinkles organically.
-   ============================================================================ */
-
-interface StarDotState {
-  left: number;
-  top: number;
-  size: number;
-  duration: number;
-  delay: number;
-  opacityScale: number;
-}
-
-const STAR_DOT_COUNT = 8;
-
-const STAR_OPEN_SLOTS: ReadonlyArray<{ left: number; top: number }> = [
-  { left: 13, top: 18 },
-  { left: 86, top: 21 },
-  { left: 18, top: 34 },
-  { left: 83, top: 38 },
-  { left: 12, top: 61 },
-  { left: 88, top: 64 },
-  { left: 21, top: 78 },
-  { left: 79, top: 76 },
-  { left: 9, top: 47 },
-  { left: 91, top: 49 },
-  { left: 26, top: 27 },
-  { left: 75, top: 28 },
-];
-
-function pickOpenSkyCoordinate(exclude?: ReadonlyArray<{ left: number; top: number }>): {
-  left: number;
-  top: number;
-} {
-  // Shuffle gently around open sky anchor zones so stars never crowd or overlap text/orb/CTA
-  const base = STAR_OPEN_SLOTS[Math.floor(Math.random() * STAR_OPEN_SLOTS.length)];
-  const jitterLeft = base.left + (Math.random() - 0.5) * 6;
-  const jitterTop = base.top + (Math.random() - 0.5) * 5;
-  if (exclude && exclude.length > 0) {
-    const tooClose = exclude.some(
-      (p) => Math.hypot(p.left - jitterLeft, p.top - jitterTop) < 12
-    );
-    if (tooClose) {
-      const fallback = STAR_OPEN_SLOTS.find(
-        (s) => !exclude.some((p) => Math.hypot(p.left - s.left, p.top - s.top) < 12)
-      );
-      if (fallback) {
-        return {
-          left: fallback.left + (Math.random() - 0.5) * 3,
-          top: fallback.top + (Math.random() - 0.5) * 3,
-        };
-      }
-    }
-  }
-  return { left: jitterLeft, top: jitterTop };
-}
-
-function createInitialStarDots(): StarDotState[] {
-  const placed: StarDotState[] = [];
-  for (let idx = 0; idx < STAR_DOT_COUNT; idx++) {
-    const { left, top } = pickOpenSkyCoordinate(placed);
-    const size = 8 + (idx % 3) * 2.5; // delicate halo container 8–13px -> crisp pinpoint core ~1.5–2.2px
-    const duration = 7.4 + (idx % 4) * 1.35; // 7.4s–11.45s slow tranquil breathing cycle
-    const delay = -((idx * 2.7) % duration); // softly staggered at initial frame
-    placed.push({ left, top, size, duration, delay, opacityScale: 1 });
-  }
-  return placed;
-}
-
-const RandomGlowingStarDots: React.FC<{ sky: SkyOrbTheme; count: number }> = ({ sky, count }) => {
-  const [stars, setStars] = useState<StarDotState[]>(createInitialStarDots);
-
-  const handleStarCycle = useCallback((idx: number) => {
-    // Runs strictly at the invisible end of the cycle (opacity: 0 from 84% -> 100% and 0% -> 8%)
-    setStars((prev) => {
-      const others = prev.filter((_, i) => i !== idx);
-      const nextPos = pickOpenSkyCoordinate(others);
-      const next = prev.slice();
-      next[idx] = {
-        ...next[idx],
-        left: nextPos.left,
-        top: nextPos.top,
-      };
-      return next;
-    });
-  }, []);
-
-  if (count <= 0) return null;
-  const visibleStars = stars.slice(0, count);
-
-  return (
-    <div className="absolute inset-0 pointer-events-none select-none overflow-hidden">
-      {visibleStars.map((star, idx) => (
-        <span
-          key={idx}
-          onAnimationIteration={() => handleStarCycle(idx)}
-          className="absolute rounded-full rh-star-twinkle pointer-events-none"
-          style={{
-            left: `${star.left.toFixed(1)}%`,
-            top: `${star.top.toFixed(1)}%`,
-            width: `${star.size.toFixed(1)}px`,
-            height: `${star.size.toFixed(1)}px`,
-            marginLeft: `${(-star.size / 2).toFixed(1)}px`,
-            marginTop: `${(-star.size / 2).toFixed(1)}px`,
-            backgroundImage: sky.starDotGradient,
-            animationDuration: `${star.duration.toFixed(2)}s`,
-            animationDelay: `${star.delay.toFixed(2)}s`,
-          }}
-        />
-      ))}
-    </div>
-  );
-};
-
-/* ============================================================================
-   SHARED SKY BACKDROP:
-   Theme-tinted sky gradient + upward-drifting smooth clouds + glowing dot stars
-   ============================================================================ */
-
-const BreathingSkyBackdrop: React.FC<{
-  sky: SkyOrbTheme;
-  glowRef?: React.RefObject<HTMLDivElement | null>;
-}> = ({ sky, glowRef }) => {
-  const perfConfig = usePerformanceConfig();
-  const cloudGradA = useId();
-  const cloudGradB = useId();
-  const skyCloudCount = perfConfig.breathingSkyCloudCount;
-  const starCount = perfConfig.breathingStarCount;
-
-  return (
-    <div
-      className="absolute inset-0 pointer-events-none select-none overflow-hidden z-[1]"
-      aria-hidden="true"
-      style={{
-        background: sky.skyGradient,
-      }}
-    >
-      {/* Subtle breath-responsive ambient sky luminance */}
-      <div
-        ref={glowRef}
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          backgroundImage: sky.skyBreathGlow,
-          opacity: 0.48,
-          willChange: perfConfig.enableBreathingContinuousRaf ? 'opacity, transform' : 'auto',
-        }}
-      />
-
-      {/* Minimalist pastel sky clouds (4 on HIGH, 2 on MEDIUM, 0 on LOW/MINIMAL) */}
-      {skyCloudCount > 0 && (
-        <svg
-          viewBox="0 0 400 800"
-          preserveAspectRatio="xMidYMid slice"
-          className="absolute inset-0 w-full h-full pointer-events-none"
-        >
-          <defs>
-            <linearGradient id={cloudGradA} x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor={sky.cloudTopColor} />
-              <stop offset="100%" stopColor={sky.cloudBottomColor} />
-            </linearGradient>
-            <linearGradient id={cloudGradB} x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor={sky.cloudAltTopColor} />
-              <stop offset="100%" stopColor={sky.cloudAltBottomColor} />
-            </linearGradient>
-          </defs>
-
-          {/* Left rising soft cloud */}
-          <g className="rh-sky-cloud-slow" style={{ animationDelay: '-4s' }}>
-            <path
-              d="M-24 440 H108 C118 440 124 433 124 424 C124 414 115 408 104 408 C102 392 88 381 71 381 C58 381 46 388 40 398 C35 395 29 394 22 394 C7 394 -6 404 -10 416 C-19 418 -26 424 -26 432 C-26 437 -25 440 -24 440 Z"
-              fill={`url(#${cloudGradA})`}
-            />
-          </g>
-
-          {/* Right rising serene cloud */}
-          <g className="rh-sky-cloud-alt" style={{ animationDelay: '-11s' }}>
-            <path
-              d="M276 470 H426 C436 470 442 462 442 453 C442 443 434 435 422 435 C418 416 402 404 382 404 C367 404 353 412 347 424 C341 421 334 420 327 420 C311 420 298 431 294 444 C283 445 274 452 274 460 C274 466 275 470 276 470 Z"
-              fill={`url(#${cloudGradB})`}
-            />
-          </g>
-
-          {skyCloudCount >= 4 && (
-            <>
-              {/* Lower-left staggered rising cloud */}
-              <g className="rh-sky-cloud-alt" style={{ animationDelay: '-26s' }}>
-                <path
-                  d="M-36 520 H132 C143 520 150 512 150 502 C150 490 140 482 126 482 C122 462 104 448 82 448 C65 448 50 457 43 470 C36 466 28 464 20 464 C2 464 -12 476 -16 490 C-28 491 -38 499 -38 509 C-38 516 -37 520 -36 520 Z"
-                  fill={`url(#${cloudGradB})`}
-                />
-              </g>
-
-              {/* Right staggered rising cloud */}
-              <g className="rh-sky-cloud-slow" style={{ animationDelay: '-20s' }}>
-                <path
-                  d="M286 550 H434 C444 550 450 542 450 533 C450 523 442 516 430 516 C427 498 411 486 392 486 C377 486 364 493 358 504 C352 501 346 500 339 500 C324 500 311 510 307 523 C296 524 285 531 285 540 C285 546 285 550 286 550 Z"
-                  fill={`url(#${cloudGradA})`}
-                />
-              </g>
-            </>
-          )}
-        </svg>
-      )}
-
-      {/* Randomly appearing & softly twinkling glowing circular dot stars (8 HIGH, 4 MED, 0 LOW/MIN) */}
-      <RandomGlowingStarDots sky={sky} count={starCount} />
-    </div>
-  );
-};
-
-/* ============================================================================
-   STAGE A: BREATHING OPENING CUE (ABA-ABA) — Circular Blurred-Blob Center Orb
-   ============================================================================ */
-
 export interface RuangHatiBreathingIntroStageProps {
   mood: EmotionId | null;
   isDarkMode: boolean;
@@ -623,12 +409,25 @@ export const RuangHatiBreathingIntroStage: React.FC<RuangHatiBreathingIntroStage
   const introOrbHighlightId = useId();
   const introHandFadeGradId = useId();
   const introHandFadeMaskId = useId();
+  const introProgressRef = useRef<number>(0);
+  const introBreathRef = useRef<number>(0.25);
   const sky = useBreathingSkyTheme(mood, isDarkMode);
   const uiTokens = useMemo(() => getMoodUiTokens(mood, isDarkMode), [mood, isDarkMode]);
 
+  const handleIntroSkyTopColor = useCallback((hex: string) => {
+    applySystemStatusBarColor(hex);
+  }, []);
+
   return (
     <>
-      <BreathingSkyBackdrop sky={sky} />
+      <BreathingDynamicSkyCanvas
+        mood={mood}
+        isDarkMode={isDarkMode}
+        sessionProgressRef={introProgressRef}
+        breathLevelRef={introBreathRef}
+        isActive
+        onSkyTopColorChange={handleIntroSkyTopColor}
+      />
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -924,8 +723,9 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
   const [cycleNumber, setCycleNumber] = useState<number>(1);
   const [isReady, setIsReady] = useState<boolean>(false);
 
-  // Direct GPU-composited refs for buttery 60/120fps breathing, hands, exhale puffs & facial morphing
-  const skyBreathGlowRef = useRef<HTMLDivElement | null>(null);
+  // Direct GPU-composited refs for buttery 60/120fps breathing, hands, exhale puffs, sky canvas & facial morphing
+  const sessionProgressRef = useRef<number>(0);
+  const breathLevelRef = useRef<number>(0.16);
   const haloOuterRef = useRef<SVGCircleElement | null>(null);
   const haloInnerRef = useRef<SVGCircleElement | null>(null);
   const haloStrokeRef = useRef<SVGCircleElement | null>(null);
@@ -957,6 +757,12 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
 
   const sky = useBreathingSkyTheme(mood, isDarkMode);
   const uiTokens = useMemo(() => getMoodUiTokens(mood, isDarkMode), [mood, isDarkMode]);
+
+  const handleActiveSkyTopColor = useCallback((hex: string) => {
+    if (isActive) {
+      applySystemStatusBarColor(hex);
+    }
+  }, [isActive]);
 
   // Synchronize VelvetAudioEngine Breathe mode with active visibility & mute toggle
   // Full engine fade-out to silence when entering Prayer / Dzikir is owned by parent RuangHatiView.
@@ -1285,13 +1091,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
         ? -Math.abs(Math.sin(readyElapsedMs * 0.0052)) * 3.5 * Math.min(1, readyBlend)
         : 0;
 
-    if (skyBreathGlowRef.current) {
-      skyBreathGlowRef.current.style.opacity = (0.34 + breath * 0.44).toFixed(3);
-      skyBreathGlowRef.current.style.transform = `translate3d(0, 0, 0) scale(${(
-        0.96 +
-        breath * 0.1
-      ).toFixed(4)})`;
-    }
+    breathLevelRef.current = breath;
     if (haloOuterRef.current) {
       haloOuterRef.current.setAttribute('transform', `scale(${outerRingScale.toFixed(4)})`);
       haloOuterRef.current.setAttribute('opacity', Math.min(0.82, outerRingOpacity).toFixed(3));
@@ -1321,6 +1121,8 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
     cycleRef.current = 1;
     readyRef.current = false;
     readyStartRef.current = null;
+    sessionProgressRef.current = 0;
+    breathLevelRef.current = 0.16;
     setBreathPhase('countdown');
     setCountdownNum(3);
     setPhaseSecond(Math.round(INHALE_MS / 1000));
@@ -1338,6 +1140,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
       const startedAt = performance.now();
       const intervalId = window.setInterval(() => {
         const elapsed = performance.now() - startedAt;
+        sessionProgressRef.current = Math.min(1, Math.max(0, elapsed / TOTAL_TIMELINE_MS));
         if (elapsed < COUNTDOWN_TOTAL_MS) {
           const nextNum = Math.max(1, COUNTDOWN_STEPS - Math.floor(elapsed / COUNTDOWN_STEP_MS));
           if (nextNum !== countdownRef.current) {
@@ -1347,6 +1150,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
           return;
         }
         if (elapsed >= TOTAL_TIMELINE_MS) {
+          sessionProgressRef.current = 1;
           readyRef.current = true;
           setIsReady(true);
           applyBreathVisuals(0.52, 'ready', 1, 0, 1);
@@ -1395,6 +1199,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
 
     const tick = (now: number) => {
       const elapsed = now - startedAt;
+      sessionProgressRef.current = Math.min(1, Math.max(0, elapsed / TOTAL_TIMELINE_MS));
 
       if (elapsed < COUNTDOWN_TOTAL_MS) {
         const p = elapsed / COUNTDOWN_TOTAL_MS;
@@ -1451,6 +1256,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
           setBreathPhase(nextPhase);
         }
       } else {
+        sessionProgressRef.current = 1;
         if (!readyRef.current) {
           readyRef.current = true;
           readyStartRef.current = now;
@@ -1474,7 +1280,14 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
 
   return (
     <>
-      <BreathingSkyBackdrop sky={sky} glowRef={skyBreathGlowRef} />
+      <BreathingDynamicSkyCanvas
+        mood={mood}
+        isDarkMode={isDarkMode}
+        sessionProgressRef={sessionProgressRef}
+        breathLevelRef={breathLevelRef}
+        isActive={isActive}
+        onSkyTopColorChange={handleActiveSkyTopColor}
+      />
 
       <motion.div
         initial={{ opacity: 0 }}

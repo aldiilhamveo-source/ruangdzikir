@@ -14,6 +14,18 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.166',
+    date: '22 Desember 2026',
+    title: 'Latar Langit Dinamis 3 Fase Organik pada Menu Breathe',
+    category: 'Pembaruan',
+    changes: [
+      'Menghadirkan 1 kanvas HTML5 kontinu dengan interpolasi warna langit dan awan secara real-time di setiap frame mengikuti progres sesi napas tanpa cross-fade kasar antar fase',
+      'Fase 1 (0%–35%): Langit mendung biru abu-abu lembut dengan rintik hujan halus sedikit miring yang berhenti muncul sekitar 31% lalu turun alami hingga keluar batas bawah layar',
+      'Fase 2 (35%–70%): Transisi langit cerah pasca-hujan menuju senja pastel lembut dengan awan lembut yang meluncur masuk dan kawanan burung minimalis berparallax yang berhenti muncul sekitar 61% lalu terbang keluar layar secara alami',
+      'Fase 3 (70%–100%): Awan dari Fase 2 terus bergerak pelan sambil berubah warna ke nuansa malam tenang sementara bintang-bintang glowing menyala dan berkelip bergantian satu per satu, lengkap dengan sinkronisasi warna status bar PWA dan dukungan Adaptive Performance Engine'
+    ]
+  },
+  {
     version: '3.165',
     date: '22 Desember 2026',
     title: 'Adaptive Performance Engine (4-Tier Otomatis & Pemantauan FPS Real-Time)',
