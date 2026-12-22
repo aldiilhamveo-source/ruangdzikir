@@ -30,6 +30,14 @@ export function setBreathingNatureProgress(progress: number): void {
 }
 
 /**
+ * Plays a very soft wooden/water-drop Web Audio pulse synchronized with each dimming dot
+ * during the Breathe "Tahan" (Hold) phase.
+ */
+export function playBreathingHoldPulse(): void {
+  velvetAudioEngine.playBreathHoldPulse();
+}
+
+/**
  * Gently fades out the breath & nature soundscape in 0.5s and stops/disconnects their nodes.
  */
 export function stopBreathingNoiseOnly(fadeSec = 0.5): void {

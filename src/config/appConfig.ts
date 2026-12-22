@@ -14,6 +14,18 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.171',
+    date: '22 Desember 2026',
+    title: 'Indikator Titik Napas Minimalis & Detikan Lembut Fase Tahan pada Menu Breathe',
+    category: 'Pembaruan',
+    changes: [
+      'Mengganti angka hitungan detik pada menu Breathe dengan deretan titik (dots) horizontal minimalis yang menyesuaikan durasi tiap fase napas (4 titik Tarik napas, 2 titik Tahan, 6 titik Hembuskan) dengan transisi warna, glow lembut, dan skala halus 0.35s ease',
+      'Menyusun pola animasi organik per fase: titik menyala bertahap kiri-ke-kanan tiap 1 detik saat Tarik napas dan Hembuskan, serta meredup bertahap kanan-ke-kiri saat Tahan sebagai jeda tenang',
+      'Menambahkan transisi fade-out teks judul fase secara lembut pada 0,5 detik terakhir sebelum pergantian fase diikuti fade-in halus untuk fase berikutnya',
+      'Menambahkan sintesis suara detikan kayu/tetes air sangat lembut berbasis Web Audio API (sine glide 320 Hz -> 180 Hz, envelope 5 ms attack & 60 ms decay, volume 0.06 dengan Dark Reverb) khusus pada fase Tahan yang sinkron dengan setiap titik yang meredup'
+    ]
+  },
+  {
     version: '3.170',
     date: '22 Desember 2026',
     title: 'Optimasi Performa Android 60fps, Audio Anti-Kresek, & Stabilitas Kartu Dzikir',

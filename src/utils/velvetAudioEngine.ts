@@ -301,6 +301,7 @@ interface BreathLayerNodes {
   envGain: GainNode;
   reverbSend: GainNode;
   drySend: GainNode;
+  roomInput: GainNode;
   allNodes: AudioNode[];
 }
 
@@ -1742,6 +1743,7 @@ export class VelvetAudioEngine {
       envGain,
       reverbSend,
       drySend,
+      roomInput: breathRoom.input,
       allNodes,
     };
     graph.breath = layer;
@@ -2818,6 +2820,53 @@ export class VelvetAudioEngine {
       return;
     }
     this.syncNatureSchedulers(this.graph);
+  }
+
+  /**
+   * Plays a whisper-soft wooden/water-drop pulse during the Breathe "Tahan" (Hold) phase,
+   * synchronized with each dot dimming every 1 second.
+   * Pure sine pitch drop (320Hz -> 180Hz in 40ms), ultra-soft envelope (5ms attack, 60ms decay,
+   * peak gain 0.06), routed gently to breathBusGain + Dark Reverb room so it never sounds sharp.
+   */
+  public playBreathHoldPulse(): void {
+    if (!this.isPlaying || this.isMuted || !getRuangHatiSoundEnabled() || this.isHidden()) return;
+    if (this.desiredMode !== 'breathe') return;
+    const graph = this.graph;
+    if (!graph || graph.disposed || graph.ctx.state !== 'running') return;
+
+    try {
+      const { ctx } = graph;
+      const now = ctx.currentTime + 0.004;
+
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.exponentialRampToValueAtTime(180, now + 0.04);
+
+      const envGain = ctx.createGain();
+      envGain.gain.setValueAtTime(MIN_EXP_GAIN, now);
+      envGain.gain.linearRampToValueAtTime(0.06, now + 0.005);
+      envGain.gain.exponentialRampToValueAtTime(MIN_EXP_GAIN, now + 0.065);
+      envGain.gain.linearRampToValueAtTime(0, now + 0.072);
+
+      const drySend = ctx.createGain();
+      drySend.gain.value = 0.78;
+
+      const wetSend = ctx.createGain();
+      wetSend.gain.value = 0.45;
+
+      osc.connect(envGain);
+      envGain.connect(drySend);
+      envGain.connect(wetSend);
+      drySend.connect(graph.breathBusGain);
+      wetSend.connect(graph.breath ? graph.breath.roomInput : graph.reverbSend);
+
+      this.trackOneShot([osc], [osc, envGain, drySend, wetSend]);
+      osc.start(now);
+      osc.stop(now + 0.085);
+    } catch {
+      // Ignore audio scheduling errors safely
+    }
   }
 
   /**

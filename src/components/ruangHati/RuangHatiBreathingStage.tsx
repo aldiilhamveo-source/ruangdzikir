@@ -13,6 +13,7 @@ import {
   startBreathingGuideAudio,
   setBreathingAudioPhase,
   setBreathingNatureProgress,
+  playBreathingHoldPulse,
   stopBreathingNoiseOnly,
 } from '../../utils/ruangHatiBreathingAudio';
 import { applySystemStatusBarColor } from '../../utils/statusBarColor';
@@ -51,6 +52,8 @@ const CYCLE_MS = INHALE_MS + PAUSE_MS + EXHALE_MS; // 12,000 ms
 const TOTAL_CYCLES = 3;
 const ACTIVE_BREATHING_MS = CYCLE_MS * TOTAL_CYCLES; // 36,000 ms
 const TOTAL_TIMELINE_MS = COUNTDOWN_TOTAL_MS + ACTIVE_BREATHING_MS;
+const HOLD_FIRST_DIM_MS = 250; // Brief settle so all N hold dots appear lit before dimming right-to-left every 1s
+const PHASE_TITLE_FADEOUT_MS = 500; // Gently fade out phase title during the final 0.5s before switching
 
 const PHASE_COPY: Record<
   Exclude<BreathPhase, 'countdown'>,
@@ -104,63 +107,51 @@ const StaggeredCueWords: React.FC<StaggeredCueWordsProps> = ({
   );
 };
 
-interface CalmCountdownNumberProps {
-  value: number;
-  color: string;
-  pillBg: string;
-  pillShadow: string;
-  suffix?: string;
+interface BreathingPhaseDotsProps {
+  totalDots: number;
+  litCount: number;
+  activeColor: string;
+  inactiveColor: string;
+  activeGlow: string;
   reducedMotion?: boolean;
+  ariaLabel: string;
 }
 
-const CalmCountdownNumber: React.FC<CalmCountdownNumberProps> = ({
-  value,
-  color,
-  pillBg,
-  pillShadow,
-  suffix = 'detik',
+const BreathingPhaseDots: React.FC<BreathingPhaseDotsProps> = ({
+  totalDots,
+  litCount,
+  activeColor,
+  inactiveColor,
+  activeGlow,
   reducedMotion = false,
+  ariaLabel,
 }) => {
-  const perfConfig = usePerformanceConfig();
-  const pillBlur =
-    perfConfig.blurMode === 'full'
-      ? 'blur(14px) saturate(140%)'
-      : perfConfig.blurMode === 'reduced'
-      ? 'blur(8px) saturate(130%)'
-      : undefined;
-
   return (
-  <div
-    className={`inline-flex items-baseline justify-center gap-1.5 rounded-full px-4 py-1.5 text-[15.5px] sm:text-[16.5px] font-semibold tracking-wide tabular-nums ${
-      suffix ? 'min-w-[88px]' : 'min-w-[54px]'
-    }`}
-    style={{
-      color,
-      background: pillBg,
-      boxShadow: pillShadow,
-      ...(pillBlur ? { backdropFilter: pillBlur, WebkitBackdropFilter: pillBlur } : {}),
-    }}
-  >
-    <span className="relative inline-flex items-center justify-center min-w-[1.05em] h-[1.35em] overflow-hidden">
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.span
-          key={value}
-          initial={{ opacity: 0, y: reducedMotion ? 0 : 9 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: reducedMotion ? 0 : -9 }}
-          transition={{ duration: reducedMotion ? 0.1 : 0.36, ease: SETTLE_EASE }}
-          className="inline-block leading-none"
-        >
-          {value}
-        </motion.span>
-      </AnimatePresence>
-    </span>
-    {suffix && (
-      <span className="text-[13px] sm:text-[13.5px] font-medium opacity-80 leading-none">
-        {suffix}
-      </span>
-    )}
-  </div>
+    <div
+      role="group"
+      aria-label={ariaLabel}
+      className="inline-flex items-center justify-center gap-2.5 sm:gap-3 min-h-[24px] px-2 py-1"
+    >
+      {Array.from({ length: totalDots }, (_, idx) => {
+        const isLit = idx < litCount;
+        return (
+          <span
+            key={idx}
+            aria-hidden="true"
+            className="block w-[9px] h-[9px] sm:w-[10px] sm:h-[10px] rounded-full"
+            style={{
+              backgroundColor: isLit ? activeColor : inactiveColor,
+              transform: isLit ? 'scale(1.18)' : 'scale(0.86)',
+              opacity: isLit ? 1 : 0.88,
+              boxShadow: isLit ? activeGlow : 'none',
+              transition: reducedMotion
+                ? 'background-color 0.2s ease, opacity 0.2s ease'
+                : 'all 0.35s ease',
+            }}
+          />
+        );
+      })}
+    </div>
   );
 };
 
@@ -233,8 +224,9 @@ interface SkyOrbTheme {
   textPrimary: string;
   textSecondary: string;
   textMuted: string;
-  countdownPillBg: string;
-  countdownPillShadow: string;
+  dotActiveBg: string;
+  dotInactiveBg: string;
+  dotActiveGlow: string;
 }
 
 function useBreathingSkyTheme(mood: EmotionId | null, isDarkMode: boolean): SkyOrbTheme {
@@ -378,12 +370,15 @@ function useBreathingSkyTheme(mood: EmotionId | null, isDarkMode: boolean): SkyO
       textPrimary,
       textSecondary,
       textMuted,
-      countdownPillBg: isDarkMode
-        ? `rgba(${crown[0]}, ${crown[1]}, ${crown[2]}, 0.18)`
-        : 'rgba(255, 255, 255, 0.52)',
-      countdownPillShadow: isDarkMode
-        ? '0 6px 20px -8px rgba(0, 0, 0, 0.34)'
-        : `0 6px 18px -6px ${rgbaCss(crown, 0.2)}`,
+      dotActiveBg: isDarkMode
+        ? rgbaCss(lerpRgb(white, crown, 0.14), 0.96)
+        : rgbaCss(boostSaturation(lerpRgb(crown, mid, 0.22), 1.12), 0.92),
+      dotInactiveBg: isDarkMode
+        ? 'rgba(255, 255, 255, 0.25)'
+        : rgbaCss(lerpRgb(deepNight, crown, 0.34), 0.22),
+      dotActiveGlow: isDarkMode
+        ? `0 0 10px rgba(255, 255, 255, 0.55), 0 0 18px ${rgbaCss(crown, 0.36)}`
+        : `0 0 10px ${rgbaCss(crown, 0.44)}, 0 0 4px rgba(255, 255, 255, 0.72)`,
     };
   }, [mood, isDarkMode]);
 }
@@ -719,8 +714,9 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
   const activeHandFadeMaskId = useId();
 
   const [breathPhase, setBreathPhase] = useState<BreathPhase>('countdown');
-  const [countdownNum, setCountdownNum] = useState<number>(3);
-  const [phaseSecond, setPhaseSecond] = useState<number>(4);
+  const [countdownLitDots, setCountdownLitDots] = useState<number>(COUNTDOWN_STEPS);
+  const [phaseLitDots, setPhaseLitDots] = useState<number>(1);
+  const [isPhaseTitleFading, setIsPhaseTitleFading] = useState<boolean>(false);
   const [cycleNumber, setCycleNumber] = useState<number>(1);
   const [isReady, setIsReady] = useState<boolean>(false);
 
@@ -750,8 +746,10 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
   const cheekRightRef = useRef<SVGEllipseElement | null>(null);
 
   const phaseRef = useRef<BreathPhase>('countdown');
-  const countdownRef = useRef<number>(3);
-  const phaseSecondRef = useRef<number>(4);
+  const countdownLitRef = useRef<number>(COUNTDOWN_STEPS);
+  const phaseLitDotsRef = useRef<number>(1);
+  const holdDimCountRef = useRef<number>(0);
+  const phaseTitleFadingRef = useRef<boolean>(false);
   const cycleRef = useRef<number>(1);
   const readyRef = useRef<boolean>(false);
   const readyStartRef = useRef<number | null>(null);
@@ -1128,8 +1126,10 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
 
   useEffect(() => {
     phaseRef.current = 'countdown';
-    countdownRef.current = 3;
-    phaseSecondRef.current = Math.round(INHALE_MS / 1000);
+    countdownLitRef.current = COUNTDOWN_STEPS;
+    phaseLitDotsRef.current = 1;
+    holdDimCountRef.current = 0;
+    phaseTitleFadingRef.current = false;
     cycleRef.current = 1;
     readyRef.current = false;
     readyStartRef.current = null;
@@ -1137,8 +1137,9 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
     lastNatureAudioSyncRef.current = -1;
     breathLevelRef.current = 0.16;
     setBreathPhase('countdown');
-    setCountdownNum(3);
-    setPhaseSecond(Math.round(INHALE_MS / 1000));
+    setCountdownLitDots(COUNTDOWN_STEPS);
+    setPhaseLitDots(1);
+    setIsPhaseTitleFading(false);
     setCycleNumber(1);
     setIsReady(false);
 
@@ -1151,6 +1152,45 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
       ) {
         lastNatureAudioSyncRef.current = progress;
         setBreathingNatureProgress(progress);
+      }
+    };
+
+    const syncTitleFade = (remainingMs: number) => {
+      const nextFading = remainingMs <= PHASE_TITLE_FADEOUT_MS;
+      if (nextFading !== phaseTitleFadingRef.current) {
+        phaseTitleFadingRef.current = nextFading;
+        setIsPhaseTitleFading(nextFading);
+      }
+    };
+
+    const syncPhaseDotsAndHoldPulse = (
+      nextPhase: Exclude<BreathPhase, 'countdown'>,
+      phaseElapsedMs: number
+    ) => {
+      const totalDots = PHASE_COPY[nextPhase].durationSec;
+      let nextLitDots: number;
+
+      if (nextPhase === 'pause') {
+        const dimmedSteps =
+          phaseElapsedMs < HOLD_FIRST_DIM_MS
+            ? 0
+            : Math.min(totalDots, Math.floor((phaseElapsedMs - HOLD_FIRST_DIM_MS) / 1000) + 1);
+        nextLitDots = Math.max(0, totalDots - dimmedSteps);
+
+        if (dimmedSteps > holdDimCountRef.current) {
+          holdDimCountRef.current = dimmedSteps;
+          if (soundEnabledRef.current) {
+            playBreathingHoldPulse();
+          }
+        }
+      } else {
+        // Inhale & Exhale: dots light up progressively left-to-right (1 -> 2 -> ... -> N) every 1s
+        nextLitDots = Math.min(totalDots, Math.floor(phaseElapsedMs / 1000) + 1);
+      }
+
+      if (nextLitDots !== phaseLitDotsRef.current) {
+        phaseLitDotsRef.current = nextLitDots;
+        setPhaseLitDots(nextLitDots);
       }
     };
 
@@ -1170,17 +1210,20 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
         sessionProgressRef.current = nextProgress;
         syncNatureAudioProgress(nextProgress);
         if (elapsed < COUNTDOWN_TOTAL_MS) {
-          const nextNum = Math.max(1, COUNTDOWN_STEPS - Math.floor(elapsed / COUNTDOWN_STEP_MS));
-          if (nextNum !== countdownRef.current) {
-            countdownRef.current = nextNum;
-            setCountdownNum(nextNum);
+          const nextLit = Math.max(1, COUNTDOWN_STEPS - Math.floor(elapsed / COUNTDOWN_STEP_MS));
+          if (nextLit !== countdownLitRef.current) {
+            countdownLitRef.current = nextLit;
+            setCountdownLitDots(nextLit);
           }
+          syncTitleFade(COUNTDOWN_TOTAL_MS - elapsed);
           return;
         }
         if (elapsed >= TOTAL_TIMELINE_MS) {
           sessionProgressRef.current = 1;
           syncNatureAudioProgress(1);
           readyRef.current = true;
+          phaseTitleFadingRef.current = false;
+          setIsPhaseTitleFading(false);
           setIsReady(true);
           applyBreathVisuals(0.52, 'ready', 1, 0, 1);
           window.clearInterval(intervalId);
@@ -1189,26 +1232,28 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
         const activeElapsed = elapsed - COUNTDOWN_TOTAL_MS;
         const nextCycle = Math.min(TOTAL_CYCLES, Math.floor(activeElapsed / CYCLE_MS) + 1);
         const offset = activeElapsed % CYCLE_MS;
-        const nextPhase: BreathPhase =
+        const nextPhase: Exclude<BreathPhase, 'countdown'> =
           offset < INHALE_MS ? 'inhale' : offset < INHALE_MS + PAUSE_MS ? 'pause' : 'exhale';
+        const phaseElapsedMs =
+          nextPhase === 'inhale'
+            ? offset
+            : nextPhase === 'pause'
+              ? offset - INHALE_MS
+              : offset - INHALE_MS - PAUSE_MS;
         const remainingMs =
           nextPhase === 'inhale'
             ? INHALE_MS - offset
             : nextPhase === 'pause'
               ? INHALE_MS + PAUSE_MS - offset
               : CYCLE_MS - offset;
-        const nextSecond = Math.max(1, Math.ceil(remainingMs / 1000));
 
         if (nextCycle !== cycleRef.current) {
           cycleRef.current = nextCycle;
           setCycleNumber(nextCycle);
         }
-        if (nextSecond !== phaseSecondRef.current) {
-          phaseSecondRef.current = nextSecond;
-          setPhaseSecond(nextSecond);
-        }
         if (nextPhase !== phaseRef.current) {
           phaseRef.current = nextPhase;
+          holdDimCountRef.current = 0;
           setBreathPhase(nextPhase);
           applyExpression(
             nextPhase === 'exhale' ? 0.3 : 0.7,
@@ -1217,7 +1262,9 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
             0
           );
         }
-      }, 160);
+        syncPhaseDotsAndHoldPulse(nextPhase, phaseElapsedMs);
+        syncTitleFade(remainingMs);
+      }, 125);
 
       return () => window.clearInterval(intervalId);
     }
@@ -1238,17 +1285,19 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
         const gatherBreath = 0.16 * (0.5 * (1 + Math.cos(Math.PI * p)));
         applyBreathVisuals(gatherBreath, 'countdown', p, 0, 0);
 
-        const nextNum = Math.max(1, COUNTDOWN_STEPS - Math.floor(elapsed / COUNTDOWN_STEP_MS));
-        if (nextNum !== countdownRef.current) {
-          countdownRef.current = nextNum;
-          setCountdownNum(nextNum);
+        const nextLit = Math.max(1, COUNTDOWN_STEPS - Math.floor(elapsed / COUNTDOWN_STEP_MS));
+        if (nextLit !== countdownLitRef.current) {
+          countdownLitRef.current = nextLit;
+          setCountdownLitDots(nextLit);
         }
+        syncTitleFade(COUNTDOWN_TOTAL_MS - elapsed);
       } else if (elapsed < TOTAL_TIMELINE_MS) {
         const activeElapsed = elapsed - COUNTDOWN_TOTAL_MS;
         const nextCycle = Math.min(TOTAL_CYCLES, Math.floor(activeElapsed / CYCLE_MS) + 1);
         const offset = activeElapsed % CYCLE_MS;
 
         let nextPhase: Exclude<BreathPhase, 'countdown'>;
+        let phaseElapsedMs: number;
         let phaseProgress: number;
         let breathLevel: number;
         let remainingMs: number;
@@ -1256,42 +1305,45 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
 
         if (offset < INHALE_MS) {
           nextPhase = 'inhale';
+          phaseElapsedMs = offset;
           phaseProgress = offset / INHALE_MS;
           remainingMs = INHALE_MS - offset;
           breathLevel = 0.5 * (1 - Math.cos(Math.PI * phaseProgress));
         } else if (offset < INHALE_MS + PAUSE_MS) {
           nextPhase = 'pause';
-          phaseProgress = (offset - INHALE_MS) / PAUSE_MS;
+          phaseElapsedMs = offset - INHALE_MS;
+          phaseProgress = phaseElapsedMs / PAUSE_MS;
           remainingMs = INHALE_MS + PAUSE_MS - offset;
           breathLevel = 1;
           holdShimmer = Math.sin(phaseProgress * Math.PI);
         } else {
           nextPhase = 'exhale';
-          phaseProgress = (offset - INHALE_MS - PAUSE_MS) / EXHALE_MS;
+          phaseElapsedMs = offset - INHALE_MS - PAUSE_MS;
+          phaseProgress = phaseElapsedMs / EXHALE_MS;
           remainingMs = CYCLE_MS - offset;
           breathLevel = 0.5 * (1 + Math.cos(Math.PI * phaseProgress));
         }
 
-        const nextSecond = Math.max(1, Math.ceil(remainingMs / 1000));
         applyBreathVisuals(breathLevel, nextPhase, phaseProgress, holdShimmer, 0);
 
         if (nextCycle !== cycleRef.current) {
           cycleRef.current = nextCycle;
           setCycleNumber(nextCycle);
         }
-        if (nextSecond !== phaseSecondRef.current) {
-          phaseSecondRef.current = nextSecond;
-          setPhaseSecond(nextSecond);
-        }
         if (nextPhase !== phaseRef.current) {
           phaseRef.current = nextPhase;
+          holdDimCountRef.current = 0;
           setBreathPhase(nextPhase);
         }
+        syncPhaseDotsAndHoldPulse(nextPhase, phaseElapsedMs);
+        syncTitleFade(remainingMs);
       } else {
         sessionProgressRef.current = 1;
         if (!readyRef.current) {
           readyRef.current = true;
           readyStartRef.current = now;
+          phaseTitleFadingRef.current = false;
+          setIsPhaseTitleFading(false);
           setIsReady(true);
         }
         const readyElapsed = now - (readyStartRef.current ?? now);
@@ -1331,7 +1383,7 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
           paddingBottom: 'calc(24px + env(safe-area-inset-bottom, 0px))',
         }}
       >
-        {/* 1. Serene Top Cue (word-by-word entrance + staggered calm live countdown) */}
+        {/* 1. Serene Top Cue (gentle 0.5s fade-out/fade-in phase title + minimalist horizontal dots) */}
         <div className="w-full max-w-md text-center min-h-[112px] flex flex-col items-center justify-center shrink-0">
           <AnimatePresence mode="wait" initial={false}>
             {isReady ? (
@@ -1370,76 +1422,88 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
                 key="breathing-countdown"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                exit={{ opacity: 0, y: useQuietTextMotion ? 0 : -6 }}
-                transition={{ duration: useQuietTextMotion ? 0.1 : 0.36, ease: CALM_EASE }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: useQuietTextMotion ? 0.1 : 0.16, ease: CALM_EASE }}
                 className="flex flex-col items-center"
                 role="status"
                 aria-live="polite"
               >
-                <StaggeredCueWords
-                  text="Bersiap perlahan"
-                  color={sky.textPrimary}
-                  className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.025em] leading-[1.16]"
-                  wordDelayStep={0.12}
-                  initialDelay={0.03}
-                  reducedMotion={useQuietTextMotion}
-                />
                 <motion.div
-                  initial={{ opacity: 0, y: useQuietTextMotion ? 0 : 6 }}
+                  animate={{
+                    opacity: isPhaseTitleFading ? 0 : 1,
+                    y: isPhaseTitleFading && !useQuietTextMotion ? -3 : 0,
+                  }}
+                  transition={{ duration: useQuietTextMotion ? 0.12 : 0.45, ease: CALM_EASE }}
+                >
+                  <StaggeredCueWords
+                    text="Bersiap perlahan"
+                    color={sky.textPrimary}
+                    className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.025em] leading-[1.16]"
+                    wordDelayStep={0.11}
+                    initialDelay={0.03}
+                    reducedMotion={useQuietTextMotion}
+                  />
+                </motion.div>
+                <motion.div
+                  initial={{ opacity: 0, y: useQuietTextMotion ? 0 : 5 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{
-                    duration: useQuietTextMotion ? 0.12 : 0.42,
-                    delay: useQuietTextMotion ? 0 : 0.28,
+                    duration: useQuietTextMotion ? 0.12 : 0.38,
+                    delay: useQuietTextMotion ? 0 : 0.22,
                     ease: SETTLE_EASE,
                   }}
-                  className="mt-2.5 flex items-center justify-center"
+                  className="mt-3.5 flex items-center justify-center"
                 >
-                  <CalmCountdownNumber
-                    value={countdownNum}
-                    color={sky.textSecondary}
-                    pillBg={sky.countdownPillBg}
-                    pillShadow={sky.countdownPillShadow}
-                    suffix=""
+                  <BreathingPhaseDots
+                    totalDots={COUNTDOWN_STEPS}
+                    litCount={countdownLitDots}
+                    activeColor={sky.dotActiveBg}
+                    inactiveColor={sky.dotInactiveBg}
+                    activeGlow={sky.dotActiveGlow}
                     reducedMotion={useQuietTextMotion}
+                    ariaLabel={`Bersiap perlahan, ${countdownLitDots} dari ${COUNTDOWN_STEPS}`}
                   />
                 </motion.div>
               </motion.div>
             ) : (
               <motion.div
-                key={breathPhase}
+                key="breathing-active"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                exit={{ opacity: 0, y: useQuietTextMotion ? 0 : -6 }}
-                transition={{ duration: useQuietTextMotion ? 0.12 : 0.34, ease: CALM_EASE }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: useQuietTextMotion ? 0.12 : 0.22, ease: CALM_EASE }}
                 className="flex flex-col items-center"
                 role="status"
                 aria-live="polite"
               >
-                <StaggeredCueWords
-                  text={PHASE_COPY[breathPhase].title}
-                  color={sky.textPrimary}
-                  className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.025em] leading-[1.16] text-balance"
-                  wordDelayStep={0.095}
-                  initialDelay={0.02}
-                  reducedMotion={useQuietTextMotion}
-                />
-                <motion.div
-                  initial={{ opacity: 0, y: useQuietTextMotion ? 0 : 7 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{
-                    duration: useQuietTextMotion ? 0.12 : 0.42,
-                    delay: useQuietTextMotion ? 0 : 0.34,
-                    ease: SETTLE_EASE,
+                <motion.h1
+                  key={`phase-title-${breathPhase}`}
+                  initial={{ opacity: 0, y: useQuietTextMotion ? 0 : 4 }}
+                  animate={{
+                    opacity: isPhaseTitleFading ? 0 : 1,
+                    y: isPhaseTitleFading && !useQuietTextMotion ? -3 : 0,
                   }}
-                  className="mt-3"
+                  transition={{ duration: useQuietTextMotion ? 0.14 : 0.45, ease: CALM_EASE }}
+                  className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.025em] leading-[1.16] text-balance"
+                  style={{ color: sky.textPrimary }}
                 >
-                  <CalmCountdownNumber
-                    value={phaseSecond}
-                    color={sky.textSecondary}
-                    pillBg={sky.countdownPillBg}
-                    pillShadow={sky.countdownPillShadow}
-                    suffix="detik"
+                  {PHASE_COPY[breathPhase].title}
+                </motion.h1>
+                <motion.div
+                  key={`phase-dots-${breathPhase}`}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: useQuietTextMotion ? 0.12 : 0.34, ease: CALM_EASE }}
+                  className="mt-3.5 flex items-center justify-center"
+                >
+                  <BreathingPhaseDots
+                    totalDots={PHASE_COPY[breathPhase].durationSec}
+                    litCount={phaseLitDots}
+                    activeColor={sky.dotActiveBg}
+                    inactiveColor={sky.dotInactiveBg}
+                    activeGlow={sky.dotActiveGlow}
                     reducedMotion={useQuietTextMotion}
+                    ariaLabel={`${PHASE_COPY[breathPhase].title}, ${phaseLitDots} dari ${PHASE_COPY[breathPhase].durationSec} titik aktif`}
                   />
                 </motion.div>
               </motion.div>
