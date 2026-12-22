@@ -69,7 +69,11 @@ export default function Onboarding({ onComplete, themeColor, setThemeColor }: On
       className="app-root-shell flex flex-col justify-center items-center relative p-5 overflow-hidden md:py-10"
       style={{ background: 'var(--app-bg)' }}
     >
-      <div className="absolute top-[20%] left-[-20%] w-96 h-96 app-blob-1 rounded-full blur-[80px] -z-10 pointer-events-none" />
+      <div
+        aria-hidden="true"
+        className="absolute top-[12%] left-[-26%] w-[480px] h-[480px] rounded-full -z-10 pointer-events-none"
+        style={{ background: 'radial-gradient(circle, var(--primary-soft) 0%, transparent 72%)' }}
+      />
 
       <div className="w-full max-w-[380px] flex flex-col gap-5 items-center">
         <AnimatePresence mode="wait">

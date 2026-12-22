@@ -14,6 +14,18 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.170',
+    date: '22 Desember 2026',
+    title: 'Optimasi Performa Android 60fps, Audio Anti-Kresek, & Stabilitas Kartu Dzikir',
+    category: 'Perbaikan',
+    changes: [
+      'Mengoptimalkan Web Audio API dengan `latencyHint: "playback"`, pre-caching PCM noise sekali pakai, pengurangan oscillator aktif di Android, serta mengganti 3 ConvolverNode berat dengan ruang gema stereo feedback delay ringan agar audio ambient & Breathe bebas kresek dan tidak terputus',
+      'Menghapus CSS `filter: blur()` berat pada elemen dekoratif dan menggantinya dengan `radial-gradient` halus murni serta meringankan `backdrop-filter` navbar/modal di Android agar mulus 60fps tanpa mengubah tampilan visual',
+      'Menstabilkan halaman Ruang Hati dengan pemisahan stacking context (`isolation: isolate`), pergerakan thumb slider berbasis GPU `translate3d`, dan teks judul/deskripsi mood dengan `min-height` tetap tanpa pemotongan kata saat digeser',
+      'Memperbaiki transisi perpindahan kartu dzikir & doa (1/3 -> 2/3 -> 3/3 serta Panduan Setelah Sholat) dengan container width-locked (`overflow-x-hidden`, `w-full shrink-0`) dan transisi `opacity` + `translateY(6px)` 180ms agar bebas blank dan tidak tergeser keluar layar'
+    ]
+  },
+  {
     version: '3.169',
     date: '22 Desember 2026',
     title: 'Lapisan Suara Alam 3 Fase Organik (Nature Soundscape) pada Menu Breathe',

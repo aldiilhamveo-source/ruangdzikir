@@ -339,8 +339,8 @@ export default function ProfilView({
       <div className="relative overflow-hidden rounded-[26px] p-5 glass-panel">
         <div
           aria-hidden="true"
-          className="absolute -top-12 -right-12 w-32 h-32 rounded-full blur-2xl pointer-events-none opacity-65"
-          style={{ background: 'var(--primary-soft)' }}
+          className="absolute -top-14 -right-14 w-44 h-44 rounded-full pointer-events-none opacity-75"
+          style={{ background: 'radial-gradient(circle, var(--primary-soft) 0%, transparent 72%)' }}
         />
 
         <div className="relative z-10 flex items-center gap-4">

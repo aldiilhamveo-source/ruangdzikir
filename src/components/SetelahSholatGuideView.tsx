@@ -619,12 +619,12 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
         {viewMode === 'guide' && (
           <motion.div
             key="guide"
-            initial={{ opacity: 0, x: 18 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -18 }}
-            transition={{ duration: 0.22 }}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
             onClick={handleGuideSurfaceClick}
-            className={`flex-1 flex flex-col min-h-0 overflow-hidden w-full relative ${
+            className={`flex-1 flex flex-col min-h-0 overflow-hidden overflow-x-hidden w-full max-w-full box-border relative ${
               activeStep.type === 'counter' && !isCounterComplete ? 'cursor-pointer' : ''
             }`}
           >
@@ -648,10 +648,17 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
               </div>
             </div>
 
-            {/* Scrollable Body (generous bottom space clears the sculpted dome smoothly) */}
-            <div className="flex-1 min-h-0 overflow-y-auto scrollbar-none px-5 pt-2 pb-32 flex flex-col items-center gap-5">
-              {/* Single Unified Reading Card */}
-              <GlassCard radius="24px" className="w-full max-w-2xl p-5 md:p-6 flex flex-col gap-4 shrink-0">
+            {/* Scrollable Body (width-locked, zero horizontal overflow or card shift) */}
+            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden scrollbar-none px-5 pt-2 pb-32 w-full max-w-full box-border flex flex-col items-center gap-5">
+              {/* Single Unified Reading Card with clean 180ms opacity + translateY transition */}
+              <motion.div
+                key={`${activeStep.id}-${currentStepIndex}`}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.18, ease: 'easeOut' }}
+                className="w-full max-w-2xl shrink-0 box-border"
+              >
+              <GlassCard radius="24px" className="w-full p-5 md:p-6 flex flex-col gap-4 shrink-0 box-border">
                 <div className="flex flex-col gap-1.5 text-left">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-bold text-[var(--text-accent)] uppercase tracking-[0.12em]">
@@ -721,6 +728,7 @@ export default function SetelahSholatGuideView({ onBack, navigateTo }: SetelahSh
                   )}
                 </div>
               </GlassCard>
+              </motion.div>
 
               {activeStep.type === 'counter' && !isCounterComplete && (
                 <p

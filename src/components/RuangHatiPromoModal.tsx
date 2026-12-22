@@ -78,8 +78,8 @@ export const RuangHatiPromoModal: React.FC<RuangHatiPromoModalProps> = ({
             {perfConfig.enableGlassEffects && (
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-48 h-48 rounded-full opacity-35 blur-3xl"
-                style={{ background: 'var(--primary)' }}
+                className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-64 h-64 rounded-full opacity-28"
+                style={{ background: 'radial-gradient(circle, var(--primary) 0%, transparent 72%)' }}
               />
             )}
 

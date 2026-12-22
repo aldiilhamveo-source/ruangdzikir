@@ -599,8 +599,8 @@ export default function HomeView({
       <div className={slideShellClass}>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-10 -top-10 w-44 h-44 rounded-full blur-2xl opacity-60"
-          style={{ background: 'var(--primary-soft)' }}
+          className="pointer-events-none absolute -right-12 -top-12 w-52 h-52 rounded-full opacity-70"
+          style={{ background: 'radial-gradient(circle, var(--primary-soft) 0%, transparent 72%)' }}
         />
         <div className="flex flex-col z-10 py-1 font-sans pr-2">
           <span
@@ -624,8 +624,8 @@ export default function HomeView({
       <div className={slideShellClass}>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-10 -bottom-10 w-40 h-40 rounded-full blur-2xl opacity-55"
-          style={{ background: 'var(--primary-soft)' }}
+          className="pointer-events-none absolute -right-12 -bottom-12 w-48 h-48 rounded-full opacity-65"
+          style={{ background: 'radial-gradient(circle, var(--primary-soft) 0%, transparent 72%)' }}
         />
         <div className="flex flex-col z-10 py-1 max-w-[72%]">
           <span

@@ -57,6 +57,7 @@
  */
 
 import { EmotionId } from '../data/ruangHatiContextEngine';
+import { isAndroid } from './platform';
 import {
   getRuangHatiSoundEnabled,
   getSharedRuangHatiAudioContext,
@@ -287,7 +288,7 @@ interface ActiveOneShot {
 
 interface PadVoiceRef {
   sineOsc: OscillatorNode;
-  triOsc: OscillatorNode;
+  triOsc?: OscillatorNode;
 }
 
 interface BreathLayerNodes {
@@ -304,10 +305,9 @@ interface BreathLayerNodes {
 }
 
 interface NatureLayerNodes {
-  // Shared nature dry + dedicated Dark Reverb send (routed into natureBusGain -> masterLowShelf)
+  // Shared nature dry + lightweight dark feedback room (routed into natureBusGain -> masterLowShelf)
   dryBus: GainNode;
   reverbSend: GainNode;
-  convolver: ConvolverNode;
   reverbLP: BiquadFilterNode;
   reverbWet: GainNode;
 
@@ -342,7 +342,6 @@ interface VelvetGraph {
   natureBusGain: GainNode;
   dryBus: GainNode;
   reverbSend: GainNode;
-  convolver: ConvolverNode;
   reverbLowPass: BiquadFilterNode;
   reverbWet: GainNode;
 
@@ -410,56 +409,117 @@ function readCurrentThemeIndex(): number {
   }
 }
 
+interface StereoPcmCache {
+  sampleRate: number;
+  left: Float32Array;
+  right: Float32Array;
+}
+
+// Persistent module-level PCM caches so noise buffers are synthesized ONCE per device session
+// and instantaneously copied into any recreated AudioContext without main-thread stalls.
+let cachedPinkNoisePcm: StereoPcmCache | null = null;
+let cachedRainNoisePcm: StereoPcmCache | null = null;
+
 /**
- * Generates a procedural 4.5s stereo Dark Velvety Impulse Response buffer.
- * Exponential decay + one-pole low-pass (~900 Hz) during IR synthesis ensures
- * a lush, warm, dark velvet tail with zero harsh metallic hiss.
+ * Lightweight Dark Velvety Feedback Delay Room (replaces heavy multi-second FFT ConvolverNode).
+ * Uses two decorrelated stereo DelayNodes with cross-damped lowpass filters for a lush,
+ * spacious ambient tail at <2% of ConvolverNode CPU cost (eliminates Android buffer underruns).
  */
-function createVelvetReverbIR(ctx: AudioContext): AudioBuffer {
-  const sampleRate = ctx.sampleRate;
-  const durationSec = 4.5;
-  const length = Math.floor(sampleRate * durationSec);
-  const buffer = ctx.createBuffer(2, length, sampleRate);
-
-  // One-pole low-pass coefficient approximating ~900 Hz cutoff
-  const cutoffHz = 900;
-  const rc = 1 / (2 * Math.PI * cutoffHz);
-  const dt = 1 / sampleRate;
-  const alpha = dt / (rc + dt);
-
-  for (let ch = 0; ch < 2; ch++) {
-    const data = buffer.getChannelData(ch);
-    let lpState = 0;
-    const preDelaySamples = Math.floor(sampleRate * (ch === 0 ? 0.012 : 0.018));
-
-    for (let i = 0; i < length; i++) {
-      if (i < preDelaySamples) {
-        data[i] = 0;
-        continue;
-      }
-      const norm = (i - preDelaySamples) / (length - preDelaySamples);
-      const onset = Math.min(1, (i - preDelaySamples) / (sampleRate * 0.035));
-      const env = onset * Math.pow(1 - norm, 2.75);
-      const white = Math.random() * 2 - 1;
-      lpState += alpha * (white - lpState);
-      data[i] = lpState * env * 0.92;
-    }
+function createLightweightDarkRoom(
+  ctx: AudioContext,
+  destination: AudioNode,
+  register: <T extends AudioNode>(n: T) => T,
+  options: {
+    lowpassHz: number;
+    wetGain: number;
+    feedback: number;
+    leftDelaySec?: number;
+    rightDelaySec?: number;
   }
+): {
+  input: GainNode;
+  lowpass: BiquadFilterNode;
+  wetGain: GainNode;
+} {
+  const input = register(ctx.createGain());
+  input.gain.value = 1.0;
 
-  return buffer;
+  const preLP = register(ctx.createBiquadFilter());
+  preLP.type = 'lowpass';
+  preLP.frequency.value = options.lowpassHz;
+  preLP.Q.value = 0.5;
+
+  const dL = register(ctx.createDelay(0.5));
+  dL.delayTime.value = options.leftDelaySec ?? 0.118;
+
+  const dR = register(ctx.createDelay(0.5));
+  dR.delayTime.value = options.rightDelaySec ?? 0.173;
+
+  const dampL = register(ctx.createBiquadFilter());
+  dampL.type = 'lowpass';
+  dampL.frequency.value = Math.min(options.lowpassHz, 1350);
+  dampL.Q.value = 0.5;
+
+  const dampR = register(ctx.createBiquadFilter());
+  dampR.type = 'lowpass';
+  dampR.frequency.value = Math.min(options.lowpassHz, 1200);
+  dampR.Q.value = 0.5;
+
+  const safeFb = Math.max(0.05, Math.min(0.48, options.feedback));
+  const fbLtoR = register(ctx.createGain());
+  fbLtoR.gain.value = safeFb;
+  const fbRtoL = register(ctx.createGain());
+  fbRtoL.gain.value = safeFb * 0.96;
+
+  const panL = register(createStereoPanner(ctx, -0.72));
+  const panR = register(createStereoPanner(ctx, 0.72));
+
+  const wetGain = register(ctx.createGain());
+  wetGain.gain.value = options.wetGain;
+
+  input.connect(preLP);
+  preLP.connect(dL);
+  preLP.connect(dR);
+
+  // Cross-coupled damped stereo diffusion loop (bounded gain < 0.48 -> unconditionally stable)
+  dL.connect(dampL);
+  dampL.connect(fbLtoR);
+  fbLtoR.connect(dR);
+
+  dR.connect(dampR);
+  dampR.connect(fbRtoL);
+  fbRtoL.connect(dL);
+
+  dampL.connect(panL);
+  dampR.connect(panR);
+  panL.connect(wetGain);
+  panR.connect(wetGain);
+  wetGain.connect(destination);
+
+  return { input, lowpass: preLP, wetGain };
 }
 
 /**
- * Generates a seamlessly looping 6-second stereo Pink Noise buffer using Paul Kellet's
- * 7-pole filter with an equal-power wrap crossfade so loops never click or pop.
+ * Generates (or reuses cached) seamlessly looping 4-second stereo Pink Noise buffer using
+ * Paul Kellet's 7-pole filter with an equal-power wrap crossfade so loops never click or pop.
  */
 function createPinkNoiseBuffer(ctx: AudioContext): AudioBuffer {
   const sampleRate = ctx.sampleRate;
-  const durationSec = 6.0;
+  if (cachedPinkNoisePcm && cachedPinkNoisePcm.sampleRate === sampleRate) {
+    const buffer = ctx.createBuffer(2, cachedPinkNoisePcm.left.length, sampleRate);
+    buffer.getChannelData(0).set(cachedPinkNoisePcm.left);
+    buffer.getChannelData(1).set(cachedPinkNoisePcm.right);
+    return buffer;
+  }
+
+  const durationSec = 4.0;
   const length = Math.floor(sampleRate * durationSec);
   const fadeSamples = Math.floor(sampleRate * 0.25);
   const totalGen = length + fadeSamples;
-  const buffer = ctx.createBuffer(2, length, sampleRate);
+  const channels: [Float32Array, Float32Array] = [
+    new Float32Array(length),
+    new Float32Array(length),
+  ];
 
   for (let ch = 0; ch < 2; ch++) {
     const raw = new Float32Array(totalGen);
@@ -484,7 +544,7 @@ function createPinkNoiseBuffer(ctx: AudioContext): AudioBuffer {
       raw[i] = Math.max(-0.95, Math.min(0.95, pink));
     }
 
-    const out = buffer.getChannelData(ch);
+    const out = channels[ch];
     for (let i = 0; i < fadeSamples; i++) {
       const t = i / fadeSamples;
       const fadeIn = Math.sin(t * Math.PI * 0.5);
@@ -496,20 +556,34 @@ function createPinkNoiseBuffer(ctx: AudioContext): AudioBuffer {
     }
   }
 
+  cachedPinkNoisePcm = { sampleRate, left: channels[0], right: channels[1] };
+  const buffer = ctx.createBuffer(2, length, sampleRate);
+  buffer.getChannelData(0).set(channels[0]);
+  buffer.getChannelData(1).set(channels[1]);
   return buffer;
 }
 
 /**
- * Generates a warm, seamlessly looping 6-second stereo Pink/Brown hybrid noise buffer
- * tailored for gentle rain outside a window (warm low-mid texture, zero harsh static or loop seam).
+ * Generates (or reuses cached) warm, seamlessly looping 4-second stereo Pink/Brown hybrid
+ * noise buffer tailored for gentle rain outside a window.
  */
 function createRainNoiseBuffer(ctx: AudioContext): AudioBuffer {
   const sampleRate = ctx.sampleRate;
-  const durationSec = 6.0;
+  if (cachedRainNoisePcm && cachedRainNoisePcm.sampleRate === sampleRate) {
+    const buffer = ctx.createBuffer(2, cachedRainNoisePcm.left.length, sampleRate);
+    buffer.getChannelData(0).set(cachedRainNoisePcm.left);
+    buffer.getChannelData(1).set(cachedRainNoisePcm.right);
+    return buffer;
+  }
+
+  const durationSec = 4.0;
   const length = Math.floor(sampleRate * durationSec);
-  const fadeSamples = Math.floor(sampleRate * 0.3);
+  const fadeSamples = Math.floor(sampleRate * 0.28);
   const totalGen = length + fadeSamples;
-  const buffer = ctx.createBuffer(2, length, sampleRate);
+  const channels: [Float32Array, Float32Array] = [
+    new Float32Array(length),
+    new Float32Array(length),
+  ];
 
   for (let ch = 0; ch < 2; ch++) {
     const raw = new Float32Array(totalGen);
@@ -522,8 +596,7 @@ function createRainNoiseBuffer(ctx: AudioContext): AudioBuffer {
     let b6 = 0;
     let brown = 0;
 
-    // Warm up filter state so start and end share identical spectral energy
-    for (let i = 0; i < 1024; i++) {
+    for (let i = 0; i < 512; i++) {
       const w = Math.random() * 2 - 1;
       b0 = 0.99886 * b0 + w * 0.0555179;
       b1 = 0.99332 * b1 + w * 0.0750759;
@@ -550,7 +623,7 @@ function createRainNoiseBuffer(ctx: AudioContext): AudioBuffer {
       raw[i] = Math.max(-0.92, Math.min(0.92, blended));
     }
 
-    const out = buffer.getChannelData(ch);
+    const out = channels[ch];
     let mean = 0;
     for (let i = 0; i < length; i++) {
       let s = raw[i];
@@ -569,6 +642,10 @@ function createRainNoiseBuffer(ctx: AudioContext): AudioBuffer {
     }
   }
 
+  cachedRainNoisePcm = { sampleRate, left: channels[0], right: channels[1] };
+  const buffer = ctx.createBuffer(2, length, sampleRate);
+  buffer.getChannelData(0).set(channels[0]);
+  buffer.getChannelData(1).set(channels[1]);
   return buffer;
 }
 
@@ -597,7 +674,6 @@ export class VelvetAudioEngine {
   private graphSeq = 0;
   private activeOneShots = new Set<ActiveOneShot>();
 
-  private reverbIrCache: { sampleRate: number; buffer: AudioBuffer } | null = null;
   private pinkNoiseCache: { sampleRate: number; buffer: AudioBuffer } | null = null;
   private rainNoiseCache: { sampleRate: number; buffer: AudioBuffer } | null = null;
 
@@ -961,16 +1037,6 @@ export class VelvetAudioEngine {
     window.addEventListener('focus', handleFocus);
   }
 
-  private getReverbIR(ctx: AudioContext): AudioBuffer {
-    if (!this.reverbIrCache || this.reverbIrCache.sampleRate !== ctx.sampleRate) {
-      this.reverbIrCache = {
-        sampleRate: ctx.sampleRate,
-        buffer: createVelvetReverbIR(ctx),
-      };
-    }
-    return this.reverbIrCache.buffer;
-  }
-
   private getPinkNoise(ctx: AudioContext): AudioBuffer {
     if (!this.pinkNoiseCache || this.pinkNoiseCache.sampleRate !== ctx.sampleRate) {
       this.pinkNoiseCache = {
@@ -1157,7 +1223,6 @@ export class VelvetAudioEngine {
     }
 
     if (closeCtx) {
-      this.reverbIrCache = null;
       this.pinkNoiseCache = null;
       this.rainNoiseCache = null;
       closeAndResetSharedRuangHatiAudioContext();
@@ -1238,30 +1303,25 @@ export class VelvetAudioEngine {
     );
     natureBusGain.connect(masterLowShelf);
 
-    // === MUSIC DRY + DARK VELVETY REVERB BUS ===
+    // === MUSIC DRY + LIGHTWEIGHT DARK VELVETY FEEDBACK ROOM ===
     const dryBus = reg(ctx.createGain());
     dryBus.gain.value = DRY_BUS_GAIN;
     dryBus.connect(musicBusGain);
 
-    const reverbSend = reg(ctx.createGain());
-    reverbSend.gain.value = 1.0;
+    const musicRoom = createLightweightDarkRoom(ctx, musicBusGain, reg, {
+      lowpassHz: 1050,
+      wetGain: REVERB_WET_GAIN * 0.62,
+      feedback: 0.44,
+      leftDelaySec: 0.135,
+      rightDelaySec: 0.197,
+    });
+    const reverbSend = musicRoom.input;
+    const reverbLowPass = musicRoom.lowpass;
+    const reverbWet = musicRoom.wetGain;
 
-    const convolver = reg(ctx.createConvolver());
-    convolver.buffer = this.getReverbIR(ctx);
-
-    // Post-Convolver low-pass (1000 Hz) guarantees zero metallic/tinny tail
-    const reverbLowPass = reg(ctx.createBiquadFilter());
-    reverbLowPass.type = 'lowpass';
-    reverbLowPass.frequency.value = 1000;
-    reverbLowPass.Q.value = 0.5;
-
-    const reverbWet = reg(ctx.createGain());
-    reverbWet.gain.value = REVERB_WET_GAIN;
-
-    reverbSend.connect(convolver);
-    convolver.connect(reverbLowPass);
-    reverbLowPass.connect(reverbWet);
-    reverbWet.connect(musicBusGain);
+    // Pre-warm reusable noise AudioBuffers once here so entering Breathe has zero main-thread spike
+    this.getPinkNoise(ctx);
+    this.getRainNoise(ctx);
 
     // === WARM SYNTH PAD CUSHION (Dual Cascaded Low-Pass 450–650 Hz, Q 0.7) ===
     const padFilter1 = reg(ctx.createBiquadFilter());
@@ -1278,7 +1338,7 @@ export class VelvetAudioEngine {
     padSumGain.gain.value = PAD_SUM_GAIN;
 
     const padReverbSend = reg(ctx.createGain());
-    padReverbSend.gain.value = 0.75;
+    padReverbSend.gain.value = 0.72;
 
     padSumGain.connect(padFilter1);
     padFilter1.connect(padFilter2);
@@ -1300,7 +1360,8 @@ export class VelvetAudioEngine {
     lfoGain.connect(padFilter2.frequency);
     lfoOsc.start();
 
-    // 5 lush chord voices: dominant sine + soft triangle, subtle random detune (-6..+6 cents)
+    // 5 lush chord voices: pure sine cushion (+ selective soft triangle warmth on non-Android)
+    // Keeping oscillator count lean prevents Android WebAudio buffer underrun while preserving warmth.
     const panPositions = [-0.58, -0.28, 0.0, 0.28, 0.58];
     const voiceLevels = [0.22, 0.19, 0.20, 0.17, 0.16];
 
@@ -1314,6 +1375,8 @@ export class VelvetAudioEngine {
       voiceGain.connect(panner);
       panner.connect(padSumGain);
 
+      const addTriWarmth = !isAndroid && (i === 0 || i === 2);
+
       // Dominant warm sine oscillator
       const sineOsc = ctx.createOscillator();
       oscillators.push(sineOsc);
@@ -1321,22 +1384,24 @@ export class VelvetAudioEngine {
       sineOsc.frequency.value = freq;
       sineOsc.detune.value = randomDetune;
       const sineLevel = reg(ctx.createGain());
-      sineLevel.gain.value = 0.86;
+      sineLevel.gain.value = addTriWarmth ? 0.86 : 0.96;
       sineOsc.connect(sineLevel);
       sineLevel.connect(voiceGain);
       sineOsc.start();
 
-      // Soft warm triangle oscillator for gentle lushness
-      const triOsc = ctx.createOscillator();
-      oscillators.push(triOsc);
-      triOsc.type = 'triangle';
-      triOsc.frequency.value = freq;
-      triOsc.detune.value = -randomDetune * 0.8 + 1.8;
-      const triLevel = reg(ctx.createGain());
-      triLevel.gain.value = 0.22;
-      triOsc.connect(triLevel);
-      triLevel.connect(voiceGain);
-      triOsc.start();
+      let triOsc: OscillatorNode | undefined;
+      if (addTriWarmth) {
+        triOsc = ctx.createOscillator();
+        oscillators.push(triOsc);
+        triOsc.type = 'triangle';
+        triOsc.frequency.value = freq;
+        triOsc.detune.value = -randomDetune * 0.8 + 1.8;
+        const triLevel = reg(ctx.createGain());
+        triLevel.gain.value = 0.22;
+        triOsc.connect(triLevel);
+        triLevel.connect(voiceGain);
+        triOsc.start();
+      }
 
       padVoices.push({ sineOsc, triOsc });
     }
@@ -1374,7 +1439,6 @@ export class VelvetAudioEngine {
       natureBusGain,
       dryBus,
       reverbSend,
-      convolver,
       reverbLowPass,
       reverbWet,
       padFilter1,
@@ -1412,8 +1476,10 @@ export class VelvetAudioEngine {
         const voice = graph.padVoices[i];
         voice.sineOsc.frequency.cancelScheduledValues(now);
         voice.sineOsc.frequency.setTargetAtTime(targetFreq, now, tau);
-        voice.triOsc.frequency.cancelScheduledValues(now);
-        voice.triOsc.frequency.setTargetAtTime(targetFreq, now, tau);
+        if (voice.triOsc) {
+          voice.triOsc.frequency.cancelScheduledValues(now);
+          voice.triOsc.frequency.setTargetAtTime(targetFreq, now, tau);
+        }
       }
     } catch {
       // Ignore
@@ -1448,35 +1514,24 @@ export class VelvetAudioEngine {
    */
   private playFeltPianoNote(graph: VelvetGraph, freq: number, velocity = 1.0): void {
     if (graph.disposed || graph.ctx.state !== 'running') return;
+    // Prevent overlapping one-shot buildup on constrained Android CPUs
+    const maxConcurrentOneShots = isAndroid ? 10 : 18;
+    if (this.activeOneShots.size >= maxConcurrentOneShots) return;
+
     const { ctx } = graph;
     const now = ctx.currentTime;
 
     const attackSec = 0.08;
-    const decaySec = 1.5;
-    const releaseSec = 2.5;
+    const decaySec = 1.4;
+    const releaseSec = isAndroid ? 1.95 : 2.5;
     const peak = Math.max(0.05, Math.min(0.24, PIANO_BASE_PEAK * velocity));
     const sustainLevel = Math.max(0.015, peak * 0.24);
     const totalDur = attackSec + decaySec + releaseSec;
 
     try {
-      const sineOsc = ctx.createOscillator();
-      sineOsc.type = 'sine';
-      sineOsc.frequency.value = freq;
-
-      const triOsc = ctx.createOscillator();
-      triOsc.type = 'triangle';
-      triOsc.frequency.value = freq;
-      triOsc.detune.value = 1.5;
-
-      const sineGain = ctx.createGain();
-      sineGain.gain.value = 0.85;
-
-      const triGain = ctx.createGain();
-      triGain.gain.value = 0.22;
-
       const filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.value = 1200;
+      filter.frequency.value = 1180;
       filter.Q.value = 0.65;
 
       const envGain = ctx.createGain();
@@ -1486,19 +1541,14 @@ export class VelvetAudioEngine {
       envGain.gain.exponentialRampToValueAtTime(MIN_EXP_GAIN, now + totalDur);
 
       const drySend = ctx.createGain();
-      drySend.gain.value = 0.56;
+      drySend.gain.value = 0.58;
 
       const revSend = ctx.createGain();
-      revSend.gain.value = 0.92;
+      revSend.gain.value = 0.88;
 
-      // Subtle stereo placement tied gently to pitch height
       const panVal = Math.max(-0.45, Math.min(0.45, (freq - 540) / 700));
       const panner = createStereoPanner(ctx, panVal);
 
-      sineOsc.connect(sineGain);
-      triOsc.connect(triGain);
-      sineGain.connect(filter);
-      triGain.connect(filter);
       filter.connect(envGain);
       envGain.connect(panner);
       panner.connect(drySend);
@@ -1506,23 +1556,53 @@ export class VelvetAudioEngine {
       drySend.connect(graph.dryBus);
       revSend.connect(graph.reverbSend);
 
-      const noteNodes: AudioNode[] = [
-        sineOsc,
-        triOsc,
-        sineGain,
-        triGain,
-        filter,
-        envGain,
-        panner,
-        drySend,
-        revSend,
-      ];
-      this.trackOneShot([sineOsc, triOsc], noteNodes);
-      // Stop both oscillators safely at envelope end
-      sineOsc.start(now);
-      triOsc.start(now);
-      sineOsc.stop(now + totalDur + 0.08);
-      triOsc.stop(now + totalDur + 0.08);
+      if (isAndroid) {
+        // Single warm low-passed triangle oscillator on Android (half the voice CPU, warm felt timbre)
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.value = freq;
+        osc.connect(filter);
+        this.trackOneShot(osc, [osc, filter, envGain, panner, drySend, revSend]);
+        osc.start(now);
+        osc.stop(now + totalDur + 0.06);
+      } else {
+        const sineOsc = ctx.createOscillator();
+        sineOsc.type = 'sine';
+        sineOsc.frequency.value = freq;
+
+        const triOsc = ctx.createOscillator();
+        triOsc.type = 'triangle';
+        triOsc.frequency.value = freq;
+        triOsc.detune.value = 1.5;
+
+        const sineGain = ctx.createGain();
+        sineGain.gain.value = 0.85;
+
+        const triGain = ctx.createGain();
+        triGain.gain.value = 0.22;
+
+        sineOsc.connect(sineGain);
+        triOsc.connect(triGain);
+        sineGain.connect(filter);
+        triGain.connect(filter);
+
+        const noteNodes: AudioNode[] = [
+          sineOsc,
+          triOsc,
+          sineGain,
+          triGain,
+          filter,
+          envGain,
+          panner,
+          drySend,
+          revSend,
+        ];
+        this.trackOneShot([sineOsc, triOsc], noteNodes);
+        sineOsc.start(now);
+        triOsc.start(now);
+        sineOsc.stop(now + totalDur + 0.08);
+        triOsc.stop(now + totalDur + 0.08);
+      }
     } catch {
       // Ignore
     }
@@ -1624,18 +1704,19 @@ export class VelvetAudioEngine {
     envGain.gain.setValueAtTime(MIN_EXP_GAIN, ctx.currentTime);
 
     const drySend = track(ctx.createGain());
-    drySend.gain.value = 0.68;
+    drySend.gain.value = 0.72;
 
     const reverbSend = track(ctx.createGain());
-    reverbSend.gain.value = 0.62;
+    reverbSend.gain.value = 0.54;
 
-    const breathConvolver = track(ctx.createConvolver());
-    breathConvolver.buffer = this.getReverbIR(ctx);
-
-    const breathRevLP = track(ctx.createBiquadFilter());
-    breathRevLP.type = 'lowpass';
-    breathRevLP.frequency.value = 1000;
-    breathRevLP.Q.value = 0.5;
+    // Lightweight dark feedback delay room (zero FFT convolution overhead on Android)
+    const breathRoom = createLightweightDarkRoom(ctx, graph.breathBusGain, track, {
+      lowpassHz: 1050,
+      wetGain: 0.48,
+      feedback: 0.36,
+      leftDelaySec: 0.092,
+      rightDelaySec: 0.141,
+    });
 
     source.connect(f1);
     source.connect(f2);
@@ -1647,9 +1728,7 @@ export class VelvetAudioEngine {
     envGain.connect(drySend);
     envGain.connect(reverbSend);
     drySend.connect(graph.breathBusGain);
-    reverbSend.connect(breathConvolver);
-    breathConvolver.connect(breathRevLP);
-    breathRevLP.connect(graph.breathBusGain);
+    reverbSend.connect(breathRoom.input);
 
     source.start();
 
@@ -1718,28 +1797,20 @@ export class VelvetAudioEngine {
     }
 
     const dryBus = track(ctx.createGain());
-    dryBus.gain.value = 0.72;
+    dryBus.gain.value = 0.74;
     dryBus.connect(graph.natureBusGain);
 
-    const reverbSend = track(ctx.createGain());
-    reverbSend.gain.value = 1.0;
-
-    const convolver = track(ctx.createConvolver());
-    convolver.buffer = this.getReverbIR(ctx);
-
-    // Warm dark reverb tail filter so rain, distant birds, and night crickets sit naturally in the room
-    const reverbLP = track(ctx.createBiquadFilter());
-    reverbLP.type = 'lowpass';
-    reverbLP.frequency.value = 2400;
-    reverbLP.Q.value = 0.55;
-
-    const reverbWet = track(ctx.createGain());
-    reverbWet.gain.value = 0.85;
-
-    reverbSend.connect(convolver);
-    convolver.connect(reverbLP);
-    reverbLP.connect(reverbWet);
-    reverbWet.connect(graph.natureBusGain);
+    // Lightweight dark feedback room for distant birds, rain, and night crickets (zero FFT convolution)
+    const natureRoom = createLightweightDarkRoom(ctx, graph.natureBusGain, track, {
+      lowpassHz: 2200,
+      wetGain: 0.64,
+      feedback: 0.42,
+      leftDelaySec: 0.126,
+      rightDelaySec: 0.184,
+    });
+    const reverbSend = natureRoom.input;
+    const reverbLP = natureRoom.lowpass;
+    const reverbWet = natureRoom.wetGain;
 
     const rainEnvGain = track(ctx.createGain());
     rainEnvGain.gain.setValueAtTime(MIN_EXP_GAIN, now);
@@ -1845,7 +1916,6 @@ export class VelvetAudioEngine {
     const layer: NatureLayerNodes = {
       dryBus,
       reverbSend,
-      convolver,
       reverbLP,
       reverbWet,
       rainSource,
@@ -2184,6 +2254,9 @@ export class VelvetAudioEngine {
   private applyBreathPhaseToGraph(graph: VelvetGraph, phase: VelvetBreathPhase): void {
     if (graph.disposed || this.desiredMode !== 'breathe') return;
     const { ctx } = graph;
+    if ((ctx.state as string) === 'suspended' || (ctx.state as string) === 'interrupted') {
+      ctx.resume().catch(() => {});
+    }
     const now = ctx.currentTime;
 
     // Ensure 3-phase Nature Soundscape stays active through Breathe (including Phase 3 crickets on 'ready')

@@ -57,6 +57,7 @@ import {
   getAppThemeTopHex,
   getMoodTopHex,
 } from '../../utils/statusBarColor';
+import { isAndroid } from '../../utils/platform';
 import { RuangHatiAurora, AuroraPhase } from './RuangHatiAurora';
 import { RuangHatiQuestionStage } from './RuangHatiQuestionStage';
 import { RuangHatiMoodSliderStage } from './RuangHatiMoodSliderStage';
@@ -641,7 +642,9 @@ export default function RuangHatiView({
 
   const themeCanvasBg = moodUi.canvasBg;
 
-  const stageSwipeVariants = perfConfig.stageSwipeEnabled
+  const useStageSwipe = perfConfig.stageSwipeEnabled && !isAndroid;
+
+  const stageSwipeVariants = useStageSwipe
     ? {
         enter: (dir: 1 | -1) => ({
           x: dir > 0 ? '100%' : '-28%',
@@ -657,33 +660,41 @@ export default function RuangHatiView({
         }),
       }
     : {
-        enter: { opacity: 0 },
-        center: { opacity: 1 },
+        enter: { opacity: 0, y: 6 },
+        center: { opacity: 1, y: 0 },
         exit: { opacity: 0 },
       };
 
-  const stageTransitionDuration = perfConfig.stageSwipeEnabled
+  const stageTransitionDuration = useStageSwipe
     ? 0.44
+    : isAndroid
+    ? 0.18
     : perfConfig.tier === 'low'
-    ? 0.2
+    ? 0.18
     : 0.08;
 
   const scrimBackdrop =
-    perfConfig.blurMode === 'full'
+    isAndroid
+      ? undefined
+      : perfConfig.blurMode === 'full'
       ? 'blur(18px) saturate(150%)'
       : perfConfig.blurMode === 'reduced'
       ? 'blur(10px) saturate(135%)'
       : undefined;
 
   const ctaButtonBackdrop =
-    perfConfig.blurMode === 'full'
+    isAndroid
+      ? undefined
+      : perfConfig.blurMode === 'full'
       ? 'blur(20px) saturate(160%)'
       : perfConfig.blurMode === 'reduced'
       ? 'blur(10px) saturate(140%)'
       : undefined;
 
   const secondaryFrostedBackdrop =
-    perfConfig.blurMode === 'full'
+    isAndroid
+      ? undefined
+      : perfConfig.blurMode === 'full'
       ? 'blur(24px) saturate(170%)'
       : perfConfig.blurMode === 'reduced'
       ? 'blur(12px) saturate(140%)'
@@ -697,12 +708,12 @@ export default function RuangHatiView({
     exit: 'exit' as const,
     transition: {
       duration: stageTransitionDuration,
-      ease: [0.22, 1, 0.36, 1] as const,
+      ease: useStageSwipe ? ([0.22, 1, 0.36, 1] as const) : ('easeOut' as const),
     },
-    className: 'absolute inset-0 z-10 flex flex-col w-full h-full overflow-hidden',
+    className: 'absolute inset-0 z-10 flex flex-col w-full max-w-full h-full overflow-hidden box-border',
     style: {
       background: themeCanvasBg,
-      willChange: perfConfig.stageSwipeEnabled ? ('transform, opacity' as const) : ('opacity' as const),
+      willChange: useStageSwipe ? ('transform, opacity' as const) : ('opacity' as const),
       WebkitBackfaceVisibility: 'hidden' as const,
       backfaceVisibility: 'hidden' as const,
     },
@@ -871,9 +882,9 @@ export default function RuangHatiView({
         backfaceVisibility: 'hidden',
       }}
     >
-      {/* Smooth Native Swipe-Left / Swipe-Right Stage Stack (Shape Transition strictly reserved for entering/exiting Ruang Hati) */}
-      <div className="relative w-full h-full overflow-hidden">
-        <AnimatePresence initial={false} custom={stageDirection} mode="popLayout">
+      {/* Smooth Stage Stack (all stages are absolute inset-0; avoid popLayout horizontal shift bugs on Android) */}
+      <div className="relative w-full max-w-full h-full overflow-hidden box-border">
+        <AnimatePresence initial={false} custom={stageDirection}>
         {/* ================================================================
             STAGE 1: STEP-BY-STEP PERSONALIZATION WITH STAGGERED ENTRANCE
            ================================================================ */}
@@ -1276,20 +1287,19 @@ export default function RuangHatiView({
                 </button>
               </div>
 
-              {/* Single Focused Activity Card */}
+              {/* Single Focused Activity Card (Width-locked, zero blanking, clean 180ms opacity + translateY) */}
               <div
-                className="flex-1 overflow-y-auto scrollbar-none px-6 sm:px-8 pt-4 w-full max-w-2xl mx-auto"
+                className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-none px-6 sm:px-8 pt-4 w-full max-w-2xl mx-auto box-border"
                 style={{ paddingBottom: 'calc(140px + env(safe-area-inset-bottom, 0px))' }}
               >
-                <AnimatePresence initial={false} mode="wait">
+                <div className="w-full max-w-full overflow-x-hidden box-border">
                   {isPaused ? (
                     <motion.div
                       key="paused-state"
-                      initial={{ opacity: 0, y: 8 }}
+                      initial={{ opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -8 }}
-                      transition={{ duration: 0.24 }}
-                      className="h-full min-h-[320px] flex flex-col items-center justify-center text-center gap-4 py-12"
+                      transition={{ duration: 0.18, ease: 'easeOut' }}
+                      className="w-full shrink-0 h-full min-h-[320px] flex flex-col items-center justify-center text-center gap-4 py-12 box-border"
                     >
                       <h2
                         className="text-[24px] font-extrabold tracking-tight"
@@ -1323,12 +1333,11 @@ export default function RuangHatiView({
                     </motion.div>
                   ) : (
                     <motion.div
-                      key={currentPractice.id}
-                      initial={{ opacity: 0, y: direction > 0 ? 14 : -14 }}
+                      key={`${currentPractice.id}-${guidedIndex}`}
+                      initial={{ opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: direction > 0 ? -14 : 14 }}
-                      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                      className="flex flex-col gap-5 text-left"
+                      transition={{ duration: 0.18, ease: 'easeOut' }}
+                      className="w-full shrink-0 flex flex-col gap-5 text-left box-border"
                     >
                       {/* Title & Category */}
                       <div className="flex flex-col gap-1.5">
@@ -1517,7 +1526,7 @@ export default function RuangHatiView({
                       </div>
                     </motion.div>
                   )}
-                </AnimatePresence>
+                </div>
               </div>
 
               {/* Bottom Frosted Glass Mist & Navigation Controls */}

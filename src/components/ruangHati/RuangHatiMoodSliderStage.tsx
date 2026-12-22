@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { RuangHatiQuestion } from '../../data/ruangHatiData';
 import { EmotionId } from '../../data/ruangHatiContextEngine';
@@ -13,77 +13,10 @@ import {
 } from './RuangHatiMoodBlob';
 
 const EXIT_EASE: [number, number, number, number] = [0.4, 0, 0.2, 1];
-const TEXT_ENTER_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
-const TEXT_EXIT_EASE: [number, number, number, number] = [0.4, 0, 0.2, 1];
 const MAX_MOOD_INDEX = MOOD_SLIDER_SPECS.length - 1;
 const CAPSULE_HEIGHT_PX = 38;
 const THUMB_SIZE_PX = 30;
 const THUMB_INSET_PX = (CAPSULE_HEIGHT_PX - THUMB_SIZE_PX) / 2;
-
-const TITLE_CONTAINER_VARIANTS = {
-  initial: {},
-  animate: {
-    transition: {
-      delayChildren: 0.01,
-      staggerChildren: 0.068,
-    },
-  },
-  exit: {
-    transition: {
-      staggerChildren: 0.045,
-    },
-  },
-};
-
-const TITLE_WORD_VARIANTS = {
-  initial: { y: '108%', opacity: 0 },
-  animate: {
-    y: '0%',
-    opacity: 1,
-    transition: { duration: 0.34, ease: TEXT_ENTER_EASE },
-  },
-  exit: {
-    y: '-108%',
-    opacity: 0,
-    transition: { duration: 0.24, ease: TEXT_EXIT_EASE },
-  },
-};
-
-const CAPTION_CONTAINER_VARIANTS = {
-  initial: {},
-  animate: {
-    transition: {
-      delayChildren: 0.115,
-      staggerChildren: 0.026,
-    },
-  },
-  exit: {
-    transition: {
-      delayChildren: 0.035,
-      staggerChildren: 0.016,
-    },
-  },
-};
-
-const CAPTION_WORD_VARIANTS = {
-  initial: { y: '115%', opacity: 0 },
-  animate: {
-    y: '0%',
-    opacity: 1,
-    transition: { duration: 0.3, ease: TEXT_ENTER_EASE },
-  },
-  exit: {
-    y: '-115%',
-    opacity: 0,
-    transition: { duration: 0.2, ease: TEXT_EXIT_EASE },
-  },
-};
-
-const REDUCED_MOTION_VARIANTS = {
-  initial: { opacity: 0 },
-  animate: { opacity: 1, transition: { duration: 0.12 } },
-  exit: { opacity: 0, transition: { duration: 0.1 } },
-};
 
 function clampMood(v: number): number {
   return Math.max(0, Math.min(MAX_MOOD_INDEX, v));
@@ -102,9 +35,9 @@ interface RuangHatiMoodSliderStageProps {
 
 /**
  * Question 1 interactive Mood Slider Stage for Ruang Hati.
- * - Continuously morphing blurred organic pastel blob character.
- * - Per-word staggered bottom-in / top-out kinetic mood title & caption with clear visual rhythm.
- * - Thick recessed capsule slider with inset pure-white thumb matching the reference style.
+ * - Continuously morphing organic pastel cloud blob character in an isolated stacking context.
+ * - Fixed min-height mood title & caption with zero clipping (instant while dragging, 150ms opacity fade on settle).
+ * - Thick recessed capsule slider with GPU-composited translate3d thumb (zero layout thrash on Android).
  */
 export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> = ({
   question,
@@ -122,6 +55,7 @@ export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> =
   const [displayValue, setDisplayValue] = useState<number>(initialIndex);
   const [dragVelocity, setDragVelocity] = useState<number>(0);
   const [isDragging, setIsDragging] = useState<boolean>(false);
+  const [trackWidth, setTrackWidth] = useState<number>(0);
 
   const trackRef = useRef<HTMLDivElement | null>(null);
   const targetRef = useRef<number>(initialIndex);
@@ -141,6 +75,27 @@ export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> =
 
   const onPreviewMoodRef = useRef(onPreviewMood);
   onPreviewMoodRef.current = onPreviewMood;
+
+  // Measure capsule track width once + on resize so thumb uses pure GPU translate3d
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+
+    const measure = () => {
+      const w = el.getBoundingClientRect().width;
+      if (w > 0) setTrackWidth(w);
+    };
+    measure();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(measure);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+
+    window.addEventListener('resize', measure, { passive: true });
+    return () => window.removeEventListener('resize', measure);
+  }, []);
 
   const syncNotchFeedback = useCallback((value: number) => {
     const nearest = Math.round(clampMood(value));
@@ -179,7 +134,7 @@ export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> =
         return;
       }
 
-      const smoothing = isDraggingRef.current ? 0.24 : 0.135;
+      const smoothing = isDraggingRef.current ? 0.28 : 0.15;
       const step = diff * smoothing;
       const next = Math.abs(diff) < 0.0014 && !isDraggingRef.current ? target : current + step;
 
@@ -217,12 +172,15 @@ export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> =
     const el = trackRef.current;
     if (!el) return targetRef.current;
     const rect = el.getBoundingClientRect();
+    if (rect.width > 0 && Math.abs(rect.width - trackWidth) > 1) {
+      setTrackWidth(rect.width);
+    }
     const edgeOffset = THUMB_INSET_PX + THUMB_SIZE_PX / 2;
     const usableWidth = rect.width - edgeOffset * 2;
     if (usableWidth <= 0) return targetRef.current;
     const ratio = (clientX - (rect.left + edgeOffset)) / usableWidth;
     return clampMood(ratio * MAX_MOOD_INDEX);
-  }, []);
+  }, [trackWidth]);
 
   // Horizontal Slider Track Pointer Handlers
   const handleTrackPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -338,8 +296,6 @@ export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> =
 
   const activeIndex = Math.round(clampMood(displayValue));
   const activeSpec = MOOD_SLIDER_SPECS[activeIndex];
-  const titleWords = activeSpec.label.split(' ');
-  const captionWords = activeSpec.caption.split(' ');
 
   const progressRatio = clampMood(displayValue) / MAX_MOOD_INDEX;
   const livePalette = getInterpolatedMoodPalette(displayValue, isDarkMode);
@@ -355,7 +311,10 @@ export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> =
     ? 'inset 0 1px 3px rgba(0, 0, 0, 0.32), 0 1px 0 rgba(255, 255, 255, 0.08)'
     : 'inset 0 1px 3px rgba(15, 23, 42, 0.09), 0 1px 0 rgba(255, 255, 255, 0.72)';
 
-  const thumbLeftExpr = `calc(${THUMB_INSET_PX + THUMB_SIZE_PX / 2}px + (100% - ${
+  const usableTravelPx = Math.max(0, trackWidth - THUMB_INSET_PX * 2 - THUMB_SIZE_PX);
+  const thumbTranslateX = THUMB_INSET_PX + progressRatio * usableTravelPx;
+  const useTransformThumb = trackWidth > 0;
+  const fallbackLeftExpr = `calc(${THUMB_INSET_PX}px + (100% - ${
     THUMB_INSET_PX * 2 + THUMB_SIZE_PX
   }px) * ${progressRatio.toFixed(5)})`;
 
@@ -373,12 +332,16 @@ export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> =
       }
       className="flex-1 min-h-0 overflow-y-auto scrollbar-none px-6 sm:px-8 flex flex-col items-center justify-between w-full max-w-xl mx-auto"
       style={{
+        isolation: 'isolate',
         paddingTop: 'clamp(10px, 3vh, 32px)',
         paddingBottom: 'calc(22px + env(safe-area-inset-bottom, 0px))',
       }}
     >
-      {/* 1. Editorial Header Prompt */}
-      <div className="w-full text-center max-w-md shrink-0">
+      {/* 1. Editorial Header Prompt (Isolated Stacking Context) */}
+      <div
+        className="relative z-10 w-full text-center max-w-md shrink-0"
+        style={{ transform: 'translate3d(0, 0, 0)' }}
+      >
         <h1
           className="text-[26px] sm:text-[32px] font-extrabold tracking-[-0.025em] leading-[1.18]"
           style={{ color: 'var(--text-primary)' }}
@@ -393,14 +356,19 @@ export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> =
         </p>
       </div>
 
-      {/* 2. Center Focal Stage — Interactive Blurred Morphing Blob + Per-Word Animated Title & Caption */}
+      {/* 2. Center Focal Stage — Isolated Blob Layer + Stable Non-Clipping Title & Caption */}
       <div className="flex-1 flex flex-col items-center justify-center w-full py-1 min-h-[280px]">
+        {/* Blob Layer — own isolated composite stacking context so Android never evicts/clips it */}
         <div
           onPointerDown={handleBlobPointerDown}
           onPointerMove={handleBlobPointerMove}
           onPointerUp={finishBlobSwipe}
           onPointerCancel={finishBlobSwipe}
-          className="flex items-center justify-center touch-none cursor-grab active:cursor-grabbing select-none"
+          className="relative z-10 flex items-center justify-center touch-none cursor-grab active:cursor-grabbing select-none"
+          style={{
+            isolation: 'isolate',
+            transform: 'translate3d(0, 0, 0)',
+          }}
         >
           <RuangHatiMoodBlob
             moodValue={displayValue}
@@ -409,80 +377,70 @@ export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> =
           />
         </div>
 
-        {/* Live Mood Title & Caption — Per-Word Enter-From-Bottom / Exit-To-Top with Rhythm Gap */}
-        <div className="w-full max-w-[340px] text-center mt-1 mb-5 sm:mb-7 px-2 flex flex-col items-center">
-          {/* Per-Word Animated Mood Title Slot */}
-          <div className="relative w-full h-[40px]">
-            <AnimatePresence initial={false}>
-              <motion.h2
-                key={activeSpec.id}
-                variants={prefersReducedMotion ? REDUCED_MOTION_VARIANTS : TITLE_CONTAINER_VARIANTS}
-                initial="initial"
-                animate="animate"
-                exit="exit"
-                aria-label={activeSpec.label}
-                className="absolute inset-0 flex items-center justify-center flex-wrap gap-x-[0.28em] text-[25px] sm:text-[28px] font-extrabold tracking-[-0.025em] leading-none"
+        {/* Live Mood Title & Caption — Fixed min-height, zero overflow-hidden clipping */}
+        <div
+          className="relative z-20 w-full max-w-[340px] text-center mt-1 mb-5 sm:mb-7 px-2 flex flex-col items-center"
+          style={{
+            isolation: 'isolate',
+            transform: 'translate3d(0, 0, 0)',
+          }}
+        >
+          {/* Mood Title Slot */}
+          <div className="w-full min-h-[42px] flex items-center justify-center">
+            {isDragging || prefersReducedMotion ? (
+              <h2
+                className="w-full text-center text-[25px] sm:text-[28px] font-extrabold tracking-[-0.025em] leading-[1.18]"
                 style={{ color: 'var(--text-primary)' }}
               >
-                {titleWords.map((word, idx) => (
-                  <span
-                    key={`${activeSpec.id}-title-${idx}`}
-                    aria-hidden="true"
-                    className="inline-block overflow-hidden py-[3px] -my-[3px]"
-                  >
-                    <motion.span
-                      variants={prefersReducedMotion ? REDUCED_MOTION_VARIANTS : TITLE_WORD_VARIANTS}
-                      className="inline-block"
-                      style={{ willChange: 'transform, opacity' }}
-                    >
-                      {word}
-                    </motion.span>
-                  </span>
-                ))}
+                {activeSpec.label}
+              </h2>
+            ) : (
+              <motion.h2
+                key={activeSpec.id}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.15, ease: 'easeOut' }}
+                className="w-full text-center text-[25px] sm:text-[28px] font-extrabold tracking-[-0.025em] leading-[1.18]"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                {activeSpec.label}
               </motion.h2>
-            </AnimatePresence>
+            )}
           </div>
 
-          {/* Per-Word Animated Empathetic Caption Slot (offset slightly behind title) */}
-          <div className="relative w-full h-[50px] mt-2">
-            <AnimatePresence initial={false}>
-              <motion.p
-                key={`caption-${activeSpec.id}`}
-                variants={
-                  prefersReducedMotion ? REDUCED_MOTION_VARIANTS : CAPTION_CONTAINER_VARIANTS
-                }
-                initial="initial"
-                animate="animate"
-                exit="exit"
-                aria-label={activeSpec.caption}
-                className="absolute inset-x-0 top-0 flex flex-wrap items-start justify-center gap-x-[0.28em] gap-y-[2px] text-[13.5px] sm:text-[14px] font-medium leading-[1.42] px-2"
+          {/* Empathetic Caption Slot */}
+          <div className="w-full min-h-[48px] mt-1.5 flex items-start justify-center">
+            {isDragging || prefersReducedMotion ? (
+              <p
+                className="w-full text-center text-[13.5px] sm:text-[14px] font-medium leading-[1.45] px-2"
                 style={{ color: 'var(--text-secondary)' }}
               >
-                {captionWords.map((word, idx) => (
-                  <span
-                    key={`${activeSpec.id}-cap-${idx}`}
-                    aria-hidden="true"
-                    className="inline-block overflow-hidden py-[1px] -my-[1px]"
-                  >
-                    <motion.span
-                      variants={
-                        prefersReducedMotion ? REDUCED_MOTION_VARIANTS : CAPTION_WORD_VARIANTS
-                      }
-                      className="inline-block"
-                      style={{ willChange: 'transform, opacity' }}
-                    >
-                      {word}
-                    </motion.span>
-                  </span>
-                ))}
+                {activeSpec.caption}
+              </p>
+            ) : (
+              <motion.p
+                key={`caption-${activeSpec.id}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.15, ease: 'easeOut' }}
+                className="w-full text-center text-[13.5px] sm:text-[14px] font-medium leading-[1.45] px-2"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                {activeSpec.caption}
               </motion.p>
-            </AnimatePresence>
+            )}
           </div>
         </div>
       </div>
 
-      {/* 3. Reference-Style Thick Recessed Capsule Slider + Primary Confirm Action */}
-      <div className="w-full max-w-md flex flex-col items-center shrink-0">
+      {/* 3. Thick Recessed Capsule Slider + Primary Confirm Action (Isolated Stacking Context) */}
+      <div
+        className="relative z-30 w-full max-w-md flex flex-col items-center shrink-0"
+        style={{
+          isolation: 'isolate',
+          transform: 'translate3d(0, 0, 0)',
+        }}
+      >
         <div className="w-full mb-5">
           {/* Generous Touch Hitbox wrapping the Thick Capsule Track */}
           <div
@@ -508,18 +466,21 @@ export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> =
                 height: `${CAPSULE_HEIGHT_PX}px`,
                 background: capsuleBg,
                 boxShadow: capsuleShadow,
+                transform: 'translate3d(0, 0, 0)',
               }}
             >
-              {/* Pure-White Circular Thumb strictly inset within the capsule bounds */}
+              {/* Pure-White Circular Thumb positioned via pure GPU translate3d */}
               <div
-                className="absolute top-1/2 pointer-events-none rounded-full"
+                className="absolute top-1/2 left-0 pointer-events-none rounded-full"
                 style={{
-                  left: thumbLeftExpr,
+                  left: useTransformThumb ? 0 : fallbackLeftExpr,
                   width: `${THUMB_SIZE_PX}px`,
                   height: `${THUMB_SIZE_PX}px`,
                   background: '#FFFFFF',
-                  transform: `translate3d(-50%, -50%, 0) scale(${isDragging ? 1.07 : 1})`,
-                  transition: 'transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease',
+                  transform: useTransformThumb
+                    ? `translate3d(${thumbTranslateX.toFixed(2)}px, -50%, 0) scale(${isDragging ? 1.07 : 1})`
+                    : `translate3d(0, -50%, 0) scale(${isDragging ? 1.07 : 1})`,
+                  willChange: 'transform',
                   boxShadow: isDragging
                     ? '0 4px 14px rgba(15, 23, 42, 0.22), 0 1px 3px rgba(15, 23, 42, 0.12)'
                     : '0 2px 8px rgba(15, 23, 42, 0.16), 0 0.5px 1.5px rgba(15, 23, 42, 0.10)',
@@ -528,7 +489,7 @@ export const RuangHatiMoodSliderStage: React.FC<RuangHatiMoodSliderStageProps> =
             </div>
           </div>
 
-          {/* Reference-Style Clean Left & Right Uppercase Endpoint Labels */}
+          {/* Clean Left & Right Uppercase Endpoint Labels */}
           <div
             className="flex items-center justify-between text-[10.5px] font-bold uppercase tracking-[0.08em] px-1 -mt-0.5"
             style={{ color: 'var(--text-muted)' }}

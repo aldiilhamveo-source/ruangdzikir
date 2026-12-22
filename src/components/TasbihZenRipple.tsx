@@ -218,9 +218,9 @@ export const TasbihZenRipple: React.FC<TasbihZenRippleProps> = React.memo(({
               repeat: Infinity,
               ease: 'easeInOut',
             }}
-            className="absolute inset-3 rounded-full blur-2xl"
+            className="absolute inset-0 rounded-full pointer-events-none"
             style={{
-              background: `radial-gradient(circle, ${colors.ambient} 0%, transparent 70%)`,
+              background: `radial-gradient(circle, ${colors.ambient} 0%, ${colors.ambient} 32%, transparent 72%)`,
             }}
           />
         )}

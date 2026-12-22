@@ -1,27 +1,36 @@
 let sharedAudioContext: AudioContext | null = null;
 
-// Function to get or create the audio context and unlock it for iPhone/Safari
+function createPlaybackAudioContext(AudioContextClass: typeof AudioContext): AudioContext {
+  try {
+    return new AudioContextClass({ latencyHint: 'playback' });
+  } catch {
+    return new AudioContextClass();
+  }
+}
+
+// Function to get or create the audio context and unlock it for iPhone/Safari & Android
 function getAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
   const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
   if (!AudioContextClass) return null;
   
-  if (!sharedAudioContext) {
-    sharedAudioContext = new AudioContextClass();
+  if (!sharedAudioContext || sharedAudioContext.state === "closed") {
+    sharedAudioContext = createPlaybackAudioContext(AudioContextClass);
     
-    // Automatically resume context on touch/click events to unlock iOS audio
+    // Automatically resume context on touch/click events to unlock iOS/Android audio
     const unlock = () => {
       if (sharedAudioContext && sharedAudioContext.state === "suspended") {
         sharedAudioContext.resume().then(() => {
           // Play a silent buffer to fully unlock
           try {
+            if (!sharedAudioContext) return;
             const buffer = sharedAudioContext.createBuffer(1, 1, 22050);
             const source = sharedAudioContext.createBufferSource();
             source.buffer = buffer;
             source.connect(sharedAudioContext.destination);
             source.start(0);
           } catch (e) {}
-        });
+        }).catch(() => {});
       }
       // Remove listeners once unlocked
       window.removeEventListener("click", unlock);

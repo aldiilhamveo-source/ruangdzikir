@@ -222,12 +222,11 @@ export default function KiblatView({
         <div className="relative flex flex-col items-center justify-center w-full max-w-[290px] [@media(orientation:landscape)_and_(max-height:500px)]:max-w-[215px] aspect-square shrink-0">
           {/* Outer Soft Glow */}
           <div
-            className="absolute inset-4 rounded-full pointer-events-none transition-all duration-300"
+            className="absolute inset-0 rounded-full pointer-events-none transition-opacity duration-300"
             style={{
               background: isAligned
-                ? `radial-gradient(circle, ${isPink ? 'rgba(241, 67, 121, 0.34)' : 'rgba(52, 132, 247, 0.34)'} 0%, transparent 70%)`
-                : `radial-gradient(circle, ${isPink ? 'rgba(244, 114, 182, 0.16)' : 'rgba(96, 165, 250, 0.16)'} 0%, transparent 70%)`,
-              filter: 'blur(20px)',
+                ? `radial-gradient(circle, ${isPink ? 'rgba(241, 67, 121, 0.32)' : 'rgba(52, 132, 247, 0.32)'} 0%, ${isPink ? 'rgba(241, 67, 121, 0.14)' : 'rgba(52, 132, 247, 0.14)'} 45%, transparent 72%)`
+                : `radial-gradient(circle, ${isPink ? 'rgba(244, 114, 182, 0.16)' : 'rgba(96, 165, 250, 0.16)'} 0%, ${isPink ? 'rgba(244, 114, 182, 0.06)' : 'rgba(96, 165, 250, 0.06)'} 45%, transparent 72%)`,
             }}
           />
 

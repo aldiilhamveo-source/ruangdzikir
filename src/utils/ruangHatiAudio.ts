@@ -17,9 +17,11 @@ let sfxBusCtx: AudioContext | null = null;
 let sfxMasterGain: GainNode | null = null;
 let sfxSafetyLimiter: DynamicsCompressorNode | null = null;
 let noiseBufferCache: AudioBuffer | null = null;
+let softPinkPcmCache: { sampleRate: number; durationSec: number; samples: Float32Array } | null = null;
 
 const activeSfxSources = new Set<AudioScheduledSourceNode>();
 let sfxFadeTimer: number | null = null;
+let lastGuideTapAt = 0;
 
 export function getRuangHatiSoundEnabled(): boolean {
   if (typeof window === 'undefined') return true;
@@ -49,7 +51,11 @@ function getContext(): AudioContext | null {
   if (!AudioCtx) return null;
 
   if (!rhAudioCtx || rhAudioCtx.state === 'closed') {
-    rhAudioCtx = new AudioCtx();
+    try {
+      rhAudioCtx = new AudioCtx({ latencyHint: 'playback' });
+    } catch {
+      rhAudioCtx = new AudioCtx();
+    }
     sfxBusCtx = null;
     sfxMasterGain = null;
     sfxSafetyLimiter = null;
@@ -285,17 +291,29 @@ export function suspendRuangHatiAudioContext(): void {
  * Seamless pink-tinted noise buffer with DC removal and zero-crossing fade edges
  * so neither one-shots nor looped beds ever click or tick.
  */
-export function getSoftPinkNoiseBuffer(ctx: AudioContext, durationSec = 4.0): AudioBuffer {
+export function getSoftPinkNoiseBuffer(ctx: AudioContext, durationSec = 3.0): AudioBuffer {
   if (
     noiseBufferCache &&
     noiseBufferCache.sampleRate === ctx.sampleRate &&
-    Math.abs(noiseBufferCache.duration - durationSec) < 0.1
+    Math.abs(noiseBufferCache.duration - durationSec) < 0.15
   ) {
     return noiseBufferCache;
   }
 
+  // Reuse pre-generated PCM array across AudioContext resets (zero main-thread stall)
+  if (
+    softPinkPcmCache &&
+    softPinkPcmCache.sampleRate === ctx.sampleRate &&
+    Math.abs(softPinkPcmCache.durationSec - durationSec) < 0.15
+  ) {
+    const buffer = ctx.createBuffer(1, softPinkPcmCache.samples.length, ctx.sampleRate);
+    buffer.getChannelData(0).set(softPinkPcmCache.samples);
+    noiseBufferCache = buffer;
+    return buffer;
+  }
+
   const length = Math.max(4096, Math.floor(ctx.sampleRate * durationSec));
-  const crossfadeSamples = Math.min(Math.floor(ctx.sampleRate * 0.3), Math.floor(length * 0.15));
+  const crossfadeSamples = Math.min(Math.floor(ctx.sampleRate * 0.25), Math.floor(length * 0.15));
   const totalGen = length + crossfadeSamples;
 
   const raw = new Float32Array(totalGen);
@@ -305,7 +323,7 @@ export function getSoftPinkNoiseBuffer(ctx: AudioContext, durationSec = 4.0): Au
   let b3 = 0;
 
   // Warm up filter state before recording so start has identical spectral energy as end
-  for (let i = 0; i < 1024; i++) {
+  for (let i = 0; i < 512; i++) {
     const w = Math.random() * 2 - 1;
     b0 = 0.997 * b0 + w * 0.025;
     b1 = 0.985 * b1 + w * 0.028;
@@ -322,10 +340,7 @@ export function getSoftPinkNoiseBuffer(ctx: AudioContext, durationSec = 4.0): Au
     raw[i] = (b0 + b1 + b2 + b3 * 0.5) * 0.42;
   }
 
-  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-
-  // Equal-power circular crossfade across the loop seam -> mathematically seamless loop
+  const pcm = new Float32Array(length);
   let mean = 0;
   for (let i = 0; i < length; i++) {
     let sample = raw[i];
@@ -335,16 +350,19 @@ export function getSoftPinkNoiseBuffer(ctx: AudioContext, durationSec = 4.0): Au
       const fadeOut = Math.cos(t * Math.PI * 0.5);
       sample = raw[i] * fadeIn + raw[length + i] * fadeOut;
     }
-    data[i] = sample;
+    pcm[i] = sample;
     mean += sample;
   }
 
-  // Remove any residual DC offset
   mean /= length;
   for (let i = 0; i < length; i++) {
-    data[i] = Math.max(-0.85, Math.min(0.85, data[i] - mean));
+    pcm[i] = Math.max(-0.85, Math.min(0.85, pcm[i] - mean));
   }
 
+  softPinkPcmCache = { sampleRate: ctx.sampleRate, durationSec, samples: pcm };
+
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  buffer.getChannelData(0).set(pcm);
   noiseBufferCache = buffer;
   return buffer;
 }
@@ -746,6 +764,10 @@ export function playGuideReveal(): void {
  * Subtle tactile pulse for advancing guided worship activities or tapping counter
  */
 export function playGuideTap(): void {
+  const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  if (nowMs - lastGuideTapAt < 75) return;
+  lastGuideTapAt = nowMs;
+
   withUnlockedAudio((ctx, dest) => {
     const now = ctx.currentTime + 0.005;
     const osc = ctx.createOscillator();

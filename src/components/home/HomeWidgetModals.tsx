@@ -132,9 +132,9 @@ export const HomeEditFloatingHeader: React.FC<HomeEditFloatingHeaderProps> = ({
           style={{ top: 'calc(env(safe-area-inset-top, 0px) + 10px)' }}
         >
           <div
-            className="pointer-events-auto w-full max-w-[440px] rounded-full px-2.5 py-2 flex items-center justify-between gap-2 backdrop-blur-xl"
+            className="pointer-events-auto w-full max-w-[440px] rounded-full px-2.5 py-2 flex items-center justify-between gap-2 backdrop-blur-sm"
             style={{
-              background: isDarkMode ? 'rgba(13, 22, 46, 0.90)' : 'rgba(255, 255, 255, 0.92)',
+              background: isDarkMode ? 'rgba(13, 22, 46, 0.93)' : 'rgba(255, 255, 255, 0.94)',
               border: isDarkMode
                 ? '1px solid rgba(255, 255, 255, 0.14)'
                 : '1px solid var(--glass-border-accent)',

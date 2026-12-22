@@ -959,6 +959,10 @@ export const RuangHatiMoodBlob: React.FC<RuangHatiMoodBlobProps> = ({
   return (
     <div
       className="relative w-[228px] h-[220px] sm:w-[258px] sm:h-[248px] flex items-center justify-center select-none pointer-events-none"
+      style={{
+        isolation: 'isolate',
+        transform: 'translate3d(0, 0, 0)',
+      }}
       aria-hidden="true"
     >
       {/* Living breathing organic cloud wrapper */}

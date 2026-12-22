@@ -36,17 +36,11 @@ export const RuangHatiHomeCard: React.FC<RuangHatiHomeCardProps> = React.memo(
         {perfConfig.tier !== 'minimal' && (
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute -bottom-10 left-1/2 -translate-x-1/2 w-[120%] h-28 rounded-full rh-home-aurora-glow ${
-              perfConfig.blurMode === 'full'
-                ? 'blur-2xl'
-                : perfConfig.blurMode === 'reduced'
-                ? 'blur-lg'
-                : ''
-            }`}
+            className="pointer-events-none absolute -bottom-12 left-1/2 -translate-x-1/2 w-[132%] h-36 rounded-full rh-home-aurora-glow"
             style={{
               background: isPink
-                ? 'radial-gradient(ellipse at 50% 80%, rgba(232, 128, 186, 0.34) 0%, rgba(192, 152, 245, 0.24) 48%, transparent 78%)'
-                : 'radial-gradient(ellipse at 50% 80%, rgba(102, 166, 255, 0.34) 0%, rgba(164, 148, 255, 0.24) 48%, transparent 78%)',
+                ? 'radial-gradient(ellipse at 50% 78%, rgba(232, 128, 186, 0.32) 0%, rgba(192, 152, 245, 0.18) 45%, transparent 72%)'
+                : 'radial-gradient(ellipse at 50% 78%, rgba(102, 166, 255, 0.32) 0%, rgba(164, 148, 255, 0.18) 45%, transparent 72%)',
             }}
           />
         )}
