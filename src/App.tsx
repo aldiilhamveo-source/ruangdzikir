@@ -27,6 +27,7 @@ import RiwayatPembaruanView from './components/RiwayatPembaruanView';
 import AmalanMalamView from './components/AmalanMalamView';
 import PesanDeveloperView from './components/PesanDeveloperView';
 import KiblatView from './components/KiblatView';
+import QadhaShalatView from './components/QadhaShalatView';
 import RuangHatiView from './components/ruangHati/RuangHatiView';
 import { RuangHatiLiquidTransition } from './components/ruangHati/RuangHatiLiquidTransition';
 import { PwaUpdateBanner } from './components/PwaUpdateBanner';
@@ -693,6 +694,8 @@ export default function App() {
         );
       case 'kiblat':
         return <KiblatView onBack={() => handleSafeBack('beranda')} themeColor={themeColor} />;
+      case 'qadha':
+        return <QadhaShalatView onBack={() => handleSafeBack('beranda')} />;
       case 'ruang-hati':
       default:
         return <HomeView navigateTo={navigateTo} openDoaDetail={handleOpenDoa} userName={userName} themeColor={themeColor} />;
@@ -714,7 +717,7 @@ export default function App() {
   const isScrollLocked =
     !!selectedGlobalDoaId ||
     isRuangHatiVisible ||
-    ['setelah-sholat', 'tasbih', 'custom-doa', 'baca-custom-doa', 'riwayat-pembaruan', 'amalan-malam', 'pesan-developer', 'kiblat', 'ruang-hati'].includes(activeTab);
+    ['setelah-sholat', 'tasbih', 'custom-doa', 'baca-custom-doa', 'riwayat-pembaruan', 'amalan-malam', 'pesan-developer', 'kiblat', 'ruang-hati', 'qadha'].includes(activeTab);
 
   return (
     <MotionConfig reducedMotion={motionReducedMode}>

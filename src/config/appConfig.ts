@@ -14,6 +14,29 @@ export interface AppVersionState {
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: '3.173',
+    date: '26 Desember 2026',
+    title: 'Animasi Bounce Scale-Up & Scale-Down Berurutan pada Titik Napas Breathe',
+    category: 'Pembaruan',
+    changes: [
+      'Menambahkan efek bounce scale-up minimalis secara berurutan (1 per 1 dari kiri ke kanan) saat titik indikator fase napas muncul di setiap pergantian fase Breathe',
+      'Menambahkan efek bounce scale-down minimalis secara berurutan (1 per 1 dari kanan ke kiri) saat titik menghilang menjelang akhir fase agar sinkron penuh dengan transisi judul 0,5 detik',
+      'Menambahkan pantulan skala mikro yang halus ketika setiap titik aktif menyala atau meredup di dalam fase, lengkap dengan dukungan reduced-motion'
+    ]
+  },
+  {
+    version: '3.172',
+    date: '26 Desember 2026',
+    title: 'Fitur Baru Qadha Shalat dengan Kalkulator Estimasi, Niat Cepat & Panduan',
+    category: 'Fitur Baru',
+    changes: [
+      'Menambahkan fitur Qadha Shalat berpendekatan menenangkan dengan penyimpanan 100% offline di localStorage (`ruang_dzikir_qadha_v1`) serta reset otomatis hitungan harian tanpa menghapus riwayat pelunasan dan hari istiqamah',
+      'Menghadirkan layar pengaturan awal & kalkulator target 2 mode: Mode Estimasi Waktu (Tahun, Bulan, toggle opsional potongan haid/nifas, dan cadangan kehati-hatian 0%/+5%/+10% dengan pratinjau real-time) serta Mode Manual per waktu shalat',
+      'Menyusun Dashboard Qadha berisi indikator Paket Hari Ini (S-D-A-M-I), progres total shalat dilunasi, 5 kartu shalat dengan tombol -/+1 berinteraksi lembut, pesan apresiasi saat 1 paket harian selesai, dan kutipan pengingat hati',
+      'Menambahkan Bottom Sheet Niat Cepat (Arab, Latin, arti) untuk setiap shalat dan Bottom Sheet Panduan Qadha ringkas beserta pintasan kartu Qadha Shalat di halaman Beranda'
+    ]
+  },
+  {
     version: '3.171',
     date: '22 Desember 2026',
     title: 'Indikator Titik Napas Minimalis & Detikan Lembut Fase Tahan pada Menu Breathe',

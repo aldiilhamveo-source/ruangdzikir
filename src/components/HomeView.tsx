@@ -139,6 +139,34 @@ export default function HomeView({
     validCatalogIdSet.has(item.id)
   );
   const widgetLayout = sanitizeWidgetLayout(rawWidgetLayout);
+
+  // One-time migration so returning users with saved layouts discover Qadha Shalat
+  useEffect(() => {
+    try {
+      const migratedKey = 'ruangDzikir_migrated_qadha_widget_v1';
+      if (window.localStorage.getItem(migratedKey)) return;
+      window.localStorage.setItem(migratedKey, '1');
+      const allActive = getActiveWidgetIds(sanitizeWidgetLayout(rawWidgetLayout));
+      if (!allActive.includes('shortcut-qadha')) {
+        setRawWidgetLayout((prev) => {
+          const clean = sanitizeWidgetLayout(prev);
+          if (getActiveWidgetIds(clean).includes('shortcut-qadha')) return clean;
+          const nextRight = [...clean.right];
+          const amalanIdx = nextRight.indexOf('shortcut-amalan-malam');
+          if (amalanIdx !== -1) {
+            nextRight.splice(amalanIdx + 1, 0, 'shortcut-qadha');
+          } else {
+            nextRight.push('shortcut-qadha');
+          }
+          return { ...clean, right: nextRight };
+        });
+      }
+    } catch {
+      // Ignore storage restrictions
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const [isEditMode, setIsEditMode] = useState(false);
   const [pickerMode, setPickerMode] = useState<'replace' | 'add' | null>(null);
   const [replacingWidgetId, setReplacingWidgetId] = useState<HomeWidgetId | null>(null);
@@ -1374,6 +1402,32 @@ export default function HomeView({
                           style={{ color: 'var(--text-secondary)' }}
                         >
                           Rutinitas dari sebelum tidur hingga Subuh
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--text-muted)' }} strokeWidth={2.2} />
+                  </div>
+                );
+
+              case 'shortcut-qadha':
+                return (
+                  <div
+                    onClick={() => navigateTo('qadha')}
+                    className="p-3.5 rounded-[22px] glass-card cursor-pointer transition-transform active:scale-[0.985] flex items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-3 text-left min-w-0">
+                      <GlassIconBadge size="sm">
+                        <HandHeart className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                      </GlassIconBadge>
+                      <div className="flex flex-col min-w-0">
+                        <span className="font-bold text-xs truncate" style={{ color: 'var(--text-primary)' }}>
+                          Qadha Shalat
+                        </span>
+                        <p
+                          className="text-[10.5px] font-medium mt-0.5 leading-none truncate"
+                          style={{ color: 'var(--text-secondary)' }}
+                        >
+                          Cicil shalat terlewat dengan tenang &amp; teratur
                         </p>
                       </div>
                     </div>

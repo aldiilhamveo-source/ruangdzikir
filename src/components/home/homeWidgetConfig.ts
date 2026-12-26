@@ -12,6 +12,7 @@ export type HomeWidgetId =
   // Full-width shortcut cards
   | 'shortcut-kiblat'
   | 'shortcut-amalan-malam'
+  | 'shortcut-qadha'
   | 'shortcut-catatan'
   | 'shortcut-fatihah'
   // Individual Ruang Hajat square tiles (previously grouped as 'ruang-hajat')
@@ -99,6 +100,7 @@ export const DEFAULT_HOME_WIDGET_LAYOUT: HomeWidgetLayout = {
     'quick-asmaul-husna',
     'shortcut-kiblat',
     'shortcut-amalan-malam',
+    'shortcut-qadha',
     'shortcut-catatan',
     'shortcut-fatihah',
   ],
@@ -196,6 +198,14 @@ export const HOME_WIDGET_CATALOG: HomeWidgetMeta[] = [
     defaultZone: 'right',
     size: 'full',
     iconKey: 'moon',
+  },
+  {
+    id: 'shortcut-qadha',
+    title: 'Qadha Shalat',
+    description: 'Cicil shalat terlewat dengan tenang & teratur',
+    defaultZone: 'right',
+    size: 'full',
+    iconKey: 'hands',
   },
   {
     id: 'shortcut-catatan',

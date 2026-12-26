@@ -113,9 +113,116 @@ interface BreathingPhaseDotsProps {
   activeColor: string;
   inactiveColor: string;
   activeGlow: string;
+  isExiting?: boolean;
   reducedMotion?: boolean;
   ariaLabel: string;
 }
+
+interface BreathingDotItemProps {
+  idx: number;
+  totalDots: number;
+  isLit: boolean;
+  isExiting: boolean;
+  activeColor: string;
+  inactiveColor: string;
+  activeGlow: string;
+  reducedMotion: boolean;
+}
+
+const BreathingDotItem: React.FC<BreathingDotItemProps> = ({
+  idx,
+  totalDots,
+  isLit,
+  isExiting,
+  activeColor,
+  inactiveColor,
+  activeGlow,
+  reducedMotion,
+}) => {
+  const prevLitRef = useRef<boolean>(isLit);
+  const [litTransitionTick, setLitTransitionTick] = useState<'none' | 'on' | 'off'>('none');
+
+  useEffect(() => {
+    if (prevLitRef.current !== isLit) {
+      prevLitRef.current = isLit;
+      setLitTransitionTick(isLit ? 'on' : 'off');
+    }
+  }, [isLit]);
+
+  // Adaptive stagger keeps even the 6-dot exhale sequence neatly inside the 500ms phase fade window
+  const enterStaggerStep = totalDots <= 1 ? 0 : Math.min(0.06, 0.22 / (totalDots - 1));
+  const exitStaggerStep = totalDots <= 1 ? 0 : Math.min(0.056, 0.2 / (totalDots - 1));
+  const reverseIdx = Math.max(0, totalDots - 1 - idx);
+
+  const outerAnimate = reducedMotion
+    ? { opacity: isExiting ? 0 : 1, scale: 1 }
+    : isExiting
+      ? {
+          scale: [null, 1.22, 0],
+          opacity: [null, 1, 0],
+        }
+      : {
+          scale: [0, 1.24, 1],
+          opacity: [0, 1, 1],
+        };
+
+  const outerTransition = reducedMotion
+    ? { duration: 0.16, ease: CALM_EASE }
+    : isExiting
+      ? {
+          duration: 0.26,
+          delay: reverseIdx * exitStaggerStep,
+          times: [0, 0.3, 1],
+          ease: [0.4, 0, 0.2, 1] as [number, number, number, number],
+        }
+      : {
+          duration: 0.34,
+          delay: idx * enterStaggerStep,
+          times: [0, 0.6, 1],
+          ease: [0.22, 1, 0.36, 1] as [number, number, number, number],
+        };
+
+  const innerTargetScale = isLit ? 1.16 : 0.85;
+  const innerAnimate = reducedMotion
+    ? { scale: 1, opacity: isLit ? 1 : 0.7 }
+    : litTransitionTick === 'on' && isLit
+      ? { scale: [0.85, 1.3, 1.16], opacity: 1 }
+      : litTransitionTick === 'off' && !isLit
+        ? { scale: [1.16, 1.22, 0.85], opacity: 0.88 }
+        : { scale: innerTargetScale, opacity: isLit ? 1 : 0.88 };
+
+  const innerTransition = reducedMotion
+    ? { duration: 0.18, ease: CALM_EASE }
+    : litTransitionTick === 'none'
+      ? { duration: 0.2, ease: CALM_EASE }
+      : {
+          duration: 0.32,
+          times: [0, 0.45, 1],
+          ease: [0.22, 1, 0.36, 1] as [number, number, number, number],
+        };
+
+  return (
+    <motion.span
+      aria-hidden="true"
+      className="block will-change-transform"
+      initial={reducedMotion ? { opacity: 0, scale: 1 } : { opacity: 0, scale: 0 }}
+      animate={outerAnimate}
+      transition={outerTransition}
+    >
+      <motion.span
+        className="block w-[9px] h-[9px] sm:w-[10px] sm:h-[10px] rounded-full will-change-transform"
+        initial={false}
+        animate={innerAnimate}
+        transition={innerTransition}
+        style={{
+          backgroundColor: isLit ? activeColor : inactiveColor,
+          boxShadow: isLit ? activeGlow : 'none',
+          transition: 'background-color 0.28s ease, box-shadow 0.28s ease',
+        }}
+      />
+    </motion.span>
+  );
+};
 
 const BreathingPhaseDots: React.FC<BreathingPhaseDotsProps> = ({
   totalDots,
@@ -123,6 +230,7 @@ const BreathingPhaseDots: React.FC<BreathingPhaseDotsProps> = ({
   activeColor,
   inactiveColor,
   activeGlow,
+  isExiting = false,
   reducedMotion = false,
   ariaLabel,
 }) => {
@@ -132,25 +240,19 @@ const BreathingPhaseDots: React.FC<BreathingPhaseDotsProps> = ({
       aria-label={ariaLabel}
       className="inline-flex items-center justify-center gap-2.5 sm:gap-3 min-h-[24px] px-2 py-1"
     >
-      {Array.from({ length: totalDots }, (_, idx) => {
-        const isLit = idx < litCount;
-        return (
-          <span
-            key={idx}
-            aria-hidden="true"
-            className="block w-[9px] h-[9px] sm:w-[10px] sm:h-[10px] rounded-full"
-            style={{
-              backgroundColor: isLit ? activeColor : inactiveColor,
-              transform: isLit ? 'scale(1.18)' : 'scale(0.86)',
-              opacity: isLit ? 1 : 0.88,
-              boxShadow: isLit ? activeGlow : 'none',
-              transition: reducedMotion
-                ? 'background-color 0.2s ease, opacity 0.2s ease'
-                : 'all 0.35s ease',
-            }}
-          />
-        );
-      })}
+      {Array.from({ length: totalDots }, (_, idx) => (
+        <BreathingDotItem
+          key={idx}
+          idx={idx}
+          totalDots={totalDots}
+          isLit={idx < litCount}
+          isExiting={isExiting}
+          activeColor={activeColor}
+          inactiveColor={inactiveColor}
+          activeGlow={activeGlow}
+          reducedMotion={reducedMotion}
+        />
+      ))}
     </div>
   );
 };
@@ -1444,26 +1546,18 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
                     reducedMotion={useQuietTextMotion}
                   />
                 </motion.div>
-                <motion.div
-                  initial={{ opacity: 0, y: useQuietTextMotion ? 0 : 5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{
-                    duration: useQuietTextMotion ? 0.12 : 0.38,
-                    delay: useQuietTextMotion ? 0 : 0.22,
-                    ease: SETTLE_EASE,
-                  }}
-                  className="mt-3.5 flex items-center justify-center"
-                >
+                <div className="mt-3.5 flex items-center justify-center">
                   <BreathingPhaseDots
                     totalDots={COUNTDOWN_STEPS}
                     litCount={countdownLitDots}
                     activeColor={sky.dotActiveBg}
                     inactiveColor={sky.dotInactiveBg}
                     activeGlow={sky.dotActiveGlow}
+                    isExiting={isPhaseTitleFading}
                     reducedMotion={useQuietTextMotion}
                     ariaLabel={`Bersiap perlahan, ${countdownLitDots} dari ${COUNTDOWN_STEPS}`}
                   />
-                </motion.div>
+                </div>
               </motion.div>
             ) : (
               <motion.div
@@ -1489,11 +1583,8 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
                 >
                   {PHASE_COPY[breathPhase].title}
                 </motion.h1>
-                <motion.div
+                <div
                   key={`phase-dots-${breathPhase}`}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: useQuietTextMotion ? 0.12 : 0.34, ease: CALM_EASE }}
                   className="mt-3.5 flex items-center justify-center"
                 >
                   <BreathingPhaseDots
@@ -1502,10 +1593,11 @@ export const RuangHatiBreathingStage: React.FC<RuangHatiBreathingStageProps> = (
                     activeColor={sky.dotActiveBg}
                     inactiveColor={sky.dotInactiveBg}
                     activeGlow={sky.dotActiveGlow}
+                    isExiting={isPhaseTitleFading}
                     reducedMotion={useQuietTextMotion}
                     ariaLabel={`${PHASE_COPY[breathPhase].title}, ${phaseLitDots} dari ${PHASE_COPY[breathPhase].durationSec} titik aktif`}
                   />
-                </motion.div>
+                </div>
               </motion.div>
             )}
           </AnimatePresence>
